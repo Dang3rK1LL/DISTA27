@@ -10,6 +10,7 @@
   <script defer src="/map.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/views.js"></script>
+  <script defer src="/sections.js"></script>
   <script defer src="/controls.js"></script>
 </head>
 <body>
@@ -18,6 +19,7 @@
   <nav aria-label="Workspace">
     <a href="#network" class="active" data-page="network"><i data-icon="map"></i>Network</a>
     <a href="#services" data-page="services"><i data-icon="list"></i>Services</a>
+    <a href="#sections" data-page="sections"><i data-icon="tracks"></i>Sections</a>
     <a href="#compare" data-page="compare"><i data-icon="chart"></i>Compare</a>
   </nav>
   <div class="topActions">
@@ -90,6 +92,20 @@
   </div>
   <div class="scroll"><table><thead><tr><th>Service</th><th>From</th><th>To</th><th>Departure</th><th>Arrival</th><th>Final delay</th><th>Change</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <div id="pagination"></div>
+</section>
+<section class="page" id="sections" hidden>
+  <div class="pageTop">
+    <div><p class="eyebrow">Daily network</p><h1>Rail sections</h1></div>
+    <button class="outline" data-action="coverage"><i data-icon="help"></i>Coverage</button>
+  </div>
+  <div class="tools">
+    <label class="inputIcon"><i data-icon="search"></i><input id="edgeFilter" type="search" placeholder="Station or service" aria-label="Find rail section"></label>
+    <select id="edgeOrder" aria-label="Section sort order"><option value="quiet">Fewest trains first</option><option value="busy">Most trains first</option><option value="wait">Most waiting first</option><option value="length">Longest first</option></select>
+    <select id="edgeType" aria-label="Track type"><option value="all">All sections</option><option value="1">Single track</option><option value="2">Separate directions</option></select>
+    <span id="edgeCount"></span>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Section</th><th>Movements</th><th>Capacity</th><th>Distance</th><th>Geometry</th><th>Waiting</th><th></th></tr></thead><tbody id="edgeRows"></tbody></table></div>
+  <div id="edgePages" class="pages"></div>
 </section>
 <section class="page" id="compare" hidden></section>
 </main>

@@ -1,0 +1,107 @@
+// Every link appears here. Map marker clustering is purely a display choice.
+let sectionList=[], edgePage=0;
+const pointLabel=k=>({meet:'Meeting point',no_meet:'No crossing',halt:'Passenger halt',unknown:'Unclassified'})[data.stops[k][3]];
+const capacity=l=>data.settings.tracks==='network'?l.tracks:data.settings.tracks==='single'?1:2;
+function indexSections() {
+  sectionList=Array.from(atlas.edges.values());
+  sectionList.forEach((l,id)=>Object.assign(l,{id,rides:[],wait:0}));
+  for (const t of trains) {
+    for(let i=0;i<t.calls.length-1;i++) {
+      const l=atlas.edges.get(keyFor(t.calls[i][0],t.calls[i+1][0]));
+      const e=t.events[i];
+      l.rides.push({t,i,start:e.departure,end:t.events[i+1].arrival});
+      l.wait+=(e.wait||0)+(e.approach||0);
+    }
+  }
+  for(const l of sectionList) {
+    l.rides.sort((a,b)=>a.start-b.start);
+    l.name=stopName(l.a)+' – '+stopName(l.b);
+    l.search=clean(l.name+' '+Array.from(new Set(l.rides.map(r=>r.t.name))).join(' '));
+  }
+}
+function coverageDialog() {
+  const a=data.audit;
+  const quiet=sectionList.filter(l=>l.rides.length<10).length;
+  modal('Service coverage',`<p class="eyebrow">${shortDate(data.day)} · ${esc(data.feed)}</p>
+    <h3>${number(a.trains)} train trips · ${number(a.links)} links</h3>
+    <p>Every rail trip with two or more timed calls is present. ${quiet} links have fewer than ten daily movements. No minimum frequency applies.</p>
+    <p>${number(a.calls)} published calls and ${number(a.passes)} estimated passes. Links represent travel between adjacent model points. One physical railway may contain many links.</p>
+    <h3>Station evidence</h3>
+    <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
+    <p>${a.through_halts} intermediate points are inside shared single-track reservations. See the VPE crosswalk for the source pages.</p>
+    <h3>Outside the simulation</h3><p>${a.excluded.non_rail||0} non-rail trips and ${a.excluded.fewer_than_two_calls||0} rail trips with no usable leg.</p>
+    <p class="note">${Object.entries(a.one_call).map(([k,v])=>esc(k)+' ('+v+')').join(' · ')}</p>
+    <p class="note">Only the chosen service day is represented. Freight, empty stock and routes absent from the feed cannot be inferred reliably.</p>`);
+}
+function sectionsPage() {
+  const term=clean($('edgeFilter').value), mode=$('edgeType').value;
+  const list=sectionList.filter(l=>l.search.includes(term) && (mode==='all'||capacity(l)===+mode));
+  const order=$('edgeOrder').value;
+  const value=l=>order==='quiet'?l.rides.length:order==='busy'?-l.rides.length:order==='wait'?-l.wait:-l.length;
+  list.sort((a,b)=>value(a)-value(b)||a.name.localeCompare(b.name,'hu'));
+  $('edgeCount').textContent=number(list.length)+' of '+number(sectionList.length)+' links';
+  const pages=Math.max(1,Math.ceil(list.length/30));
+  edgePage=Math.min(edgePage,pages-1);
+  $('edgeRows').innerHTML=list.slice(edgePage*30,edgePage*30+30).map(l=>`<tr data-action="edge" data-index="${l.id}">
+    <td><button class="text">${esc(l.name)}</button></td><td class="mono">${l.rides.length}</td>
+    <td>${capacity(l)===1?'Single track':'Separate directions'}</td>
+    <td>${(l.length/1000).toFixed(2)} km</td><td>${l.evidence==='shape'?'Shape fragment':'Straight line'}</td>
+    <td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="7">No matching sections.</td></tr>';
+  $('edgePages').innerHTML=`<button class="outline" data-action="edgepage" data-index="${edgePage-1}" ${!edgePage?'disabled':''}>Previous</button>
+    <span>${edgePage+1} / ${pages}</span>
+    <button class="outline" data-action="edgepage" data-index="${edgePage+1}" ${edgePage>=pages-1?'disabled':''}>Next</button>`;
+}
+for (const k of ['edgeFilter','edgeOrder','edgeType']) $(k).oninput=()=>{edgePage=0;sectionsPage();};
+function zoomSection() {
+  const l=section;
+  atlas.focus(l.a,Math.min(45,Math.max(4,110000/l.length)));
+  const [x,y]=atlas.point(l.b);
+  atlas.offset[0]-=(x-atlas.w/2)/2;atlas.offset[1]-=(y-atlas.h/2)/2;
+  atlas.redraw();
+}
+function selectSection(l,zoom) {
+  section=l;selected=station=null;pause();
+  const first=l.rides.find(r=>r.end>now)||l.rides[0];
+  if (zoom) now=(first.start+first.end)/2;
+  if (page!=='network') location.hash='network';
+  else tick(true);
+  if (zoom) requestAnimationFrame(()=>{if(section===l)zoomSection();});
+}
+let sectionKey='';
+function showSection(full) {
+  const l=section, key=l.id+'-'+Math.floor(now/60);
+  if (!full && key===sectionKey) return;
+  sectionKey=key;
+  const capacityText=data.settings.tracks!=='network'?'Global track override':
+    ({trunk:'Main line assumption',overlap:'Opposing timetable overlaps',assumed:'Single track assumed'})[l.basis];
+  const reservation=capacity(l)===1 && l.section ?
+    (l.following?'Directional lock with following trains':'One train per shared section') :
+    (capacity(l)===1?'Opposing traffic must clear the link':'Separate directions');
+  const current=l.rides.findIndex(r=>r.end>now);
+  const items=l.rides.map(({t,i,start,end},j)=>`<button data-ride="${j}" class="${j===current?'nextRide':''}">
+    <time>${time(start)}</time>${badge(t)}<span>${esc(stopName(t.calls[i+1][0]))}</span><small>${Math.ceil((end-start)/60)} min</small>${icon('right')}</button>`).join('');
+  const panel=$('inspector');
+  const previous=panel.querySelector('.scroll')?.scrollTop||0;
+  panel.innerHTML=`<div class="pad">
+      <div class="spread"><p class="eyebrow">Rail section · ${(l.length/1000).toFixed(2)} km est.</p>
+        <button class="square" data-action="clear" aria-label="Close section">${icon('close')}</button></div>
+      <h2>${esc(l.name)}</h2>
+      <p class="note">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}</p>
+      <div class="routeSummary"><div><p class="eyebrow">Movements</p><strong>${l.rides.length}</strong></div>
+        <div><p class="eyebrow">Waiting</p><strong>${mins(l.wait)}</strong></div></div>
+      <div class="actions"><button class="accent" data-action="edgeclose">${icon('restrict')}Restrict line</button>
+        <button class="outline" data-action="edgezoom">${icon('fit')}Zoom in</button></div></div>
+    <div class="subhead">Entry time · service · direction <time>${time(now)}</time></div>
+    <div class="menu scroll">${items}</div>
+    <div class="bottomLink"><span>${capacityText}<br>${reservation}</span>
+      <button class="text" data-action="coverage">Coverage</button></div>`;
+  const scroller=panel.querySelector('.scroll');
+  const next=panel.querySelector('.nextRide');
+  if (full && next) scroller.scrollTop=Math.max(0,next.getBoundingClientRect().top-scroller.getBoundingClientRect().top-50);
+  else scroller.scrollTop=previous;
+  scroller.onclick=e=>{
+    const button=e.target.closest('[data-ride]');if(!button)return;
+    const r=l.rides[+button.dataset.ride];now=(r.start+r.end)/2;
+    selectTrain(r.t.id);
+  };
+}

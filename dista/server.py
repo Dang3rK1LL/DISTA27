@@ -22,9 +22,9 @@ TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
 
 def timetable_payload(net):
     return dict(
-        stops={k: [s.name, s.lon, s.lat] for k, s in net.stations.items()},
+        stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
         links=[[a, b, x.length, x.tracks, x.basis, x.evidence,
-                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry]]
+                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry], x.section, x.following]
                for (a, b), x in net.links.items()],
         trains={k: dict(name=t.name, operator=t.operator, profile=t.profile,
                         calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls])
@@ -102,6 +102,8 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
     else:
         initial = {"day": day}
     initial.setdefault("day", day)
+    if Path(folder).resolve() == DEFAULT_DATA:
+        initial["calendar"] = ["2025-12-01", "2026-09-27"]
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, body, mime="application/json", status=200):

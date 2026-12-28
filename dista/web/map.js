@@ -30,11 +30,11 @@ class Atlas {
     this.stops = data.stops;
     this.edges = new Map();
     this.rank = {};
-    for (const [a,b,length,tracks,basis,evidence,points] of data.links) {
+    for (const [a,b,length,tracks,basis,evidence,points,section,following] of data.links) {
       let d = [0];
       points.slice(1).forEach(([x,y],i) =>
         d.push(d[i]+Math.hypot((x-points[i][0])*.68,y-points[i][1])));
-      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d});
+      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d,section,following});
       for (const k of [a,b]) this.rank[k] = (this.rank[k] || 0) + 1;
     }
     const priority = k => {
@@ -43,7 +43,7 @@ class Atlas {
     };
     this.keys = Object.keys(this.stops).sort((a,b) => priority(a) - priority(b));
     this.active = [];
-    this.selected = this.station = null;
+    this.selected = this.station = this.section = null;
     this.rules = [];
     this.fit();
   }
@@ -131,11 +131,11 @@ class Atlas {
       ctx.beginPath(); ctx.arc(x,y,radius,0,Math.PI*2);
       ctx.fillStyle = '#fff'; ctx.fill();
       ctx.strokeStyle = major ? '#202427' : '#676b6c'; ctx.lineWidth = major ? 1.7 : 1; ctx.stroke();
-      if (major && rank > 15 && this.w < 550 && this.zoom < 1.6) continue;
+      if (major && rank > (this.w < 480 ? 7 : 17) && this.scale < 150) continue;
       if (!major && this.zoom < (this.rank[k] >= 3 ? 1.8 : 3.3)) continue;
       const capital = name === 'Budapest-Nyugati' && this.zoom < 3;
       const label = capital ? 'BUDAPEST' : this.zoom < 2 ? name.replace('-Tiszai','') : name;
-      const font = capital ? '700 17px Barlow' : (major ? '600 13px' : '400 12px')+' "Plex Sans"';
+      const font = capital ? '700 16px Barlow' : (major ? (this.w<480?'600 11px':'600 13px') : '400 12px')+' "Plex Sans"';
       ctx.font = font;
       let w = ctx.measureText(label).width+8;
       const options = [[0,-15],[0,16],[w/2+5,0],[-w/2-5,0]];
@@ -164,8 +164,8 @@ class Atlas {
     const angle=Math.atan2(y2-y1,x2-x1)+(a === l.a ? 0 : Math.PI);
     return {x:x1+f*(x2-x1),y:y1+f*(y2-y1),angle};
   }
-  render(active,selected,station,rules) {
-    Object.assign(this,{active,selected,station,rules});
+  render(active,selected,station,rules,section) {
+    Object.assign(this,{active,selected,station,rules,section});
     this.draw();
   }
   draw() {
@@ -174,6 +174,11 @@ class Atlas {
     ctx.drawImage(this.bg,0,0,this.w,this.h);
     ctx.lineJoin=ctx.lineCap='round';
     const selected = this.selected;
+    if (this.section) {
+      this.path(ctx,this.section.points);
+      ctx.lineWidth=9;ctx.strokeStyle='#302f2e';ctx.stroke();
+      ctx.lineWidth=4;ctx.strokeStyle='#ed6939';ctx.stroke();
+    }
     if (selected) {
       for (let i=1;i<selected.calls.length;i++) {
         const l = this.edges.get(keyFor(selected.calls[i-1][0],selected.calls[i][0]));
@@ -189,7 +194,7 @@ class Atlas {
     }
     this.hits=[];
     let focus;
-    const spacing = this.zoom>3 ? 5 : 8;
+    const spacing = this.zoom>3 ? 5 : this.w<550 ? 12 : 9;
     const occupied = new Set();
     for (const item of this.active) {
       if (this.layer!=='delay' && selected!==item.t) continue;
@@ -201,7 +206,7 @@ class Atlas {
       occupied.add(grid);
       this.hits.push({x,y,item});
       ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
-      const d = this.zoom < 1.6 ? 4.2 : 5.7;
+      const d = this.zoom < 1.6 ? (this.w<550 ? 2.8 : 3.8) : 5.7;
       ctx.fillStyle=delayColor(item.late);
       ctx.strokeStyle='white';ctx.lineWidth=1.3;
       ctx.beginPath();
@@ -211,8 +216,10 @@ class Atlas {
     }
     ctx.textAlign='center';ctx.textBaseline='middle';
     for (const {cx,cy,font,label,major} of this.labels) {
-      ctx.font=font;ctx.strokeStyle='#fffffff0';ctx.lineWidth=3.5;ctx.strokeText(label,cx,cy);
-      ctx.fillStyle=major?'#222426':'#494e4f';ctx.fillText(label,cx,cy);
+      if (focus && Math.abs(focus.x-cx)<84 && Math.abs(focus.y-cy)<40 && label!=='BUDAPEST') continue;
+      const labelY=focus && label==='BUDAPEST' && Math.abs(focus.x-cx)<60 && Math.abs(focus.y-cy)<40 ? focus.y+19 : cy;
+      ctx.font=font;ctx.strokeStyle='#fffffff0';ctx.lineWidth=3.5;ctx.strokeText(label,cx,labelY);
+      ctx.fillStyle=major?'#222426':'#494e4f';ctx.fillText(label,cx,labelY);
     }
     if (this.station || focus) {
       const [x,y] = focus ? [focus.x,focus.y] : this.point(this.station);
@@ -233,6 +240,17 @@ class Atlas {
     for (const p of [...this.hits,...this.visibleStops]) {
       const d=Math.hypot(x-p.x,y-p.y);
       if (d<nearest) {nearest=d;best=p;}
+    }
+    if (best) return best;
+    nearest=5;
+    for (const link of this.edges.values()) {
+      for (let j=1;j<link.points.length;j++) {
+        const [u,v]=this.xy(link.points[j-1]),[a,b]=this.xy(link.points[j]);
+        const dx=a-u,dy=b-v;
+        const t=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1)));
+        const distance=Math.hypot(x-u-t*dx,y-v-t*dy);
+        if (distance<nearest) {nearest=distance;best={link};}
+      }
     }
     return best;
   }
@@ -265,7 +283,7 @@ class Atlas {
         tip.hidden=!match;
         if (!match) return;
         tip.textContent=match.item ? match.item.t.name+' → '+this.stops[match.item.t.calls.at(-1)[0]][0]
-          : this.stops[match.k][0];
+          : match.link ? this.stops[match.link.a][0]+' – '+this.stops[match.link.b][0] : this.stops[match.k][0];
         tip.style.left=Math.max(4,Math.min(this.w-tip.offsetWidth-5,x+12))+'px';
         tip.style.top=Math.max(6,y-tip.offsetHeight-9)+'px';
       }

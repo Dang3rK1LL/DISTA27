@@ -13,6 +13,7 @@ function mins(s,sign=false) {
   return (s<0?'−':s>0 && sign?'+':'')+(x<60 && x>0?x+' s':(x/60).toFixed(x%60?1:0)+' min');
 }
 const paths = {
+  tracks:'M7 3v18 M17 3v18 M4 5h16 M4 12h16 M4 19h16',
   map:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17 M15 5v17',
   list:'M4 5h16v14H4z M4 10h16 M4 15h16 M10 5v14',
   chart:'M4 3v17h17 M8 16v-5 M13 16V4 M18 16V8',
@@ -36,7 +37,12 @@ document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.
 
 let data, land, trains=[], stopList=[], selected, station=null, now=27000, playing=false;
 let active=[], page='network', showPass=false, servicePage=0, busy=false, maxTime;
-const atlas=new Atlas($('map'),hit=>hit.item?selectTrain(hit.item.t.id):selectStation(hit.k));
+let calendar, section=null;
+const atlas=new Atlas($('map'),hit=>{
+  if (hit.item) selectTrain(hit.item.t.id);
+  else if (hit.link) selectSection(hit.link,false);
+  else selectStation(hit.k);
+});
 const stopName=k=>data.stops[k][0];
 const origin=t=>stopName(t.calls[0][0]);
 const dest=t=>stopName(t.calls.at(-1)[0]);
@@ -81,12 +87,13 @@ async function simulate(spec, reset=false) {
       t.events=t.calls.map((c,i)=>({arrival:c[1],departure:i===t.calls.length-1?c[1]:c[2]}));
       for (const [i,e] of (data.events[t.id]||[])) t.events[i]=e;
     }
+    indexSections();
     maxTime=Math.ceil(Math.max(86400,...trains.map(t=>t.events.at(-1).arrival))/3600)*3600;
     now=Math.min(now,maxTime);
     if (refresh || reset) {
       const first=data.scenario.delays[0];
       selected=first ? data.trains[first.train] : null;
-      station=null;
+      station=null;section=null;
       if (first) now=Math.min(maxTime,selected.calls[first.index][2]+first.seconds+5*60);
       else if (data.scenario.restrictions.length) now=data.scenario.restrictions[0].start;
       servicePage=0;
@@ -125,8 +132,8 @@ function tick(full=false) {
   $('time').setAttribute('aria-valuetext',time(now,true));
   $('counts').innerHTML=`<span><strong>${active.length}</strong>active</span><span><strong>${active.filter(a=>a.late>300).length}</strong>over 5 min late</span><span><strong>${number(trains.length)}</strong>scheduled</span>`;
   if (page==='network') {
-    atlas.render(active,selected,station,data.scenario.restrictions.filter(r=>r.start<=now && now<r.end));
-    renderInspector(full);
+    atlas.render(active,selected,station,data.scenario.restrictions.filter(r=>r.start<=now && now<r.end),section);
+    if (section) showSection(full); else renderInspector(full);
   }
 }
 function traffic() {
@@ -149,7 +156,7 @@ function traffic() {
   $('time').max=maxTime;
   const interval=(w<480?8:w<800?6:4)*3600;
   let ticks='';
-  for (let s=0;s<maxTime-interval*.55;s+=interval) ticks+=`<span style="left:${s/maxTime*100}%">${time(s)}</span>`;
+  for (let s=0;s<maxTime-interval*.9;s+=interval) ticks+=`<span style="left:${s/maxTime*100}%">${time(s)}</span>`;
   $('ticks').innerHTML=ticks+`<span style="left:100%">${time(maxTime)}</span>`;
 }
 let lastFrame=0, animation;
@@ -176,7 +183,7 @@ function play() {
 }
 function jump(s) {pause();now=Math.min(maxTime,Math.max(0,s));tick(true);}
 function selectTrain(k,seek=false) {
-  selected=data.trains[k];station=null;showPass=false;
+  selected=data.trains[k];station=null;section=null;showPass=false;
   if (seek && !position(selected)) {
     now=Math.min(selected.events[0].departure+120,selected.events.at(-1).arrival-1);pause();
   }
@@ -186,13 +193,13 @@ function selectTrain(k,seek=false) {
   $('modal').close();$('matches').hidden=true;$('find').value='';
 }
 function selectStation(k,focus=false) {
-  station=k;selected=null;$('matches').hidden=true;$('find').value='';
+  station=k;selected=null;section=null;$('matches').hidden=true;$('find').value='';
   if (focus) atlas.focus(k);
   tick(true);
 }
 function changePage() {
   if (!data) return;
-  page=['compare','services'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'network';
+  page=['compare','services','sections'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'network';
   for (const link of document.querySelectorAll('nav a')) {
     const on=link.dataset.page===page;
     link.classList.toggle('active',on);$(link.dataset.page).hidden=!on;
@@ -201,6 +208,7 @@ function changePage() {
   if (page!=='network') pause();
   if (page==='network') {atlas.redraw();traffic();tick(true);}
   else if (page==='services') {tick();services();}
+  else if (page==='sections') sectionsPage();
   else comparison();
   window.scrollTo(0,0);
 }

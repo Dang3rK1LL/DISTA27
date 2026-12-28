@@ -151,7 +151,15 @@ function action(d) {
     case 'demo': simulate({day:'2026-04-15',scenario:{delays:[{train:'31236520_2138.',index:0,seconds:600}]}},true);break;
     case 'remove': editScenario(s=>s[d.type].splice(index,1));break;
     case 'settings': settingsDialog();break;
-    case 'clear': selected=null;station=null;tick(true);break;
+    case 'clear': selected=null;station=null;section=null;tick(true);break;
+    case 'coverage': coverageDialog();break;
+    case 'edge': selectSection(sectionList[index],true);break;
+    case 'edgepage': edgePage=index;sectionsPage();window.scrollTo(0,0);break;
+    case 'edgezoom': zoomSection();break;
+    case 'edgeclose': {
+      const {t,i}=section.rides.find(r=>r.end>now)||section.rides[0];
+      selected=t;section=null;tick(true);restrictionDialog(i);break;
+    }
     case 'focus': atlas.focus(station);break;
     case 'event': eventDialog(index);break;
     case 'station': $('modal').close();selectStation(selected.calls[index][0],true);break;
@@ -164,8 +172,8 @@ function action(d) {
       $('modal').close();$('filter').value=station?stopName(station):'';$('which').value='all';
       servicePage=0;location.hash='services';if (page==='services') services();break;
     case 'date':
-      form('Service day',`<label>Date<input type="date" name="day" required value="${data?.day||'2026-04-15'}"></label>
-        <div class="note">Changing the date clears interventions tied to the previous timetable. The bundled snapshot covers parts of December 2025 to September 2026.</div>`,
+      form('Service day',`<label>Date<input type="date" name="day" required ${calendar?'min="'+calendar[0]+'" max="'+calendar[1]+'"':''} value="${data?.day||'2026-04-15'}"></label>
+        <div class="note">Changing the date clears interventions tied to the previous timetable. ${calendar?'The active calendar runs from 1 December 2025 to 27 September 2026.':''}</div>`,
         'Load timetable',f=>simulate({day:f.day,settings:data?.settings||{},scenario:f.day===data?.day?data.scenario:{}},true));break;
     case 'export':
       modal('Export run',`<p class="note">Save the setup to replay this case, or export the full event record to analyse scheduled and simulated times in seconds.</p>
@@ -197,12 +205,13 @@ $('help').onclick=()=>modal('Using DISTA27',`<h3>Replay a service day</h3>
   <p>Press space to play or pause, drag the time slider, or click the clock. The histogram shows train activity. Red marks show your interventions. Times above 24:00 belong to the same service day.</p>
   <h3>Inspect a journey</h3><p>Zoom with the wheel or pinch. Select a marker or press / to search. Select a stop for exact times, or open Delay trace for a train’s holds and recovery. The map shows simulated positions.</p>
   <h3>Try a disruption</h3><p>The Z72 example adds ten minutes at Budapest-Nyugati. Clear it under Scenario, then delay any service, close a section or impose a speed limit. Compare uses a separate control for each signalling rule.</p>
-  <h3>Read the map</h3><p>Capacity comes from main line assumptions and overlapping timetables. Small stops can act as passing points. Shapes are partial and the remaining links use straight lines. This research model is unsuitable for operational dispatch.</p>
+  <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Capacity is estimated from trunk routes and overlapping timetables. The model groups single-track links through identified non-meeting points. Shapes are partial and the remaining links use straight lines.</p>
+  <p>Markers can overlap at national scale. Zoom in or use the service list. These results are for research only.</p>
   <small>MÁV GTFS · Made with Natural Earth · DISTA27</small>`);
 async function start() {
   try {
     const [base,spec]=await Promise.all([request('/land.json'),request('/api/initial')]);
-    land=base;
+    land=base;calendar=spec.calendar;
     await simulate(spec,true);
   } catch(e) {$('busy').textContent='Unable to start. '+e.message;}
 }
