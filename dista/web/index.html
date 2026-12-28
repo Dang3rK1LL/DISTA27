@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d4c">
+  <title>DISTA27 · Hungarian railway simulator</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/map.js"></script>
+  <script defer src="/app.js"></script>
+  <script defer src="/views.js"></script>
+  <script defer src="/controls.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#network" aria-label="DISTA27 network"><img src="/mark.svg" alt="">DISTA<span>27</span></a>
+  <nav aria-label="Workspace">
+    <a href="#network" class="active" data-page="network"><i data-icon="map"></i>Network</a>
+    <a href="#services" data-page="services"><i data-icon="list"></i>Services</a>
+    <a href="#compare" data-page="compare"><i data-icon="chart"></i>Compare</a>
+  </nav>
+  <div class="topActions">
+    <button id="dateBtn" title="Change service date"><i data-icon="date"></i><span id="dateLabel">Service date</span></button>
+    <button id="settingsBtn" title="Model settings"><i data-icon="tune"></i><span id="modeLabel">Settings</span></button>
+    <button class="square" id="help" aria-label="How the simulator works" title="Guide"><i data-icon="help"></i></button>
+  </div>
+</header>
+<main>
+<section id="network" aria-label="Network replay">
+  <div id="field">
+    <div id="atlas">
+      <canvas id="map" aria-label="Rail network of Hungary. Drag to pan, scroll to zoom, or use station search." tabindex="0"></canvas>
+      <div id="searchBox">
+        <label><i data-icon="search"></i><input id="find" placeholder="Find station or train" aria-label="Find station or train" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <div id="matches" hidden></div>
+      </div>
+      <div class="layer">
+        <button id="layerBtn" aria-haspopup="true" aria-expanded="false"><i data-icon="layers"></i><span>Train delays</span><i data-icon="down"></i></button>
+        <div id="layers" hidden>
+          <button data-layer="delay">Train delays</button>
+          <button data-layer="tracks">Track capacity</button>
+          <button data-layer="source">Route evidence</button>
+        </div>
+      </div>
+      <div id="zoom">
+        <button id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+        <button id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+        <button id="resetView" aria-label="Fit Hungary" title="Fit Hungary"><i data-icon="fit"></i></button>
+      </div>
+      <div id="legend"></div>
+      <div id="credit">MÁV GTFS · Natural Earth</div>
+      <div id="tip" hidden></div>
+    </div>
+    <div id="player">
+      <div class="playerTop">
+        <button id="play" class="primary" aria-label="Play simulation" title="Play or pause (space)"><i data-icon="play"></i></button>
+        <button id="clock" title="Jump to time" aria-label="Jump to time">07:30:00</button>
+        <select id="speed" aria-label="Playback speed">
+          <option value="1">1×</option><option value="10">10×</option><option selected value="30">30×</option>
+          <option value="60">60×</option><option value="300">300×</option><option value="900">900×</option>
+        </select>
+        <div id="counts"></div>
+      </div>
+      <div id="timeline">
+        <canvas id="traffic" aria-hidden="true"></canvas>
+        <input id="time" type="range" min="0" max="86400" step="1" value="27000" aria-label="Simulation time">
+        <div id="ticks"></div>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <div id="railhead">
+      <button id="scenarioBtn"><i data-icon="switch"></i>Scenario <b id="scenarioCount">0</b><i data-icon="right"></i></button>
+      <button id="exportBtn"><i data-icon="download"></i>Export</button>
+    </div>
+    <div id="inspector"></div>
+  </aside>
+</section>
+<section class="page" id="services" hidden>
+  <div class="pageTop">
+    <div><p class="eyebrow">Daily timetable</p><h1>Train services</h1></div>
+    <button class="outline" data-action="export"><i data-icon="download"></i>Export data</button>
+  </div>
+  <div class="tools">
+    <label class="inputIcon"><i data-icon="search"></i><input id="filter" type="search" placeholder="Station, service or trip ID" aria-label="Filter timetable"></label>
+    <select id="which" aria-label="Filter by status"><option value="all">All trains</option><option value="running">Active at replay time</option><option value="late">Over 5 min late</option><option value="changed">Affected by scenario</option></select>
+    <select id="order" aria-label="Sort trains"><option value="time">Departure time</option><option value="late">Largest delay</option><option value="change">Largest change</option></select>
+    <span id="total"></span>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Service</th><th>From</th><th>To</th><th>Departure</th><th>Arrival</th><th>Final delay</th><th>Change</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="pagination"></div>
+</section>
+<section class="page" id="compare" hidden></section>
+</main>
+<dialog id="modal" aria-labelledby="modalName">
+  <div class="modalTitle"><h2 id="modalName"></h2><button class="square" id="close" aria-label="Close dialog"><i data-icon="close"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<div id="busy" role="status"><img src="/mark.svg" alt="">Building the service day…</div>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>
