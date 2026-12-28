@@ -48,8 +48,11 @@ class SnapshotTests(unittest.TestCase):
 
     def test_real_day(self):
         a = self.network.audit
-        self.assertEqual((a["trains"], a["stations"], a["calls"]), (3502, 1081, 42221))
-        self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324})
+        self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
+        self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
+        self.assertEqual(a["meeting"], {"halt":504, "meet":493, "unknown":82, "no_meet":10})
+        self.assertEqual(a["links"], 1129)
+        self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
         self.assertGreater(a["passes"], 14000)
@@ -61,6 +64,13 @@ class SnapshotTests(unittest.TestCase):
             published = tuple(c for c in train.calls if c.published)
             self.assertEqual(published, self.table.trains[key].calls)
             self.assertTrue(all(a.departure < b.arrival for a, b in zip(train.calls, train.calls[1:])))
+
+    def test_infrastructure(self):
+        stops = {s.name: s for s in self.network.stations.values()}
+        self.assertEqual(stops["Fót"].meeting, "meet")
+        self.assertEqual(stops["Alagimajor"].meeting, "halt")
+        self.assertEqual(stops["Őrbottyán"].spacing, "station")
+        self.assertEqual(stops["Győr"].meeting, "meet")
 
     def test_shared_main_lines(self):
         n = self.network

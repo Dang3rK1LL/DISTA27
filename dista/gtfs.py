@@ -15,6 +15,9 @@ class Station:
     name: str
     lat: float
     lon: float
+    meeting: str = "unknown"
+    spacing: str = ""
+    source: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +87,8 @@ def describe(route, trip):
     kind = name.split()[0].upper()
     if kind in {"IC", "EC", "EN", "RJ", "RJX", "ICE", "NJ"}:
         profile = "intercity"
+    elif short in ("1", "1A") and route.get("agency_id") == "198":
+        profile = "tram-train"
     elif short.startswith(("S", "Z", "G")) and short[1:].isdigit():
         profile = "suburban"
     else:
@@ -107,6 +112,22 @@ def shape_points(folder, wanted):
     return {k: [(a, b) for _, a, b in sorted(v)] for k, v in raw.items()}
 
 
+def station_table(folder):
+    points = {}
+    path = folder / "operating_points.csv"
+    if path.exists():
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                points[r["stop_id"], r["name"]] = (r["meeting"], r["spacing_hint"], r["source_pages"])
+    result = {}
+    for r in rows(folder, "stops"):
+        if r["stop_lat"] and r["stop_lon"]:
+            k, name = r["stop_id"], r["stop_name"].strip()
+            result[k] = Station(name, float(r["stop_lat"]), float(r["stop_lon"]),
+                                *points.get((k, name), ()))
+    return result
+
+
 def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
     """Read the fixed-time rail subset of a MÁV GTFS directory."""
     folder = Path(folder)
@@ -116,8 +137,7 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         raise ValueError(f"No scheduled service on {day}. Check the feed calendar.")
     info = next(rows(folder, "feed_info"), {}) if (folder / "feed_info.txt").exists() else {}
     agencies = {r.get("agency_id", ""): r["agency_name"] for r in rows(folder, "agency")}
-    stops = {r["stop_id"]: Station(r["stop_name"], float(r["stop_lat"]), float(r["stop_lon"]))
-             for r in rows(folder, "stops") if r["stop_lat"] and r["stop_lon"]}
+    stops = station_table(folder)
     routes = {r["route_id"]: r for r in rows(folder, "routes")}
     trips = {}
     excluded = Counter()
@@ -127,8 +147,6 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         route = routes[r["route_id"]]
         if route["route_type"] != "2":
             excluded["non_rail"] += 1
-        elif agencies.get(route.get("agency_id", "")) == "Gyermekvasút":
-            excluded["children_railway"] += 1
         elif r["trip_id"] in trips:
             raise ValueError(f"Duplicate trip ID {r['trip_id']}")
         else:
@@ -145,12 +163,15 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
                 calls[r[tid]].append((int(r[seq]), Call(r[stop], seconds(r[arr]), seconds(r[dep]))))
 
     trains = {}
+    isolated = Counter()
     for key in sorted(trips):
         trip = trips[key]
         route = routes[trip["route_id"]]
         events = sorted(calls[key], key=lambda pair: pair[0])
         if len(events) < 2:
             excluded["fewer_than_two_calls"] += 1
+            if events:
+                isolated[stops[events[0][1].station].name] += 1
             continue
         prev, last_seq = None, -1
         for seq, event in events:
@@ -161,13 +182,17 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
             last_seq, prev = seq, event
         name, profile = describe(route, trip)
         operator = agencies.get(route.get("agency_id", ""), "Unknown")
+        if operator == "Gyermekvasút":
+            profile = "heritage"
         trains[key] = Train(key, name, operator, profile, trip.get("shape_id", ""),
                             tuple(c for _, c in events))
     if not trains:
         raise ValueError(f"No usable passenger trains on {day}")
     used = {c.station for t in trains.values() for c in t.calls}
     shapes = shape_points(folder, {t.shape for t in trains.values() if t.shape})
-    audit = dict(excluded=dict(excluded), trains=len(trains), stations=len(used),
+    audit = dict(excluded=dict(excluded), one_call=dict(isolated),
+                 trains=len(trains), stations=len(used),
+                 meeting=dict(Counter(stops[k].meeting for k in sorted(used))),
                  calls=sum(len(t.calls) for t in trains.values()),
                  profiles=dict(Counter(t.profile for t in trains.values())),
                  operators=dict(Counter(t.operator for t in trains.values())),

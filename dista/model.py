@@ -18,6 +18,8 @@ PROFILES = {
     "intercity": Profile(220, 0.70, 160),
     "suburban": Profile(120, 0.95, 140),
     "regional": Profile(90, 0.75, 120),
+    "tram-train": Profile(38, 1.0, 100),
+    "heritage": Profile(60, 0.5, 25),
 }
 
 
@@ -149,6 +151,8 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
     queue = []
     last = {}  # most recent committed movement on each directed link
     inbound = defaultdict(dict)
+    release = {}  # section -> (release time, last train, direction of travel)
+    queued = defaultdict(dict)
     events = {key: [] for key in net.trains}
     terminal = {}
 
@@ -171,15 +175,20 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
             # Only a train already en route to this node can claim a pass.
             inbound[call.station, train.calls[i+1].station][key] = (ready, i)
             priority = 0
-        heappush(queue, (ready, priority, ready, key, i))
+        return (ready, priority, ready, key, i)
 
     for key, train in net.trains.items():
         first = train.calls[0]
         # An inbound border dwell before the first published departure is exogenous.
-        arrive(key, 0, first.arrival)
+        heappush(queue, arrive(key, 0, first.arrival))
 
-    while queue:
-        now, priority, ready, key, i = heappop(queue)
+    # Inside a section there is no crossing or route choice. Book the
+    # remaining links in sequence before considering another train.
+    continuation = None
+    while queue or continuation:
+        inside = continuation is not None
+        now, priority, ready, key, i = continuation if inside else heappop(queue)
+        continuation = None
         train = net.trains[key]
         a, b = train.calls[i:i+2]
         u, v = a.station, b.station
@@ -192,10 +201,20 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         single = settings.tracks == "single" or (
             settings.tracks == "network" and link.tracks == 1)
         event = events[key][i]
+        section = link.section if single else 0
 
         # A follower must respect separation at both ends. The second test
         # prevents overtaking within the link even if the follower is faster.
         enter, cause, blocker = now, "", ""
+        if not inside:
+            direction = u
+            if section and section in release:
+                clear, owner, start = release[section]
+                # Do not keep extending a convoy past a waiting opposing train.
+                turn_due = any(side != u and when <= ready for side, when in queued[section].values())
+                if clear > now and not (link.following and start == u and not turn_due):
+                    enter, cause, blocker = clear, "section", owner
+                    queued[section][key] = u, ready
         front = last.get((u, v))
         if front:
             gap = headway(profile, front.length, speed, block, settings)
@@ -208,7 +227,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         # A long stop or an origin may encode a planned overtake. Hold the
         # local briefly if a confirmed through train is due within two minutes
         # and timetabled to get ahead within the next three common links.
-        if (settings.dispatch == "planned" and a.published and
+        if (settings.dispatch == "planned" and a.published and not inside and
                 (i == 0 or a.departure - a.arrival >= 120)):
             for other, (due, j) in inbound.get((u, v), {}).items():
                 if now < due <= ready + 120 and due > enter:
@@ -237,10 +256,16 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
                 enter, cause, blocker = r.end, "closure", ""
         if enter > now:
             event.cause, event.blocker = cause, blocker
-            heappush(queue, (enter, priority, ready, key, i))
+            retry = (enter, priority, ready, key, i)
+            if inside:
+                continuation = retry
+            else:
+                heappush(queue, retry)
             continue
 
         event.wait = now - ready
+        if section:
+            queued[section].pop(key, None)
         event.departure = now
         event.speed_loss = speed_loss
         event.recovered += now + runtime - free_exit
@@ -250,6 +275,15 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         if priority == 0:
             del inbound[u, v][key]
         last[u, v] = Movement(key, now, exit_at, profile.length)
-        arrive(key, i+1, exit_at)
+        request = arrive(key, i+1, exit_at)
+        if section and request and net.links[edge(v, train.calls[i+2].station)].section == section:
+            continuation = request
+        else:
+            if section:
+                release[section] = exit_at + settings.release_s, key, direction
+            if request:
+                heappush(queue, request)
 
+    if len(terminal) != len(net.trains):
+        raise RuntimeError("Not all trains reached their last recorded call")
     return Run(settings, scenario, events, terminal)

@@ -6,7 +6,7 @@ import unittest
 
 from dista.gtfs import Call, Station, Train, load
 from dista.model import Delay, PROFILES, Restriction, Scenario, Settings, headway, run
-from dista.network import Link, Network, build, edge
+from dista.network import Link, Network, build, edge, passing_sections
 
 
 def line(*schedules, tracks=1):
@@ -21,6 +21,17 @@ def line(*schedules, tracks=1):
 
 
 class EngineTests(unittest.TestCase):
+    def test_passenger_halt_is_not_a_passing_loop(self):
+        net = line([("A", 0), ("B", 300, 180), ("C", 780)],
+                   [("C", 30), ("B", 330), ("A", 630)])
+        net.stations["B"] = Station("B", 0, 0, meeting="halt")
+        passing_sections(net)
+        self.assertEqual(run(net).events["x"][0].departure, 810)
+        x = run(net, scenario=Scenario((Delay("w", 1, 120),)))
+        self.assertEqual(x.events["x"][0].departure, 780 + 120 - 15 + 30)
+        self.assertEqual(x.events["x"][0].cause, "section")
+        self.assertEqual(run(net, Settings(tracks="double")).events["x"][0].departure, 30)
+
     def test_release_in_both_directions(self):
         net = line([("A", 0), ("B", 300)], [("B", 90), ("A", 390)])
         trial = run(net)
@@ -89,6 +100,7 @@ class FullDayTests(unittest.TestCase):
             x = run(n, s, scenario)
             self.assertEqual(set(x.terminal), set(n.trains))
             moves = defaultdict(list)
+            bookings = defaultdict(list)
             for k, t in n.trains.items():
                 events = x.events[k]
                 self.assertEqual(len(events), len(t.calls))
@@ -101,6 +113,16 @@ class FullDayTests(unittest.TestCase):
                     self.assertGreater(q.arrival, p.departure)
                     moves[edge(a.station, b.station)].append(
                         (p.departure, q.arrival, a.station, t.profile, b.arrival - a.departure))
+                    link = n.links[edge(a.station, b.station)]
+                    if link.section:
+                        if not i or n.links[edge(t.calls[i-1].station, a.station)].section != link.section:
+                            begin = (p.departure, a.station)
+                        if i+2 == len(t.calls) or n.links[edge(b.station, t.calls[i+2].station)].section != link.section:
+                            bookings[link.section].append((*begin, q.arrival, link.following))
+            for entries in bookings.values():
+                for (_, u, end, following), (start, v, _, _) in pairwise(sorted(entries)):
+                    if u != v or not following:
+                        self.assertGreaterEqual(start, end + s.release_s)
             for key, entries in moves.items():
                 link = n.links[key]
                 previous = {}

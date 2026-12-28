@@ -44,6 +44,8 @@ class Link:
     evidence: str = "chord"
     tracks: int = 1
     basis: str = "assumed"
+    section: int = 0  # links locked to one direction between passing points
+    following: bool = False
 
 
 @dataclass
@@ -176,6 +178,7 @@ def build(table: Timetable):
              "passes": sum(len(t.calls) for t in trains.values()) - table.audit["calls"]}
     network = Network(table.day, table.version, table.stations, trains, links, audit)
     assign_tracks(network)
+    passing_sections(network)
     return network
 
 
@@ -183,6 +186,13 @@ def build(table: Timetable):
 # diagram. Waypoints constrain the graph search. These are modelling choices,
 # not an inventory of actual track counts or individual line installations.
 TRUNKS = (
+    "Rákosrendező|Angyalföld",
+    "Rákos|Újpalota|Angyalföld",
+    "Boba|Celldömölk",
+    "Porpác|Szombathely",
+    "Siófok|Zamárdi felső",
+    "Hatvan|Selyp",
+    "Debrecen|Tócóvölgy",
     "Budapest-Déli|Budapest-Kelenföld|Budaörs|Tatabánya|Győr|Hegyeshalom",
     "Budapest-Keleti|Ferencváros|Budapest-Kelenföld",
     "Ferencváros|Kőbánya-Kispest",
@@ -231,3 +241,68 @@ def assign_tracks(network):
             link = network.links[key]
             link.tracks, link.basis = 2, "overlap"
     network.audit["capacity"] = dict(Counter(x.basis for x in network.links.values()))
+
+
+def passing_sections(net):
+    """Join single-track links through confirmed non-meeting points.
+
+    Terminals, junctions and unclassified locations stay independent. A halt
+    may be a boundary for some models, but cannot host an opposing meet here.
+    """
+    touching = defaultdict(list)
+    for key in net.links:
+        for node in key:
+            touching[node].append(key)
+    boundaries = {c.station for t in net.trains.values() for c in (t.calls[0], t.calls[-1])}
+    through = {k for k, keys in touching.items()
+               if k not in boundaries and len(keys) == 2
+               and net.stations[k].meeting in {"halt", "no_meet"}
+               and all(net.links[e].tracks == 1 for e in keys)}
+    for train in net.trains.values():
+        for a, b, c in zip(train.calls, train.calls[1:], train.calls[2:]):
+            if a.station == c.station:
+                through.discard(b.station)
+
+    seen = set()
+    count = 0
+    for key, link in net.links.items():
+        if link.tracks > 1 or key in seen:
+            continue
+        # Connected links within one section share a single reservation.
+        group = set()
+        todo = [key]
+        while todo:
+            part = todo.pop()
+            if part in group:
+                continue
+            group.add(part)
+            for node in part:
+                if node in through:
+                    todo.extend(touching[node])
+        seen.update(group)
+        ends = {k for pair in group for k in pair if k not in through}
+        station_spacing = len(ends) == 2 and all(net.stations[k].spacing == "station" for k in ends)
+        if len(group) > 1 or station_spacing:
+            count += 1
+            for pair in group:
+                net.links[pair].section = count
+    # A multi-link section may admit successive trains in one direction.
+    # Look for repeated timetable evidence instead of automatically treating
+    # every intermediate passenger halt as a signal or a crossing point.
+    windows = defaultdict(list)
+    for t in net.trains.values():
+        start = 0
+        previous = 0
+        for i, (a, b) in enumerate(pairwise(t.calls)):
+            section = net.links[edge(a.station, b.station)].section
+            if section != previous:
+                if previous:
+                    windows[previous, t.calls[start].station].append((t.calls[start].departure, a.arrival))
+                start, previous = i, section
+        if previous:
+            windows[previous, t.calls[start].station].append((t.calls[start].departure, t.calls[-1].arrival))
+    following = {section for (section, _), runs in windows.items()
+                 if sum(end - start > 60 for (_, end), (start, _) in pairwise(sorted(runs))) >= 2}
+    for link in net.links.values():
+        link.following = link.section in following
+    net.audit.update(single_sections=count, following_sections=len(following), through_halts=len(through))
