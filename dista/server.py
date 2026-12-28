@@ -1,0 +1,159 @@
+"""Local-only browser workbench. No database or browser-side model."""
+import csv
+from dataclasses import asdict, replace
+from functools import lru_cache
+import gzip
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import json
+from pathlib import Path
+from threading import Lock
+from urllib.parse import urlsplit
+
+from .experiment import compare, event_rows, manifest
+from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
+from .model import Scenario, Settings, run
+from .network import build
+
+WEB = Path(__file__).with_name("web")
+TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+         ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+
+
+def timetable_payload(net):
+    return dict(
+        stops={k: [s.name, s.lon, s.lat] for k, s in net.stations.items()},
+        links=[[a, b, x.length, x.tracks, x.basis, x.evidence,
+                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry]]
+               for (a, b), x in net.links.items()],
+        trains={k: dict(name=t.name, operator=t.operator, profile=t.profile,
+                        calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls])
+                for k, t in net.trains.items()})
+
+
+def changes(trial, baseline, net):
+    """Send only events differing from schedule, and changes at the terminus."""
+    updates = {}
+    for k, events in trial.events.items():
+        rows = []
+        calls = net.trains[k].calls
+        for i, e in enumerate(events):
+            c = calls[i]
+            if (e.arrival != c.arrival or e.departure != c.departure or e.recovered
+                    or e.wait or e.approach or e.speed_loss or e.primary):
+                rows.append([i, asdict(e)])
+        if rows:
+            updates[k] = rows
+    return dict(events=updates, baseline={k: v for k, v in baseline.terminal.items() if v})
+
+
+class Lab:
+    def __init__(self, folder):
+        self.folder = folder
+        self.lock = Lock()
+
+    @lru_cache(maxsize=2)
+    def network(self, day):
+        net = build(load(day, self.folder))
+        return net, manifest(net, self.folder)
+
+    @lru_cache(maxsize=4)
+    def control(self, day, settings):
+        net, _ = self.network(day)
+        return run(net, settings)
+
+    def simulate(self, request, export=False):
+        if not isinstance(request, dict):
+            raise ValueError("Expected scenario object")
+        day = request["day"]
+        settings = Settings(**request.get("settings", {}))
+        scenario = Scenario.parse(request.get("scenario", {}))
+        net, metadata = self.network(day)
+        scenario.validate(net)
+        baseline = self.control(day, settings)
+        trial = run(net, settings, scenario) if scenario != Scenario() else baseline
+        if export:
+            buf = io.StringIO(newline="")
+            rows = event_rows(net, trial, baseline)
+            first = next(rows)
+            out = csv.DictWriter(buf, fieldnames=first.keys())
+            out.writeheader()
+            out.writerow(first)
+            out.writerows(rows)
+            return buf.getvalue().encode("utf-8-sig")
+        result = dict(**metadata, settings=asdict(settings), scenario=asdict(scenario),
+                      metrics=compare(baseline, trial), **changes(trial, baseline, net))
+        if request.get("network"):
+            result.update(timetable_payload(net))
+        if request.get("compare"):
+            alt = replace(settings, signal="moving" if settings.signal == "fixed" else "fixed")
+            control = self.control(day, alt)
+            other = run(net, alt, scenario) if scenario != Scenario() else control
+            result["other"] = compare(control, other)
+        return result
+
+
+def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
+    lab = Lab(folder)
+    if case:
+        initial = json.loads(case.read_text(encoding="utf-8-sig"))
+    elif day == DEFAULT_DAY and Path(folder).resolve() == DEFAULT_DATA:
+        initial = json.loads((WEB.parents[1] / "examples" / "morning.json").read_text())
+    else:
+        initial = {"day": day}
+    initial.setdefault("day", day)
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, body, mime="application/json", status=200):
+            if not isinstance(body, bytes):
+                body = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()
+            self.send_response(status)
+            if len(body) > 1024 and "gzip" in self.headers.get("Accept-Encoding", "") and "font" not in mime:
+                body = gzip.compress(body, compresslevel=2)
+                self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == "/api/initial":
+                return self.reply(initial)
+            file = (WEB / (path.lstrip("/") or "index.html")).resolve()
+            if WEB not in file.parents or file.suffix not in TYPES or not file.is_file():
+                return self.reply({"error": "Not found"}, status=404)
+            self.reply(file.read_bytes(), TYPES[file.suffix])
+
+        def do_POST(self):
+            if self.path not in ("/api/run", "/api/export"):
+                return self.reply({"error": "Not found"}, status=404)
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+                if not 0 < size <= 65536 or self.headers.get_content_type() != "application/json":
+                    raise ValueError("Send a JSON request smaller than 64 KiB")
+                body = json.loads(self.rfile.read(size))
+                export = self.path == "/api/export"
+                with lab.lock:
+                    answer = lab.simulate(body, export)
+                self.reply(answer, "text/csv" if export else "application/json")
+            except (KeyError, ValueError, TypeError, RecursionError, OverflowError) as exc:
+                self.reply({"error": str(exc)}, status=400)
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def serve(folder, port, day, case):
+    with make_server(folder, port, day, case) as server:
+        print(f"DISTA27   http://127.0.0.1:{server.server_port}   (Ctrl+C to stop)", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

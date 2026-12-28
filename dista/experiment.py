@@ -1,0 +1,127 @@
+"""Counterfactual comparisons on identical traffic and disturbances."""
+import csv
+from dataclasses import asdict, replace
+from hashlib import sha256
+import json
+from pathlib import Path
+import random
+from statistics import mean, stdev
+
+from . import __version__
+from .model import Delay, Scenario, run
+
+
+def manifest(net, folder):
+    files = ("agency", "calendar", "calendar_dates", "feed_info", "routes",
+             "shapes", "stops", "stop_times", "trips")
+    digests = {}
+    for stem in files:
+        path = Path(folder) / (stem + ".txt")
+        if path.exists():
+            digests[path.name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    return dict(model=__version__, day=net.day, feed=net.version,
+                input_sha256_lf=digests, audit=net.audit)
+
+
+def compare(baseline, trial):
+    """Report *changes*, including negative changes due to altered order."""
+    if baseline.settings != trial.settings or baseline.terminal.keys() != trial.terminal.keys():
+        raise ValueError("Runs must use identical trains and settings")
+    delta = {k: v - baseline.terminal[k] for k, v in trial.terminal.items()}
+    injected = {d.train for d in trial.scenario.delays}
+    return dict(
+        baseline_s=sum(baseline.terminal.values()),
+        terminal_s=sum(trial.terminal.values()),
+        net_s=sum(delta.values()),
+        added_s=sum(max(0, v) for v in delta.values()),
+        saved_s=sum(max(0, -v) for v in delta.values()),
+        affected=sum(v > 30 for v in delta.values()),
+        other_affected=sum(v > 30 and k not in injected for k, v in delta.items()),
+        improved=sum(v < -30 for v in delta.values()),
+        late_5m=sum(v > 300 for v in trial.terminal.values()),
+        max_s=max(trial.terminal.values()),
+    )
+
+
+def bootstrap(values, seed, samples=2000):
+    """Paired percentile interval for the mean difference (sampling noise only)."""
+    if len(values) < 2:
+        return None
+    rng = random.Random(seed)
+    n = len(values)
+    draws = sorted(sum(rng.choices(values, k=n)) / n for _ in range(samples))
+    return [draws[int(samples * .025)], draws[int(samples * .975) - 1]]
+
+
+def variants(settings, factor):
+    if factor == "signal":
+        return replace(settings, signal="fixed"), replace(settings, signal="moving")
+    if factor == "dispatch":
+        return replace(settings, dispatch="ready"), replace(settings, dispatch="planned")
+    raise ValueError("Choose signal or dispatch")
+
+
+def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario()):
+    """Sample trips uniformly, adding the same shocks in each arm."""
+    left, right = variants(settings, factor)
+    population = sorted(k for k, t in net.trains.items()
+                        if not line or t.name.split()[0].casefold() == line.casefold())
+    if not 1 <= shocks <= min(len(population), 100):
+        raise ValueError(f"Choose 1–100 shocks within the {len(population)} eligible trains")
+    if runs < 1:
+        raise ValueError("Choose at least one pair")
+    controls = run(net, left), run(net, right)
+    rng = random.Random(seed)
+    rows = []
+    for i in range(runs):
+        picked = rng.sample(population, shocks)
+        doses = [round(60 * min(15, max(1, rng.gauss(5, 3)))) for _ in picked]
+        delays = tuple(Delay(k, 0, dose) for k, dose in zip(picked, doses))
+        case = replace(scenario, delays=scenario.delays + delays)
+        row = dict(pair=i + 1, trains="|".join(picked), seconds="|".join(map(str, doses)))
+        for tag, control in zip(("a", "b"), controls):
+            result = compare(control, run(net, control.settings, case))
+            row.update({tag + "_" + k: v for k, v in result.items()})
+        row["a_minus_b_s"] = row["a_net_s"] - row["b_net_s"]
+        rows.append(row)
+    diff = [r["a_minus_b_s"] for r in rows]
+    summary = dict(
+        factor=factor, a=asdict(left), b=asdict(right), scenario=asdict(scenario),
+        runs=runs, seed=seed, shocks=shocks, line=line, eligible=len(population),
+        mean_a_net_s=mean(r["a_net_s"] for r in rows),
+        mean_b_net_s=mean(r["b_net_s"] for r in rows),
+        mean_a_minus_b_s=mean(diff), sd_s=stdev(diff) if runs > 1 else None,
+        paired_mean_95pct_s=bootstrap(diff, seed), ties=diff.count(0),
+        a_lower=sum(d < 0 for d in diff), b_lower=sum(d > 0 for d in diff),
+    )
+    return summary, rows
+
+
+def event_rows(net, trial, baseline):
+    for k, train in net.trains.items():
+        events = trial.events[k]
+        for i, (call, e) in enumerate(zip(train.calls, events)):
+            last = i == len(events)-1
+            yield dict(trip_id=k, service=train.name, operator=train.operator,
+                       profile=train.profile, index=i, stop_id=call.station,
+                       station=net.stations[call.station].name, published=call.published,
+                       scheduled_arr_s=call.arrival, scheduled_dep_s="" if last else call.departure,
+                       arrival_s=e.arrival, departure_s="" if last else e.departure,
+                       baseline_arr_s=baseline.events[k][i].arrival,
+                       primary_s=e.primary, hold_s=e.wait, last_hold_reason=e.cause,
+                       last_blocker=e.blocker, approach_s=e.approach, ahead=e.ahead,
+                       speed_loss_s=e.speed_loss, recovered_s=e.recovered)
+
+
+def write_results(folder, metadata, filename, records):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "summary.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2)
+                                          + "\n", encoding="utf-8")
+    with (folder / filename).open("w", newline="", encoding="utf-8-sig") as f:
+        rows = iter(records)
+        first = next(rows)
+        writer = csv.DictWriter(f, fieldnames=first.keys())
+        writer.writeheader()
+        writer.writerow(first)
+        writer.writerows(rows)
