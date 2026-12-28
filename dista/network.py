@@ -75,6 +75,13 @@ def infer_paths(table, positions):
             path = (a, b)
         paths[a, b] = path
         paths[b, a] = path[::-1]
+    # Line 40a has a separate alignment around Ercsi. Represent non-stop
+    # services by a separate link up to the Iváncsa proxy for the merge.
+    bypass = {"Dunai Finomító", "Ercsi"}
+    for pair, path in paths.items():
+        names = {table.stations[k].name for k in path}
+        if {"Százhalombatta", "Iváncsa", *bypass} <= names:
+            paths[pair] = tuple(k for k in path if table.stations[k].name not in bypass)
     return paths
 
 
@@ -180,7 +187,8 @@ TRUNKS = (
     "Budapest-Keleti|Ferencváros|Budapest-Kelenföld",
     "Ferencváros|Kőbánya-Kispest",
     "Budapest-Kelenföld|Budafok|Kastélypark|Érd alsó|Tárnok|Székesfehérvár|Szabadbattyán",
-    "Budafok|Háros|Érd felső|Érd|Százhalombatta|Pusztaszabolcs",
+    "Budafok|Háros|Érd felső|Érd|Százhalombatta|Iváncsa|Pusztaszabolcs",
+    "Százhalombatta|Dunai Finomító|Ercsi|Iváncsa",
     "Budapest-Nyugati|Rákosrendező|Rákospalota-Újpest|Göd|Vác|Szob",
     "Óbuda|Pilisvörösvár",
     "Budapest-Keleti|Kőbánya felső|Rákos|Pécel|Gödöllő|Hatvan|Füzesabony|Miskolc-Tiszai|Szerencs",

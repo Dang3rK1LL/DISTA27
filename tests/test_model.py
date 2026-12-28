@@ -1,0 +1,119 @@
+"""Tiny hand-checkable railways, followed by conservation on the real day."""
+from collections import defaultdict
+from dataclasses import replace
+from itertools import pairwise
+import unittest
+
+from dista.gtfs import Call, Station, Train, load
+from dista.model import Delay, PROFILES, Restriction, Scenario, Settings, headway, run
+from dista.network import Link, Network, build, edge
+
+
+def line(*schedules, tracks=1):
+    """Three 6 km links. A schedule is a sequence of station, time, optional dwell."""
+    stations = {k: Station(k, 0, 0) for k in "ABCD"}
+    links = {k: Link(6000, [], tracks=tracks) for k in pairwise(stations)}
+    trains = {}
+    for key, times in zip("wxyz", schedules):
+        calls = tuple(Call(s, t, t + (d[0] if d else 0)) for s, t, *d in times)
+        trains[key] = Train(key, key, "", "regional", "", calls)
+    return Network("sample", "", stations, trains, links, {})
+
+
+class EngineTests(unittest.TestCase):
+    def test_release_in_both_directions(self):
+        net = line([("A", 0), ("B", 300)], [("B", 90), ("A", 390)])
+        trial = run(net)
+        self.assertEqual(trial.events["x"][0].departure, 330)
+        self.assertEqual(trial.events["x"][0].blocker, "w")
+        self.assertEqual(trial.terminal["x"], 225)
+        self.assertEqual(run(net, Settings(tracks="double")).terminal["x"], 0)
+
+    def test_recovery_and_no_cap(self):
+        net = line([("A", 0), ("B", 300, 120), ("C", 720)])
+        x = run(net, scenario=Scenario((Delay("w", 0, 3600),)))
+        self.assertEqual(x.terminal["w"], 3600 - 15 - 60 - 15)
+        self.assertEqual(x.events["w"][1].recovered, 75)
+        self.assertEqual(run(net, scenario=Scenario((Delay("w", 0, 10),))).terminal["w"], 0)
+
+    def test_following_and_catch_up(self):
+        net = line([("A", 0), ("B", 600)], [("A", 30), ("B", 330)])
+        x = run(net, Settings(recovery_pct=0))
+        self.assertEqual(x.events["x"][0].departure, 80)
+        self.assertEqual(x.events["x"][1].arrival, 680)
+        self.assertEqual(x.events["x"][0].approach, 300)
+        self.assertEqual(run(net, Settings(signal="moving")).events["x"][1].arrival, 660)
+
+    def test_closure_prevents_overlap_even_for_in_flight_train(self):
+        net = line([("A", 100), ("B", 400)], [("B", 500), ("A", 800)])
+        scenario = Scenario(restrictions=(Restriction("B", "A", 300, 700),
+                                          Restriction("A", "B", 650, 900)))
+        x = run(net, scenario=scenario)
+        self.assertEqual(x.events["w"][0].departure, 900)
+        self.assertEqual(x.events["w"][0].cause, "closure")
+        self.assertGreaterEqual(x.events["x"][0].departure, x.events["w"][1].arrival + 30)
+
+    def test_restrictions_and_event_order(self):
+        net = line([("A", 100), ("B", 400)], [("A", 200), ("B", 500)])
+        x = run(net, scenario=Scenario((Delay("w", 0, 200),), (Restriction("A", "B", 0, 250, 36),)))
+        self.assertEqual(x.events["x"][0].speed_loss, 300)
+        self.assertEqual(x.events["w"][0].ahead, "x")
+        self.assertEqual(x.terminal["x"], 300)
+
+    def test_planned_pass(self):
+        n = line([("A", 0), ("B", 300), ("C", 600)], [("B", 270), ("C", 750)])
+        t = n.trains["w"]
+        n.trains["w"] = replace(t, calls=(t.calls[0], replace(t.calls[1], published=False), t.calls[2]))
+        self.assertEqual(run(n).terminal["w"], 0)
+        self.assertGreater(run(n, Settings(dispatch="ready")).terminal["w"], 0)
+        with self.assertRaises(ValueError):
+            run(n, scenario=Scenario((Delay("w", 1, 120),)))
+
+    def test_validation(self):
+        n = line([("A", 0), ("B", 300)])
+        for d in (Delay("z", 0, 1), Delay("w", 1, 1), Delay("w", 0, -5)):
+            with self.assertRaises(ValueError):
+                run(n, scenario=Scenario((d,)))
+        with self.assertRaises(ValueError):
+            Settings(signal="bad")
+        with self.assertRaises(ValueError):
+            Settings(recovery_pct=True)
+
+
+class FullDayTests(unittest.TestCase):
+    def test_separation_and_accounting(self):
+        n = build(load())
+        scenario = Scenario((Delay("31236520_2138.", 0, 600),))
+        for mode in ("fixed", "moving"):
+            s = Settings(signal=mode)
+            x = run(n, s, scenario)
+            self.assertEqual(set(x.terminal), set(n.trains))
+            moves = defaultdict(list)
+            for k, t in n.trains.items():
+                events = x.events[k]
+                self.assertEqual(len(events), len(t.calls))
+                balance = sum(e.primary + e.wait + e.approach + e.speed_loss - e.recovered for e in events)
+                self.assertEqual(balance, x.terminal[k])
+                for i, (a, b) in enumerate(pairwise(t.calls)):
+                    p, q = events[i:i+2]
+                    self.assertGreaterEqual(p.departure, max(p.arrival, a.departure))
+                    self.assertGreaterEqual(q.arrival, b.arrival)
+                    self.assertGreater(q.arrival, p.departure)
+                    moves[edge(a.station, b.station)].append(
+                        (p.departure, q.arrival, a.station, t.profile, b.arrival - a.departure))
+            for key, entries in moves.items():
+                link = n.links[key]
+                previous = {}
+                for start, end, station, profile, duration in sorted(entries):
+                    for direction, (old_start, old_end, length) in previous.items():
+                        if station == direction:
+                            p = PROFILES[profile]
+                            speed = min(p.speed / 3.6, max(8.33, link.length / duration))
+                            from math import ceil
+                            block = link.length / ceil(link.length / s.block_m)
+                            gap = headway(p, length, speed, block, s)
+                            self.assertGreaterEqual(start-old_start, gap)
+                            self.assertGreaterEqual(end-old_end, gap)
+                        elif link.tracks == 1:
+                            self.assertGreaterEqual(start-old_end, s.release_s)
+                    previous[station] = (start, end, PROFILES[profile].length)
