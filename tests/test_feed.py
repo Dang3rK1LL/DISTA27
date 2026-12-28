@@ -1,0 +1,73 @@
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from dista.gtfs import Call, Station, Timetable, Train, load, seconds, services
+from dista.network import build
+
+
+class CalendarTests(unittest.TestCase):
+    def test_calendar_exceptions_and_dates(self):
+        with TemporaryDirectory() as d:
+            folder = Path(d)
+            (folder / "calendar.txt").write_text(
+                "service_id,monday,start_date,end_date\n"
+                "A,1,20260101,20261231\nB,1,20250101,20251231\nC,0,20260101,20261231\n")
+            f = folder / "calendar_dates.txt"
+            f.write_text("service_id,date,exception_type\nA,20260105,2\nX,20260105,1\n")
+            self.assertEqual(services(folder, date(2026, 1, 5)), {"X"})
+            self.assertEqual(services(folder, date(2026, 1, 12)), {"A"})
+            (folder / "calendar.txt").unlink()
+            self.assertEqual(services(folder, date(2026, 1, 5)), {"X"})
+
+    def test_service_clock(self):
+        self.assertEqual(seconds("00:00:00"), 0)
+        self.assertEqual(seconds("36:50:00"), 132600)
+        with self.assertRaises(ValueError):
+            seconds("12:60:00")
+
+    def test_expansion_does_not_invent_public_calls(self):
+        stops = {k: Station(k, 47, 19 + i / 10) for i, k in enumerate("ABC")}
+        def train(key, names):
+            calls = tuple(Call(k, i * 600, i * 600) for i, k in enumerate(names))
+            return Train(key, key, "", "regional", "", calls)
+        trains = {k: train(k, k) for k in ("ABC", "AC", "CA")}
+        net = build(Timetable("", "", stops, trains, {}, {"calls": 7}))
+        self.assertEqual(len(net.links), 2)
+        for k in ("AC", "CA"):
+            self.assertEqual(net.trains[k].calls[1], Call("B", 300, 300, False))
+        self.assertEqual(net.trains["ABC"], trains["ABC"])
+
+
+class SnapshotTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.table = load()
+        cls.network = build(cls.table)
+
+    def test_real_day(self):
+        a = self.network.audit
+        self.assertEqual((a["trains"], a["stations"], a["calls"]), (3502, 1081, 42221))
+        self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324})
+        self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
+        self.assertEqual(a["after_midnight"], 55)
+        self.assertGreater(a["passes"], 14000)
+        with self.assertRaisesRegex(ValueError, "No scheduled"):
+            load("2030-01-01")
+
+    def test_call_conservation(self):
+        for key, train in self.network.trains.items():
+            published = tuple(c for c in train.calls if c.published)
+            self.assertEqual(published, self.table.trains[key].calls)
+            self.assertTrue(all(a.departure < b.arrival for a, b in zip(train.calls, train.calls[1:])))
+
+    def test_shared_main_lines(self):
+        n = self.network
+        names = {k: s.name for k, s in n.stations.items()}
+        paths = [[names[c.station] for c in t.calls] for t in n.trains.values()]
+        self.assertTrue(any("Monor" in p and "Debrecen" in p and p[0] == "Budapest-Nyugati" for p in paths))
+        self.assertFalse(any({names[u], names[v]} == {"Budapest-Keleti", "Gödöllő"}
+                             for u, v in n.links))
+        self.assertTrue(any(len(t.calls) > 2 and t.calls[0].departure == 25200
+                            for t in n.trains.values()))

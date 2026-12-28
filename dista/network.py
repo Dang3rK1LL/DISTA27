@@ -1,0 +1,225 @@
+"""Infer a common graph from a day's published stopping patterns."""
+import heapq
+import math
+from collections import Counter, defaultdict
+from dataclasses import dataclass, replace
+from itertools import pairwise
+
+from .gtfs import Call, Station, Timetable, Train
+
+
+def edge(a, b):
+    return (a, b) if a < b else (b, a)
+
+
+def metres(p, q):
+    """Great-circle distance between two (latitude, longitude) points."""
+    a, b = map(math.radians, p)
+    c, d = map(math.radians, q)
+    h = math.sin((c-a)/2)**2 + math.cos(a)*math.cos(c)*math.sin((d-b)/2)**2
+    return 12_742_000 * math.asin(math.sqrt(min(1, h)))
+
+
+def shortest(graph, start, end, limit=math.inf):
+    """Bounded Dijkstra search on links already evidenced by other services."""
+    queue = [(0, start, (start,))]
+    seen = set()
+    while queue:
+        cost, here, path = heapq.heappop(queue)
+        if here == end:
+            return path
+        if here in seen:
+            continue
+        seen.add(here)
+        for nxt, distance in graph.get(here, {}).items():
+            if nxt not in seen and cost + distance <= limit:
+                heapq.heappush(queue, (cost + distance, nxt, path + (nxt,)))
+    return ()
+
+
+@dataclass
+class Link:
+    length: int
+    geometry: list[tuple[float, float]]
+    evidence: str = "chord"
+    tracks: int = 1
+    basis: str = "assumed"
+
+
+@dataclass
+class Network:
+    day: str
+    version: str
+    stations: dict[str, Station]
+    trains: dict[str, Train]
+    links: dict[tuple[str, str], Link]
+    audit: dict
+
+
+def infer_paths(table, positions):
+    """Split longer non-stop legs over plausible chains of shorter observed legs."""
+    pairs = {edge(a.station, b.station) for t in table.trains.values()
+             for a, b in pairwise(t.calls)}
+    distances = {p: max(1, round(metres(positions[p[0]], positions[p[1]]))) for p in pairs}
+    graph = defaultdict(dict)
+    paths = {}
+    for a, b in sorted(pairs, key=lambda p: (distances[p], p)):
+        d = distances[a, b]
+        # Line 80a curves around the hills via Pécel and Isaszeg. A straight
+        # Keleti–Gödöllő shortcut would split fast trains from the S80.
+        pair = {table.stations[a].name, table.stations[b].name}
+        factor = 1.65 if pair == {"Budapest-Keleti", "Gödöllő"} else 1.35
+        path = shortest(graph, a, b, d * factor + 350)
+        if not path:
+            graph[a][b] = graph[b][a] = d
+            path = (a, b)
+        paths[a, b] = path
+        paths[b, a] = path[::-1]
+    return paths
+
+
+def trace(train, shape, positions, paths, candidates):
+    """Reuse only well-anchored shape fragments. Many MÁV shapes are partial."""
+    prev = -1
+    for a, b in pairwise(train.calls):
+        for u, v in pairwise(paths[a.station, b.station]):
+            # Ignore distant shape points and restarts, especially on circular trips.
+            if prev < 0:
+                prev = nearest(shape, positions[u], 0)
+            end = nearest(shape, positions[v], prev + 1)
+            if prev >= 0 and end > prev + 1:
+                pts = [positions[u], *shape[prev+1:end], positions[v]]
+                length = sum(metres(x, y) for x, y in pairwise(pts))
+                if length <= 1.6 * metres(pts[0], pts[-1]) + 100:
+                    key = edge(u, v)
+                    geometry = pts if u < v else pts[::-1]
+                    candidates[key].append((round(length), geometry))
+            prev = end
+
+
+def nearest(shape, point, start):
+    distance, idx = 650**2, -1
+    for i in range(start, len(shape)):
+        lat, lon = shape[i]
+        d = ((lat-point[0])*111000)**2 + ((lon-point[1])*76000)**2
+        if d < distance:
+            distance, idx = d, i
+    return idx
+
+
+def geometry(table, positions, paths):
+    candidates = defaultdict(list)
+    seen = set()
+    for train in table.trains.values():
+        shape = table.shapes.get(train.shape)
+        if shape:
+            key = tuple(shape), tuple(c.station for c in train.calls)
+            if key not in seen:
+                trace(train, shape, positions, paths, candidates)
+                seen.add(key)
+    links = {}
+    for path in paths.values():
+        for u, v in pairwise(path):
+            if (u, v) in links or u > v:
+                continue
+            if (u, v) in candidates:
+                options = sorted(candidates[u, v])
+                length, points = options[len(options)//2]
+                links[u, v] = Link(max(1, length), points, "shape")
+            else:
+                points = [positions[u], positions[v]]
+                links[u, v] = Link(max(1, round(metres(*points))), points)
+    return links
+
+
+def expand(train, paths, links):
+    events = [train.calls[0]]
+    published = {c.station for c in train.calls}
+    for a, b in pairwise(train.calls):
+        path = paths[a.station, b.station]
+        duration = b.arrival - a.departure
+        if len(path) > 2 and (published.intersection(path[1:-1]) or duration < len(path)-1):
+            # A shortcut via another published stop can create a fictitious reversal.
+            path = (a.station, b.station)
+        if len(path) > 2:
+            lengths = [links[edge(u, v)].length for u, v in pairwise(path)]
+            total = sum(lengths)
+            travelled = 0
+            for i, station in enumerate(path[1:-1]):
+                travelled += lengths[i]
+                when = a.departure + round(duration * travelled / total)
+                when = min(b.arrival - (len(lengths)-i-1), max(events[-1].departure+1, when))
+                events.append(Call(station, when, when, False))
+        events.append(b)
+    return replace(train, calls=tuple(events))
+
+
+def build(table: Timetable):
+    pos = {k: (s.lat, s.lon) for k, s in table.stations.items()}
+    paths = infer_paths(table, pos)
+    links = geometry(table, pos, paths)
+    trains = {k: expand(t, paths, links) for k, t in table.trains.items()}
+    used = Counter(edge(a.station, b.station) for t in trains.values() for a, b in pairwise(t.calls))
+    for u, v in sorted(used):
+        if (u, v) not in links:
+            points = [pos[u], pos[v]]
+            links[u, v] = Link(max(1, round(metres(*points))), points, "direct")
+    links = {k: links[k] for k in sorted(used)}
+    audit = {**table.audit, "links": len(links), "geometry": dict(Counter(x.evidence for x in links.values())),
+             "passes": sum(len(t.calls) for t in trains.values()) - table.audit["calls"]}
+    network = Network(table.day, table.version, table.stations, trains, links, audit)
+    assign_tracks(network)
+    return network
+
+
+# Main corridors with separate directions, interpreted from MÁV's 2026-01-26
+# diagram. Waypoints constrain the graph search. These are modelling choices,
+# not an inventory of actual track counts or individual line installations.
+TRUNKS = (
+    "Budapest-Déli|Budapest-Kelenföld|Budaörs|Tatabánya|Győr|Hegyeshalom",
+    "Budapest-Keleti|Ferencváros|Budapest-Kelenföld",
+    "Ferencváros|Kőbánya-Kispest",
+    "Budapest-Kelenföld|Budafok|Kastélypark|Érd alsó|Tárnok|Székesfehérvár|Szabadbattyán",
+    "Budafok|Háros|Érd felső|Érd|Százhalombatta|Pusztaszabolcs",
+    "Budapest-Nyugati|Rákosrendező|Rákospalota-Újpest|Göd|Vác|Szob",
+    "Óbuda|Pilisvörösvár",
+    "Budapest-Keleti|Kőbánya felső|Rákos|Pécel|Gödöllő|Hatvan|Füzesabony|Miskolc-Tiszai|Szerencs",
+    "Rákos|Sülysáp|Újszász|Szolnok|Szajol|Mezőtúr|Békéscsaba|Lőkösháza",
+    "Budapest-Nyugati|Zugló|Kőbánya-Kispest|Monor|Cegléd|Szolnok",
+    "Szajol|Püspökladány|Debrecen|Nyíregyháza",
+    "Városföld|Kiskunfélegyháza",
+)
+
+
+def assign_tracks(network):
+    """Approximate passing capacity without treating GTFS as a track register."""
+    graph = defaultdict(dict)
+    ids = {s.name: k for k, s in network.stations.items()}
+    for (u, v), link in network.links.items():
+        graph[u][v] = graph[v][u] = link.length
+    for trunk in TRUNKS:
+        for a, b in pairwise(trunk.split("|")):
+            if a not in ids or b not in ids:
+                continue
+            u, v = ids[a], ids[b]
+            start, end = network.stations[u], network.stations[v]
+            limit = metres((start.lat, start.lon), (end.lat, end.lon)) * 1.8 + 500
+            for x, y in pairwise(shortest(graph, u, v, limit)):
+                link = network.links[edge(x, y)]
+                link.tracks, link.basis = 2, "trunk"
+
+    # Repeated opposing occupancy can also mean an unobserved passing loop.
+    # For such links relax the constraint, but label the inference separately.
+    occupancy = defaultdict(list)
+    for train in network.trains.values():
+        for a, b in pairwise(train.calls):
+            key = edge(a.station, b.station)
+            if network.links[key].tracks == 1:
+                occupancy[key].append((a.departure, b.arrival, a.station))
+    for key, entries in occupancy.items():
+        overlap = sum(x != y and end - start > 60
+                      for (_, end, x), (start, _, y) in pairwise(sorted(entries)))
+        if overlap >= 2:
+            link = network.links[key]
+            link.tracks, link.basis = 2, "overlap"
+    network.audit["capacity"] = dict(Counter(x.basis for x in network.links.values()))
