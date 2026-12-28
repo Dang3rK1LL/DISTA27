@@ -1,0 +1,1389 @@
+{
+  "summary": {
+    "n_corridors": 49,
+    "n_skipped": 0,
+    "n_failed": 0,
+    "elapsed_s": 16136.82849931717,
+    "timesteps_per_corridor": 100000,
+    "eval_episodes": 200,
+    "avg_fb_delay_min": 103.02759340248227,
+    "avg_dista_delay_min": 38.86848305516004,
+    "avg_rl_delay_min": 37.09692922283131,
+    "avg_rl_vs_fb_pct": 70.09183673469387,
+    "avg_rl_vs_dista_pct": 15.56530612244898
+  },
+  "corridors": [
+    {
+      "corridor": "Százhalombatta → Budapest-Kelenföld",
+      "n_trains": 60,
+      "length_km": 24.63,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 24.90573693633808,
+        "std_min": 12.13054346767237,
+        "cascade_depth": 0.77,
+        "cascade_count": 10.395
+      },
+      "dista_static": {
+        "system_delay_min": 6.048503036427794,
+        "std_min": 4.154371625666293,
+        "cascade_depth": 0.26,
+        "cascade_count": 0.26
+      },
+      "dista_rl": {
+        "system_delay_min": 4.331581780488994,
+        "std_min": 3.5071625417902106,
+        "cascade_depth": 0.185,
+        "cascade_count": 0.185
+      },
+      "improvement_dista_vs_fb_pct": 75.7,
+      "improvement_rl_vs_fb_pct": 82.6,
+      "improvement_rl_vs_dista_pct": 28.4,
+      "route": "S40"
+    },
+    {
+      "corridor": "Budapest-Keleti → Gödöllő",
+      "n_trains": 75,
+      "length_km": 39.74,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 106.52081681940027,
+        "std_min": 28.472918841585244,
+        "cascade_depth": 0.985,
+        "cascade_count": 25.365
+      },
+      "dista_static": {
+        "system_delay_min": 5.5873866700820445,
+        "std_min": 3.536188306874686,
+        "cascade_depth": 0.18,
+        "cascade_count": 0.18
+      },
+      "dista_rl": {
+        "system_delay_min": 4.007446809549408,
+        "std_min": 3.0191776980491043,
+        "cascade_depth": 0.1,
+        "cascade_count": 0.1
+      },
+      "improvement_dista_vs_fb_pct": 94.8,
+      "improvement_rl_vs_fb_pct": 96.2,
+      "improvement_rl_vs_dista_pct": 28.3,
+      "route": "S80"
+    },
+    {
+      "corridor": "Tapolca → Keszthely",
+      "n_trains": 22,
+      "length_km": 23.6,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 26.14598139457971,
+        "std_min": 6.534094110143738,
+        "cascade_depth": 0.34,
+        "cascade_count": 5.595
+      },
+      "dista_static": {
+        "system_delay_min": 5.560025737743534,
+        "std_min": 3.3786096402037873,
+        "cascade_depth": 0.16,
+        "cascade_count": 0.16
+      },
+      "dista_rl": {
+        "system_delay_min": 3.9910657536147194,
+        "std_min": 2.8884117044893793,
+        "cascade_depth": 0.11,
+        "cascade_count": 0.11
+      },
+      "improvement_dista_vs_fb_pct": 78.7,
+      "improvement_rl_vs_fb_pct": 84.7,
+      "improvement_rl_vs_dista_pct": 28.2,
+      "route": "Tapolca→Keszthel"
+    },
+    {
+      "corridor": "Budapest-Keleti → Sülysáp",
+      "n_trains": 64,
+      "length_km": 36.01,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 180.1639001071759,
+        "std_min": 47.349278808552235,
+        "cascade_depth": 0.93,
+        "cascade_count": 18.445
+      },
+      "dista_static": {
+        "system_delay_min": 6.12185517896749,
+        "std_min": 4.123651804664612,
+        "cascade_depth": 0.265,
+        "cascade_count": 0.265
+      },
+      "dista_rl": {
+        "system_delay_min": 4.4062429685691455,
+        "std_min": 3.567514099200872,
+        "cascade_depth": 0.195,
+        "cascade_count": 0.195
+      },
+      "improvement_dista_vs_fb_pct": 96.6,
+      "improvement_rl_vs_fb_pct": 97.6,
+      "improvement_rl_vs_dista_pct": 28.0,
+      "route": "S60"
+    },
+    {
+      "corridor": "Debrecen → Látókép",
+      "n_trains": 34,
+      "length_km": 8.94,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 27.92759292128161,
+        "std_min": 6.945937782756878,
+        "cascade_depth": 0.575,
+        "cascade_count": 3.535
+      },
+      "dista_static": {
+        "system_delay_min": 5.7721495070987965,
+        "std_min": 3.6581943304177544,
+        "cascade_depth": 0.19,
+        "cascade_count": 0.19
+      },
+      "dista_rl": {
+        "system_delay_min": 4.159214259873541,
+        "std_min": 3.1372754948207295,
+        "cascade_depth": 0.135,
+        "cascade_count": 0.135
+      },
+      "improvement_dista_vs_fb_pct": 79.3,
+      "improvement_rl_vs_fb_pct": 85.1,
+      "improvement_rl_vs_dista_pct": 27.9,
+      "route": "Debrecen→Látókép"
+    },
+    {
+      "corridor": "Budapest-Déli → Dombóvár",
+      "n_trains": 14,
+      "length_km": 154.73,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 6.918173461861446,
+        "std_min": 4.824900967145218,
+        "cascade_depth": 0.385,
+        "cascade_count": 0.385
+      },
+      "dista_static": {
+        "system_delay_min": 5.377111814641467,
+        "std_min": 3.271076817658918,
+        "cascade_depth": 0.115,
+        "cascade_count": 0.115
+      },
+      "dista_rl": {
+        "system_delay_min": 3.878989836628195,
+        "std_min": 2.7675634092126313,
+        "cascade_depth": 0.065,
+        "cascade_count": 0.065
+      },
+      "improvement_dista_vs_fb_pct": 22.3,
+      "improvement_rl_vs_fb_pct": 43.9,
+      "improvement_rl_vs_dista_pct": 27.9,
+      "route": "G40/S40"
+    },
+    {
+      "corridor": "Kőbánya-Kispest → Székesfehérvár",
+      "n_trains": 20,
+      "length_km": 71.07,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 8.283722097059927,
+        "std_min": 5.131247690351682,
+        "cascade_depth": 0.28,
+        "cascade_count": 1.34
+      },
+      "dista_static": {
+        "system_delay_min": 5.400561916556513,
+        "std_min": 3.2251017209572117,
+        "cascade_depth": 0.11,
+        "cascade_count": 0.11
+      },
+      "dista_rl": {
+        "system_delay_min": 3.9080714644335566,
+        "std_min": 2.794420236472731,
+        "cascade_depth": 0.055,
+        "cascade_count": 0.055
+      },
+      "improvement_dista_vs_fb_pct": 34.8,
+      "improvement_rl_vs_fb_pct": 52.8,
+      "improvement_rl_vs_dista_pct": 27.6,
+      "route": "G43"
+    },
+    {
+      "corridor": "Dombóvár → Pécs",
+      "n_trains": 17,
+      "length_km": 13.0,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 30.43412726594354,
+        "std_min": 9.229902596181848,
+        "cascade_depth": 0.38,
+        "cascade_count": 4.39
+      },
+      "dista_static": {
+        "system_delay_min": 5.307604609533786,
+        "std_min": 3.135724970898771,
+        "cascade_depth": 0.09,
+        "cascade_count": 0.09
+      },
+      "dista_rl": {
+        "system_delay_min": 3.8500937846399648,
+        "std_min": 2.703866358555312,
+        "cascade_depth": 0.045,
+        "cascade_count": 0.045
+      },
+      "improvement_dista_vs_fb_pct": 82.6,
+      "improvement_rl_vs_fb_pct": 87.3,
+      "improvement_rl_vs_dista_pct": 27.5,
+      "route": "Dombóvár→Pécs"
+    },
+    {
+      "corridor": "Budapest-Keleti → Aszód",
+      "n_trains": 44,
+      "length_km": 48.74,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 14.697077400760612,
+        "std_min": 13.735612498572937,
+        "cascade_depth": 1.56,
+        "cascade_count": 2.42
+      },
+      "dista_static": {
+        "system_delay_min": 5.301393846553872,
+        "std_min": 3.103823602301685,
+        "cascade_depth": 0.07,
+        "cascade_count": 0.07
+      },
+      "dista_rl": {
+        "system_delay_min": 3.8633360814959343,
+        "std_min": 2.736639518723609,
+        "cascade_depth": 0.04,
+        "cascade_count": 0.04
+      },
+      "improvement_dista_vs_fb_pct": 63.9,
+      "improvement_rl_vs_fb_pct": 73.7,
+      "improvement_rl_vs_dista_pct": 27.1,
+      "route": "S80"
+    },
+    {
+      "corridor": "Budapest-Keleti → Nagykáta",
+      "n_trains": 34,
+      "length_km": 44.04,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 9.107809709996138,
+        "std_min": 8.129862777224584,
+        "cascade_depth": 0.25,
+        "cascade_count": 0.73
+      },
+      "dista_static": {
+        "system_delay_min": 5.276340464583135,
+        "std_min": 2.9711336711561525,
+        "cascade_depth": 0.05,
+        "cascade_count": 0.05
+      },
+      "dista_rl": {
+        "system_delay_min": 3.870335018379545,
+        "std_min": 2.6494468313569475,
+        "cascade_depth": 0.04,
+        "cascade_count": 0.04
+      },
+      "improvement_dista_vs_fb_pct": 42.1,
+      "improvement_rl_vs_fb_pct": 57.5,
+      "improvement_rl_vs_dista_pct": 26.6,
+      "route": "G60/S60"
+    },
+    {
+      "corridor": "Debrecen → Nyírábrány",
+      "n_trains": 27,
+      "length_km": 29.37,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 24.188230079175536,
+        "std_min": 8.457100279579148,
+        "cascade_depth": 0.45,
+        "cascade_count": 5.065
+      },
+      "dista_static": {
+        "system_delay_min": 6.43201718623348,
+        "std_min": 4.201638088038332,
+        "cascade_depth": 0.26,
+        "cascade_count": 0.26
+      },
+      "dista_rl": {
+        "system_delay_min": 4.7353468616064704,
+        "std_min": 3.6005817610987734,
+        "cascade_depth": 0.22,
+        "cascade_count": 0.22
+      },
+      "improvement_dista_vs_fb_pct": 73.4,
+      "improvement_rl_vs_fb_pct": 80.4,
+      "improvement_rl_vs_dista_pct": 26.4,
+      "route": "Debrecen→Nyírábrá"
+    },
+    {
+      "corridor": "Székesfehérvár → Balatonfüred",
+      "n_trains": 34,
+      "length_km": 57.62,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 5.8242812763070315,
+        "std_min": 3.610174282602287,
+        "cascade_depth": 0.26,
+        "cascade_count": 0.26
+      },
+      "dista_static": {
+        "system_delay_min": 5.11383481437351,
+        "std_min": 2.761645471627222,
+        "cascade_depth": 0.01,
+        "cascade_count": 0.01
+      },
+      "dista_rl": {
+        "system_delay_min": 3.767514027302838,
+        "std_min": 2.513453002044853,
+        "cascade_depth": 0.005,
+        "cascade_count": 0.005
+      },
+      "improvement_dista_vs_fb_pct": 12.2,
+      "improvement_rl_vs_fb_pct": 35.3,
+      "improvement_rl_vs_dista_pct": 26.3,
+      "route": "Székesfe→Balatonf"
+    },
+    {
+      "corridor": "Kál-Kápolna → Kisújszállás",
+      "n_trains": 10,
+      "length_km": 71.32,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 27.9378533001743,
+        "std_min": 8.526748292703779,
+        "cascade_depth": 0.345,
+        "cascade_count": 2.905
+      },
+      "dista_static": {
+        "system_delay_min": 7.120028511582437,
+        "std_min": 4.899707156486184,
+        "cascade_depth": 0.335,
+        "cascade_count": 0.335
+      },
+      "dista_rl": {
+        "system_delay_min": 5.3013280180682605,
+        "std_min": 4.2719516955095855,
+        "cascade_depth": 0.32,
+        "cascade_count": 0.32
+      },
+      "improvement_dista_vs_fb_pct": 74.5,
+      "improvement_rl_vs_fb_pct": 81.0,
+      "improvement_rl_vs_dista_pct": 25.5,
+      "route": "Kál-Kápo→Kisújszá"
+    },
+    {
+      "corridor": "Mátészalka → Vásárosnamény",
+      "n_trains": 18,
+      "length_km": 18.08,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 63.421616821523784,
+        "std_min": 15.900251507199188,
+        "cascade_depth": 0.445,
+        "cascade_count": 5.98
+      },
+      "dista_static": {
+        "system_delay_min": 8.105293843195254,
+        "std_min": 4.652207252124719,
+        "cascade_depth": 0.38,
+        "cascade_count": 1.38
+      },
+      "dista_rl": {
+        "system_delay_min": 6.2426619370528105,
+        "std_min": 4.058286610727779,
+        "cascade_depth": 0.32,
+        "cascade_count": 1.32
+      },
+      "improvement_dista_vs_fb_pct": 87.2,
+      "improvement_rl_vs_fb_pct": 90.2,
+      "improvement_rl_vs_dista_pct": 23.0,
+      "route": "Mátészal→Vásárosn"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Sopron",
+      "n_trains": 14,
+      "length_km": 196.14,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 59.1784168693803,
+        "std_min": 15.635790826522385,
+        "cascade_depth": 0.535,
+        "cascade_count": 4.975
+      },
+      "dista_static": {
+        "system_delay_min": 9.039189001007571,
+        "std_min": 5.24068911688741,
+        "cascade_depth": 0.535,
+        "cascade_count": 0.535
+      },
+      "dista_rl": {
+        "system_delay_min": 6.990877709440244,
+        "std_min": 4.618454940402992,
+        "cascade_depth": 0.535,
+        "cascade_count": 0.535
+      },
+      "improvement_dista_vs_fb_pct": 84.7,
+      "improvement_rl_vs_fb_pct": 88.2,
+      "improvement_rl_vs_dista_pct": 22.7,
+      "route": "Budapest→Sopron"
+    },
+    {
+      "corridor": "Debrecen → Tiszalök",
+      "n_trains": 13,
+      "length_km": 56.26,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 21.685527989784642,
+        "std_min": 10.397475991352271,
+        "cascade_depth": 0.29,
+        "cascade_count": 1.585
+      },
+      "dista_static": {
+        "system_delay_min": 6.91329012082634,
+        "std_min": 5.531609780677003,
+        "cascade_depth": 0.16,
+        "cascade_count": 0.16
+      },
+      "dista_rl": {
+        "system_delay_min": 5.347213307667172,
+        "std_min": 4.938934698833376,
+        "cascade_depth": 0.16,
+        "cascade_count": 0.16
+      },
+      "improvement_dista_vs_fb_pct": 68.1,
+      "improvement_rl_vs_fb_pct": 75.3,
+      "improvement_rl_vs_dista_pct": 22.7,
+      "route": "Debrecen→Tiszalök"
+    },
+    {
+      "corridor": "Ajka → Celldömölk",
+      "n_trains": 28,
+      "length_km": 40.86,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 39.33275924837201,
+        "std_min": 10.150352286613622,
+        "cascade_depth": 0.47,
+        "cascade_count": 6.525
+      },
+      "dista_static": {
+        "system_delay_min": 7.933023282175281,
+        "std_min": 4.377416806935533,
+        "cascade_depth": 0.33,
+        "cascade_count": 0.33
+      },
+      "dista_rl": {
+        "system_delay_min": 6.1407301381360275,
+        "std_min": 3.801668275960493,
+        "cascade_depth": 0.295,
+        "cascade_count": 0.295
+      },
+      "improvement_dista_vs_fb_pct": 79.8,
+      "improvement_rl_vs_fb_pct": 84.4,
+      "improvement_rl_vs_dista_pct": 22.6,
+      "route": "Ajka→Celldömö"
+    },
+    {
+      "corridor": "Ajka → Szombathely",
+      "n_trains": 16,
+      "length_km": 79.01,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 41.80576597166503,
+        "std_min": 12.642511357417195,
+        "cascade_depth": 0.515,
+        "cascade_count": 4.74
+      },
+      "dista_static": {
+        "system_delay_min": 9.071660686722472,
+        "std_min": 5.239244082677121,
+        "cascade_depth": 0.515,
+        "cascade_count": 0.515
+      },
+      "dista_rl": {
+        "system_delay_min": 7.027814030088952,
+        "std_min": 4.572308640576339,
+        "cascade_depth": 0.515,
+        "cascade_count": 0.515
+      },
+      "improvement_dista_vs_fb_pct": 78.3,
+      "improvement_rl_vs_fb_pct": 83.2,
+      "improvement_rl_vs_dista_pct": 22.5,
+      "route": "Ajka→Szombath"
+    },
+    {
+      "corridor": "Budapest-Déli → Keszthely",
+      "n_trains": 18,
+      "length_km": 173.99,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 64.93339231463212,
+        "std_min": 21.329227830714125,
+        "cascade_depth": 0.45,
+        "cascade_count": 4.725
+      },
+      "dista_static": {
+        "system_delay_min": 8.779719617980504,
+        "std_min": 4.920338238146332,
+        "cascade_depth": 0.45,
+        "cascade_count": 0.45
+      },
+      "dista_rl": {
+        "system_delay_min": 6.846652596067868,
+        "std_min": 4.317012570439162,
+        "cascade_depth": 0.45,
+        "cascade_count": 0.45
+      },
+      "improvement_dista_vs_fb_pct": 86.5,
+      "improvement_rl_vs_fb_pct": 89.5,
+      "improvement_rl_vs_dista_pct": 22.0,
+      "route": "Budapest→Keszthel"
+    },
+    {
+      "corridor": "Lőkösháza → Budapest-Keleti",
+      "n_trains": 27,
+      "length_km": 211.17,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 55.68184049150002,
+        "std_min": 11.339040086206904,
+        "cascade_depth": 0.33,
+        "cascade_count": 6.75
+      },
+      "dista_static": {
+        "system_delay_min": 8.515237791831286,
+        "std_min": 4.649657653570483,
+        "cascade_depth": 0.33,
+        "cascade_count": 0.33
+      },
+      "dista_rl": {
+        "system_delay_min": 6.709855519310736,
+        "std_min": 4.032638815558471,
+        "cascade_depth": 0.33,
+        "cascade_count": 0.33
+      },
+      "improvement_dista_vs_fb_pct": 84.7,
+      "improvement_rl_vs_fb_pct": 87.9,
+      "improvement_rl_vs_dista_pct": 21.2,
+      "route": "Lőkösház→Budapest"
+    },
+    {
+      "corridor": "Zalaegerszeg → Szombathely",
+      "n_trains": 11,
+      "length_km": 31.87,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 53.6073251145061,
+        "std_min": 14.117794499951549,
+        "cascade_depth": 0.465,
+        "cascade_count": 3.59
+      },
+      "dista_static": {
+        "system_delay_min": 9.306202115573406,
+        "std_min": 5.256717072724524,
+        "cascade_depth": 0.465,
+        "cascade_count": 0.465
+      },
+      "dista_rl": {
+        "system_delay_min": 7.351567728122359,
+        "std_min": 4.603283370428788,
+        "cascade_depth": 0.465,
+        "cascade_count": 0.465
+      },
+      "improvement_dista_vs_fb_pct": 82.6,
+      "improvement_rl_vs_fb_pct": 86.3,
+      "improvement_rl_vs_dista_pct": 21.0,
+      "route": "Zalaeger→Szombath"
+    },
+    {
+      "corridor": "Budapest-Nyugati → Monor",
+      "n_trains": 70,
+      "length_km": 60.88,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 207.61907612030922,
+        "std_min": 43.459084048767735,
+        "cascade_depth": 7.385,
+        "cascade_count": 37.66
+      },
+      "dista_static": {
+        "system_delay_min": 9.104898375105911,
+        "std_min": 3.9027869696156774,
+        "cascade_depth": 0.275,
+        "cascade_count": 1.275
+      },
+      "dista_rl": {
+        "system_delay_min": 7.371757915472822,
+        "std_min": 3.2311590164624677,
+        "cascade_depth": 0.17,
+        "cascade_count": 1.17
+      },
+      "improvement_dista_vs_fb_pct": 95.6,
+      "improvement_rl_vs_fb_pct": 96.4,
+      "improvement_rl_vs_dista_pct": 19.0,
+      "route": "S50"
+    },
+    {
+      "corridor": "Tiborszállás → Mátészalka",
+      "n_trains": 18,
+      "length_km": 16.69,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 35.1407665808746,
+        "std_min": 8.596233424641946,
+        "cascade_depth": 0.24,
+        "cascade_count": 3.37
+      },
+      "dista_static": {
+        "system_delay_min": 9.314172372055424,
+        "std_min": 4.573406157520597,
+        "cascade_depth": 0.21,
+        "cascade_count": 1.39
+      },
+      "dista_rl": {
+        "system_delay_min": 7.71422292516947,
+        "std_min": 4.1310532648836125,
+        "cascade_depth": 0.195,
+        "cascade_count": 1.375
+      },
+      "improvement_dista_vs_fb_pct": 73.5,
+      "improvement_rl_vs_fb_pct": 78.0,
+      "improvement_rl_vs_dista_pct": 17.2,
+      "route": "Tiborszá→Mátészal"
+    },
+    {
+      "corridor": "Debrecen → Mátészalka",
+      "n_trains": 23,
+      "length_km": 76.05,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 75.24658229340648,
+        "std_min": 23.649138650389247,
+        "cascade_depth": 0.455,
+        "cascade_count": 6.76
+      },
+      "dista_static": {
+        "system_delay_min": 11.530621434652165,
+        "std_min": 5.441175016377926,
+        "cascade_depth": 0.455,
+        "cascade_count": 2.62
+      },
+      "dista_rl": {
+        "system_delay_min": 9.585636586552628,
+        "std_min": 4.788854373270266,
+        "cascade_depth": 0.455,
+        "cascade_count": 2.62
+      },
+      "improvement_dista_vs_fb_pct": 84.7,
+      "improvement_rl_vs_fb_pct": 87.3,
+      "improvement_rl_vs_dista_pct": 16.9,
+      "route": "Debrecen→Mátészal"
+    },
+    {
+      "corridor": "Budapest-Keleti → Hegyeshalom",
+      "n_trains": 29,
+      "length_km": 71.77000000000001,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 125.8368601020775,
+        "std_min": 33.67106038526001,
+        "cascade_depth": 0.47,
+        "cascade_count": 9.725
+      },
+      "dista_static": {
+        "system_delay_min": 11.845164127062551,
+        "std_min": 5.357520483120913,
+        "cascade_depth": 0.47,
+        "cascade_count": 0.47
+      },
+      "dista_rl": {
+        "system_delay_min": 9.87697037226163,
+        "std_min": 4.713588934268489,
+        "cascade_depth": 0.47,
+        "cascade_count": 0.47
+      },
+      "improvement_dista_vs_fb_pct": 90.6,
+      "improvement_rl_vs_fb_pct": 92.2,
+      "improvement_rl_vs_dista_pct": 16.6,
+      "route": "G10"
+    },
+    {
+      "corridor": "Záhony → Vásárosnamény",
+      "n_trains": 14,
+      "length_km": 9.0,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 49.44510837564053,
+        "std_min": 14.284837573269893,
+        "cascade_depth": 0.43,
+        "cascade_count": 4.065
+      },
+      "dista_static": {
+        "system_delay_min": 11.364457386045872,
+        "std_min": 4.780256810952516,
+        "cascade_depth": 0.365,
+        "cascade_count": 2.205
+      },
+      "dista_rl": {
+        "system_delay_min": 9.505002563142844,
+        "std_min": 4.129728791223351,
+        "cascade_depth": 0.335,
+        "cascade_count": 2.175
+      },
+      "improvement_dista_vs_fb_pct": 77.0,
+      "improvement_rl_vs_fb_pct": 80.8,
+      "improvement_rl_vs_dista_pct": 16.4,
+      "route": "Záhony→Vásárosn"
+    },
+    {
+      "corridor": "Debrecen → Püspökladány",
+      "n_trains": 56,
+      "length_km": 43.33,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 28.267413590035616,
+        "std_min": 18.28162121060122,
+        "cascade_depth": 0.545,
+        "cascade_count": 3.77
+      },
+      "dista_static": {
+        "system_delay_min": 10.220882937423458,
+        "std_min": 7.142046195662702,
+        "cascade_depth": 0.215,
+        "cascade_count": 0.88
+      },
+      "dista_rl": {
+        "system_delay_min": 8.57701451505135,
+        "std_min": 6.610473350092996,
+        "cascade_depth": 0.185,
+        "cascade_count": 0.85
+      },
+      "improvement_dista_vs_fb_pct": 63.8,
+      "improvement_rl_vs_fb_pct": 69.7,
+      "improvement_rl_vs_dista_pct": 16.1,
+      "route": "Debrecen→Püspökla"
+    },
+    {
+      "corridor": "Budapest-Keleti → Mosonmagyaróvár",
+      "n_trains": 33,
+      "length_km": 69.77000000000001,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 170.2471361831791,
+        "std_min": 38.69450980922925,
+        "cascade_depth": 0.55,
+        "cascade_count": 12.075
+      },
+      "dista_static": {
+        "system_delay_min": 12.776161499799011,
+        "std_min": 5.899321619572984,
+        "cascade_depth": 0.49,
+        "cascade_count": 0.49
+      },
+      "dista_rl": {
+        "system_delay_min": 10.76862799731835,
+        "std_min": 5.246270960430247,
+        "cascade_depth": 0.49,
+        "cascade_count": 0.49
+      },
+      "improvement_dista_vs_fb_pct": 92.5,
+      "improvement_rl_vs_fb_pct": 93.7,
+      "improvement_rl_vs_dista_pct": 15.7,
+      "route": "Budapest→Mosonmag"
+    },
+    {
+      "corridor": "Vásárosnamény → Nyíregyháza",
+      "n_trains": 16,
+      "length_km": 55.7,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 56.578345630997575,
+        "std_min": 11.71361111678269,
+        "cascade_depth": 0.515,
+        "cascade_count": 5.74
+      },
+      "dista_static": {
+        "system_delay_min": 12.24171435808426,
+        "std_min": 4.507320725024675,
+        "cascade_depth": 0.25,
+        "cascade_count": 3.355
+      },
+      "dista_rl": {
+        "system_delay_min": 10.560598536466864,
+        "std_min": 3.933305733963688,
+        "cascade_depth": 0.21,
+        "cascade_count": 3.315
+      },
+      "improvement_dista_vs_fb_pct": 78.4,
+      "improvement_rl_vs_fb_pct": 81.3,
+      "improvement_rl_vs_dista_pct": 13.7,
+      "route": "Vásárosn→Nyíregyh"
+    },
+    {
+      "corridor": "Balatonfüred → Tapolca",
+      "n_trains": 29,
+      "length_km": 49.44,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 85.32582643990585,
+        "std_min": 26.91331818381273,
+        "cascade_depth": 0.4,
+        "cascade_count": 6.545
+      },
+      "dista_static": {
+        "system_delay_min": 14.51749171510528,
+        "std_min": 5.213964075635159,
+        "cascade_depth": 0.39,
+        "cascade_count": 2.645
+      },
+      "dista_rl": {
+        "system_delay_min": 12.672495867847845,
+        "std_min": 4.567879092306029,
+        "cascade_depth": 0.37,
+        "cascade_count": 2.635
+      },
+      "improvement_dista_vs_fb_pct": 83.0,
+      "improvement_rl_vs_fb_pct": 85.1,
+      "improvement_rl_vs_dista_pct": 12.7,
+      "route": "Balatonf→Tapolca"
+    },
+    {
+      "corridor": "Balmazújváros → Füzesabony",
+      "n_trains": 20,
+      "length_km": 74.44,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 65.15473245241641,
+        "std_min": 31.397278061689935,
+        "cascade_depth": 0.73,
+        "cascade_count": 6.695
+      },
+      "dista_static": {
+        "system_delay_min": 20.43759166725977,
+        "std_min": 16.520885617535182,
+        "cascade_depth": 0.685,
+        "cascade_count": 1.375
+      },
+      "dista_rl": {
+        "system_delay_min": 18.24407351615015,
+        "std_min": 15.795001183074364,
+        "cascade_depth": 0.68,
+        "cascade_count": 1.37
+      },
+      "improvement_dista_vs_fb_pct": 68.6,
+      "improvement_rl_vs_fb_pct": 72.0,
+      "improvement_rl_vs_dista_pct": 10.7,
+      "route": "Balmazúj→Füzesabo"
+    },
+    {
+      "corridor": "Miskolc-Tiszai → Füzesabony",
+      "n_trains": 33,
+      "length_km": 55.78,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 25.07658854251113,
+        "std_min": 6.470032554454389,
+        "cascade_depth": 0.395,
+        "cascade_count": 2.015
+      },
+      "dista_static": {
+        "system_delay_min": 16.887486950331613,
+        "std_min": 3.678893851709811,
+        "cascade_depth": 0.185,
+        "cascade_count": 1.185
+      },
+      "dista_rl": {
+        "system_delay_min": 15.301610990646866,
+        "std_min": 3.0981415155676775,
+        "cascade_depth": 0.105,
+        "cascade_count": 1.105
+      },
+      "improvement_dista_vs_fb_pct": 32.7,
+      "improvement_rl_vs_fb_pct": 39.0,
+      "improvement_rl_vs_dista_pct": 9.4,
+      "route": "Miskolc-→Füzesabo"
+    },
+    {
+      "corridor": "Balatonfüred → Budapest-Déli",
+      "n_trains": 30,
+      "length_km": 128.22,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 126.82252419540643,
+        "std_min": 37.24836880408059,
+        "cascade_depth": 0.795,
+        "cascade_count": 9.725
+      },
+      "dista_static": {
+        "system_delay_min": 25.481544308510465,
+        "std_min": 9.147175638296853,
+        "cascade_depth": 0.625,
+        "cascade_count": 5.09
+      },
+      "dista_rl": {
+        "system_delay_min": 23.25428901247769,
+        "std_min": 8.354999000058095,
+        "cascade_depth": 0.53,
+        "cascade_count": 4.995
+      },
+      "improvement_dista_vs_fb_pct": 79.9,
+      "improvement_rl_vs_fb_pct": 81.7,
+      "improvement_rl_vs_dista_pct": 8.7,
+      "route": "Balatonf→Budapest"
+    },
+    {
+      "corridor": "Budapest-Déli → Székesfehérvár",
+      "n_trains": 92,
+      "length_km": 65.12,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 172.32837144516785,
+        "std_min": 46.126571786635026,
+        "cascade_depth": 1.41,
+        "cascade_count": 36.86
+      },
+      "dista_static": {
+        "system_delay_min": 22.32988248936495,
+        "std_min": 5.1396649248341815,
+        "cascade_depth": 0.36,
+        "cascade_count": 3.58
+      },
+      "dista_rl": {
+        "system_delay_min": 20.519525500353947,
+        "std_min": 4.5926383910788235,
+        "cascade_depth": 0.245,
+        "cascade_count": 3.465
+      },
+      "improvement_dista_vs_fb_pct": 87.0,
+      "improvement_rl_vs_fb_pct": 88.1,
+      "improvement_rl_vs_dista_pct": 8.1,
+      "route": "G30/G44/S30"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Székesfehérvár",
+      "n_trains": 114,
+      "length_km": 61.27,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 275.31099089596347,
+        "std_min": 100.37148285763888,
+        "cascade_depth": 2.865,
+        "cascade_count": 50.345
+      },
+      "dista_static": {
+        "system_delay_min": 36.852476298865845,
+        "std_min": 14.46528896467144,
+        "cascade_depth": 0.63,
+        "cascade_count": 5.96
+      },
+      "dista_rl": {
+        "system_delay_min": 34.67472140390882,
+        "std_min": 14.038882807378734,
+        "cascade_depth": 0.44,
+        "cascade_count": 5.77
+      },
+      "improvement_dista_vs_fb_pct": 86.6,
+      "improvement_rl_vs_fb_pct": 87.4,
+      "improvement_rl_vs_dista_pct": 5.9,
+      "route": "G43/G44/S30"
+    },
+    {
+      "corridor": "Debrecen → Budapest-Nyugati",
+      "n_trains": 37,
+      "length_km": 215.18,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 115.84011490271035,
+        "std_min": 27.2459441479424,
+        "cascade_depth": 0.575,
+        "cascade_count": 12.575
+      },
+      "dista_static": {
+        "system_delay_min": 37.58265596896424,
+        "std_min": 5.07822954094688,
+        "cascade_depth": 0.47,
+        "cascade_count": 1.47
+      },
+      "dista_rl": {
+        "system_delay_min": 35.55891814410338,
+        "std_min": 4.429794454316945,
+        "cascade_depth": 0.425,
+        "cascade_count": 1.425
+      },
+      "improvement_dista_vs_fb_pct": 67.6,
+      "improvement_rl_vs_fb_pct": 69.3,
+      "improvement_rl_vs_dista_pct": 5.4,
+      "route": "Debrecen→Budapest"
+    },
+    {
+      "corridor": "Nyíregyháza → Budapest-Nyugati",
+      "n_trains": 21,
+      "length_km": 263.34,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 49.07187794545984,
+        "std_min": 11.357229266182747,
+        "cascade_depth": 0.585,
+        "cascade_count": 2.825
+      },
+      "dista_static": {
+        "system_delay_min": 36.564798797921505,
+        "std_min": 4.408710834865646,
+        "cascade_depth": 0.365,
+        "cascade_count": 1.365
+      },
+      "dista_rl": {
+        "system_delay_min": 34.694873242613696,
+        "std_min": 3.7063413732339257,
+        "cascade_depth": 0.305,
+        "cascade_count": 1.305
+      },
+      "improvement_dista_vs_fb_pct": 25.5,
+      "improvement_rl_vs_fb_pct": 29.3,
+      "improvement_rl_vs_dista_pct": 5.1,
+      "route": "Nyíregyh→Budapest"
+    },
+    {
+      "corridor": "Szolnok → Budapest-Nyugati",
+      "n_trains": 43,
+      "length_km": 97.76,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 123.16660290340468,
+        "std_min": 25.580056322789982,
+        "cascade_depth": 0.515,
+        "cascade_count": 13.82
+      },
+      "dista_static": {
+        "system_delay_min": 36.146356366554805,
+        "std_min": 4.132851039548131,
+        "cascade_depth": 0.255,
+        "cascade_count": 1.255
+      },
+      "dista_rl": {
+        "system_delay_min": 34.4406643221878,
+        "std_min": 3.5727738326237866,
+        "cascade_depth": 0.2,
+        "cascade_count": 1.2
+      },
+      "improvement_dista_vs_fb_pct": 70.7,
+      "improvement_rl_vs_fb_pct": 72.0,
+      "improvement_rl_vs_dista_pct": 4.7,
+      "route": "G50/S50/Z50"
+    },
+    {
+      "corridor": "Széchenyihegy → Hűvösvölgy",
+      "n_trains": 16,
+      "length_km": 8.12,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 86.38644953167704,
+        "std_min": 11.472112776463147,
+        "cascade_depth": 0.49,
+        "cascade_count": 5.105
+      },
+      "dista_static": {
+        "system_delay_min": 34.720371956295175,
+        "std_min": 4.547334082214985,
+        "cascade_depth": 0.205,
+        "cascade_count": 3.925
+      },
+      "dista_rl": {
+        "system_delay_min": 33.12959902115584,
+        "std_min": 4.186959469814658,
+        "cascade_depth": 0.175,
+        "cascade_count": 3.895
+      },
+      "improvement_dista_vs_fb_pct": 59.8,
+      "improvement_rl_vs_fb_pct": 61.6,
+      "improvement_rl_vs_dista_pct": 4.6,
+      "route": "Szécheny→Hűvösvöl"
+    },
+    {
+      "corridor": "Szob → Budapest-Nyugati",
+      "n_trains": 45,
+      "length_km": 24.2,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 218.68980986685577,
+        "std_min": 16.31163762835931,
+        "cascade_depth": 0.43,
+        "cascade_count": 16.415
+      },
+      "dista_static": {
+        "system_delay_min": 38.33908070785244,
+        "std_min": 3.416669284884503,
+        "cascade_depth": 0.125,
+        "cascade_count": 4.125
+      },
+      "dista_rl": {
+        "system_delay_min": 36.85494800808172,
+        "std_min": 3.042104727113858,
+        "cascade_depth": 0.11,
+        "cascade_count": 4.115
+      },
+      "improvement_dista_vs_fb_pct": 82.5,
+      "improvement_rl_vs_fb_pct": 83.1,
+      "improvement_rl_vs_dista_pct": 3.9,
+      "route": "G70/S70/Z70"
+    },
+    {
+      "corridor": "Tárnok → Budapest-Kelenföld",
+      "n_trains": 89,
+      "length_km": 19.86,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 166.94119415707706,
+        "std_min": 48.38837581081949,
+        "cascade_depth": 1.52,
+        "cascade_count": 23.395
+      },
+      "dista_static": {
+        "system_delay_min": 52.43558629911929,
+        "std_min": 14.110481682218458,
+        "cascade_depth": 0.475,
+        "cascade_count": 11.655
+      },
+      "dista_rl": {
+        "system_delay_min": 50.466879331700056,
+        "std_min": 13.814852072355665,
+        "cascade_depth": 0.365,
+        "cascade_count": 11.585
+      },
+      "improvement_dista_vs_fb_pct": 68.6,
+      "improvement_rl_vs_fb_pct": 69.8,
+      "improvement_rl_vs_dista_pct": 3.8,
+      "route": "G44/S36"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Martonvásár",
+      "n_trains": 72,
+      "length_km": 27.8,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 104.84513669019243,
+        "std_min": 29.709865889371553,
+        "cascade_depth": 0.455,
+        "cascade_count": 21.87
+      },
+      "dista_static": {
+        "system_delay_min": 51.93593712105462,
+        "std_min": 14.61441839751537,
+        "cascade_depth": 0.375,
+        "cascade_count": 10.89
+      },
+      "dista_rl": {
+        "system_delay_min": 50.09240003980065,
+        "std_min": 14.48143514310814,
+        "cascade_depth": 0.325,
+        "cascade_count": 10.84
+      },
+      "improvement_dista_vs_fb_pct": 50.5,
+      "improvement_rl_vs_fb_pct": 52.2,
+      "improvement_rl_vs_dista_pct": 3.5,
+      "route": "S30/S36"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Pusztaszabolcs",
+      "n_trains": 38,
+      "length_km": 46.32,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 75.47359797432388,
+        "std_min": 14.400585536711255,
+        "cascade_depth": 0.34,
+        "cascade_count": 6.635
+      },
+      "dista_static": {
+        "system_delay_min": 46.48184887782516,
+        "std_min": 9.271547800781631,
+        "cascade_depth": 0.23,
+        "cascade_count": 6.525
+      },
+      "dista_rl": {
+        "system_delay_min": 44.85748627623499,
+        "std_min": 8.987384175283648,
+        "cascade_depth": 0.205,
+        "cascade_count": 6.5
+      },
+      "improvement_dista_vs_fb_pct": 38.4,
+      "improvement_rl_vs_fb_pct": 40.6,
+      "improvement_rl_vs_dista_pct": 3.5,
+      "route": "S40/Z42"
+    },
+    {
+      "corridor": "Győr → Hegyeshalom",
+      "n_trains": 42,
+      "length_km": 45.67,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 89.20748679302925,
+        "std_min": 25.561064572943515,
+        "cascade_depth": 0.325,
+        "cascade_count": 4.84
+      },
+      "dista_static": {
+        "system_delay_min": 68.13157231685442,
+        "std_min": 19.296715447245102,
+        "cascade_depth": 0.21,
+        "cascade_count": 4.725
+      },
+      "dista_rl": {
+        "system_delay_min": 66.52273289502128,
+        "std_min": 19.221346489998766,
+        "cascade_depth": 0.195,
+        "cascade_count": 4.71
+      },
+      "improvement_dista_vs_fb_pct": 23.6,
+      "improvement_rl_vs_fb_pct": 25.4,
+      "improvement_rl_vs_dista_pct": 2.4,
+      "route": "Győr→Hegyesha"
+    },
+    {
+      "corridor": "Debrecen → Nyíregyháza",
+      "n_trains": 50,
+      "length_km": 50.33,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 177.3293461151148,
+        "std_min": 37.70304324846925,
+        "cascade_depth": 0.545,
+        "cascade_count": 14.475
+      },
+      "dista_static": {
+        "system_delay_min": 78.5058558725263,
+        "std_min": 24.20798443691755,
+        "cascade_depth": 0.215,
+        "cascade_count": 4.64
+      },
+      "dista_rl": {
+        "system_delay_min": 76.89842747176634,
+        "std_min": 24.202627686095955,
+        "cascade_depth": 0.175,
+        "cascade_count": 4.6
+      },
+      "improvement_dista_vs_fb_pct": 55.7,
+      "improvement_rl_vs_fb_pct": 56.6,
+      "improvement_rl_vs_dista_pct": 2.0,
+      "route": "Debrecen→Nyíregyh"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Győr",
+      "n_trains": 77,
+      "length_km": 120.59,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 479.73104450418737,
+        "std_min": 108.341201032037,
+        "cascade_depth": 1.38,
+        "cascade_count": 37.505
+      },
+      "dista_static": {
+        "system_delay_min": 240.23697026359022,
+        "std_min": 64.47382416420594,
+        "cascade_depth": 0.96,
+        "cascade_count": 16.805
+      },
+      "dista_rl": {
+        "system_delay_min": 237.57963798556293,
+        "std_min": 64.33726074777995,
+        "cascade_depth": 0.76,
+        "cascade_count": 16.705
+      },
+      "improvement_dista_vs_fb_pct": 49.9,
+      "improvement_rl_vs_fb_pct": 50.5,
+      "improvement_rl_vs_dista_pct": 1.1,
+      "route": "G10/S10"
+    },
+    {
+      "corridor": "Debrecen → Záhony",
+      "n_trains": 26,
+      "length_km": 114.04,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 139.0003684396139,
+        "std_min": 35.64471490012581,
+        "cascade_depth": 0.29,
+        "cascade_count": 6.495
+      },
+      "dista_static": {
+        "system_delay_min": 119.30407911842248,
+        "std_min": 32.97380673821168,
+        "cascade_depth": 0.25,
+        "cascade_count": 4.685
+      },
+      "dista_rl": {
+        "system_delay_min": 117.947158340494,
+        "std_min": 32.9023945385313,
+        "cascade_depth": 0.24,
+        "cascade_count": 4.675
+      },
+      "improvement_dista_vs_fb_pct": 14.2,
+      "improvement_rl_vs_fb_pct": 15.1,
+      "improvement_rl_vs_dista_pct": 1.1,
+      "route": "Debrecen→Záhony"
+    },
+    {
+      "corridor": "Budapest-Kelenföld → Szombathely",
+      "n_trains": 25,
+      "length_km": 194.69,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 391.0714519170234,
+        "std_min": 93.00024910072874,
+        "cascade_depth": 1.605,
+        "cascade_count": 13.135
+      },
+      "dista_static": {
+        "system_delay_min": 330.0527852232116,
+        "std_min": 82.64145110279566,
+        "cascade_depth": 1.185,
+        "cascade_count": 12.22
+      },
+      "dista_rl": {
+        "system_delay_min": 327.9914540296295,
+        "std_min": 82.52545651850605,
+        "cascade_depth": 1.185,
+        "cascade_count": 12.22
+      },
+      "improvement_dista_vs_fb_pct": 15.6,
+      "improvement_rl_vs_fb_pct": 16.1,
+      "improvement_rl_vs_dista_pct": 0.6,
+      "route": "Budapest→Szombath"
+    },
+    {
+      "corridor": "Szolnok → Budapest-Keleti",
+      "n_trains": 59,
+      "length_km": 94.88,
+      "n_eval": 200,
+      "fixed_block": {
+        "system_delay_min": 440.49532454165194,
+        "std_min": 154.99651238241952,
+        "cascade_depth": 1.935,
+        "cascade_count": 21.695
+      },
+      "dista_static": {
+        "system_delay_min": 367.1307951392935,
+        "std_min": 124.48347869119632,
+        "cascade_depth": 0.82,
+        "cascade_count": 15.145
+      },
+      "dista_rl": {
+        "system_delay_min": 365.35986547702373,
+        "std_min": 124.3638806157766,
+        "cascade_depth": 0.735,
+        "cascade_count": 15.08
+      },
+      "improvement_dista_vs_fb_pct": 16.7,
+      "improvement_rl_vs_fb_pct": 17.1,
+      "improvement_rl_vs_dista_pct": 0.5,
+      "route": "G60/S60/Z60"
+    }
+  ]
+}
