@@ -19,9 +19,10 @@ def manifest(net, folder):
         path = Path(folder) / (stem + ".txt")
         if path.exists():
             digests[path.name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    points = Path(folder) / "operating_points.csv"
-    if points.exists():
-        digests[points.name] = sha256(points.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    for name in ("operating_points.csv", "rail_lines.csv"):
+        path = Path(folder) / name
+        if path.exists():
+            digests[name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     return dict(model=__version__, day=net.day, feed=net.version,
                 input_sha256_lf=digests, audit=net.audit)
 

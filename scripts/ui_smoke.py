@@ -99,6 +99,10 @@ def exercise(page, url):
     page.locator("#find").fill("gyor")
     click("#matches [data-station]")
     assert "Győr" in page.locator("#inspector").inner_text()
+    page.locator("#find").fill("savoly")
+    click("#matches [data-station]")
+    assert "Operating point" in page.locator("#inspector").text_content()
+    assert page.locator("#inspector button[data-train]").count() > 0
     click("#clock")
     page.locator("input[name=start]").fill("25:10")
     click("button[type=submit]")

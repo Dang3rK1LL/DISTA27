@@ -24,7 +24,8 @@ def timetable_payload(net):
     return dict(
         stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
         links=[[a, b, x.length, x.tracks, x.basis, x.evidence,
-                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry], x.section, x.following]
+                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry], x.section, x.following,
+                x.line, x.tariff_source]
                for (a, b), x in net.links.items()],
         trains={k: dict(name=t.name, operator=t.operator, profile=t.profile,
                         calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls])

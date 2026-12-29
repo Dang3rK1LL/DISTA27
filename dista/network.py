@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
+from .alignment import refine
 from .gtfs import Call, Station, Timetable, Train
 
 
@@ -46,6 +47,8 @@ class Link:
     basis: str = "assumed"
     section: int = 0  # links locked to one direction between passing points
     following: bool = False
+    line: str = ""
+    tariff_source: str = ""
 
 
 @dataclass
@@ -166,7 +169,19 @@ def expand(train, paths, links):
 def build(table: Timetable):
     pos = {k: (s.lat, s.lon) for k, s in table.stations.items()}
     paths = infer_paths(table, pos)
+    added, distances = refine(table, paths)
+    pos.update({k: (s.lat, s.lon) for k, s in added.items()})
     links = geometry(table, pos, paths)
+    for (u, v), link in links.items():
+        record = distances.get((u, v))
+        if record:
+            link.line = record.line
+            chord = metres(pos[u], pos[v])
+            # Tariff and physical kilometres can differ. Reject inconsistent
+            # marks and retain the independent geometric fallback.
+            if chord <= record.metres <= 2.5 * chord + 300:
+                link.length = record.metres
+                link.tariff_source = record.source
     trains = {k: expand(t, paths, links) for k, t in table.trains.items()}
     used = Counter(edge(a.station, b.station) for t in trains.values() for a, b in pairwise(t.calls))
     for u, v in sorted(used):
@@ -176,7 +191,9 @@ def build(table: Timetable):
     links = {k: links[k] for k in sorted(used)}
     audit = {**table.audit, "links": len(links), "geometry": dict(Counter(x.evidence for x in links.values())),
              "passes": sum(len(t.calls) for t in trains.values()) - table.audit["calls"]}
-    network = Network(table.day, table.version, table.stations, trains, links, audit)
+    points = {k: s for k, s in added.items() if any(k in pair for pair in links)}
+    audit.update(extra_points=len(points), tariff_links=sum(bool(x.tariff_source) for x in links.values()))
+    network = Network(table.day, table.version, {**table.stations, **points}, trains, links, audit)
     assign_tracks(network)
     passing_sections(network)
     return network
@@ -187,6 +204,10 @@ def build(table: Timetable):
 # not an inventory of actual track counts or individual line installations.
 TRUNKS = (
     "Rákosrendező|Angyalföld",
+    # MÁV line 2 station plans, sheets 5–7. The single Danube bridge
+    # lies between the paired platforms at Újpest and Aquincum.
+    "Angyalföld|Újpest",
+    "Aquincum|Óbuda",
     "Rákos|Újpalota|Angyalföld",
     "Boba|Celldömölk",
     "Porpác|Szombathely",

@@ -42,7 +42,8 @@ def check(day, expected, folder):
             used[edge(a[0], b[0])] += 1
     if set(used) != {(x[0], x[1]) for x in sent["links"]}:
         raise AssertionError("Browser network differs from the movements")
-    row = dict(day=day, trips=len(wanted), calls=sum(wanted.values()), stops=len(sent["stops"]),
+    row = dict(day=day, trips=len(wanted), calls=sum(wanted.values()), stops=net.audit["stations"],
+               extra_points=net.audit["extra_points"], tariff_links=net.audit["tariff_links"],
                links=len(used), links_under_10=sum(i < 10 for i in used.values()),
                min_movements=min(used.values()), inferred_passes=net.audit["passes"])
     for mode in ("fixed", "moving"):

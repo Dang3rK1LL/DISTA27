@@ -12,9 +12,10 @@ function renderInspector(full) {
   inspectorKey=key;
   if (!selected) {
     const calls=[];
+    const operating=station?.startsWith('vpe-');
     if (station) {
       for (const t of trains) t.calls.forEach(([k,,,pub],i)=>{
-        if (k===station && pub && i<t.calls.length-1)
+        if (k===station && (pub||operating) && i<t.calls.length-1)
           calls.push({t,at:t.events[i].departure,delay:t.events[i].departure-t.calls[i][2]});
       });
       calls.sort((a,b)=>a.at-b.at);
@@ -22,16 +23,17 @@ function renderInspector(full) {
     const items=station ? calls.filter(r=>r.at>=now).slice(0,40) :
       active.map(a=>({t:a.t,delay:a.late})).slice(0,60);
     panel.innerHTML=`<div class="pad">
-      <div class="spread"><p class="eyebrow">${station?'Station board':'Network overview'}</p>
+      <div class="spread"><p class="eyebrow">${operating?'Operating point':station?'Station board':'Network overview'}</p>
       ${station?'<button class="square" data-action="clear" aria-label="Close station">'+icon('close')+'</button>':''}</div>
       <h2>${station?esc(stopName(station)):'Hungary'}</h2>
-      <div class="routeSummary"><div><p class="eyebrow">${station?'Departures':'Trains'}</p>
+      ${operating?'<p class="note">Estimated position and passing times · '+esc(data.stops[station][4])+'</p>':''}
+      <div class="routeSummary"><div><p class="eyebrow">${operating?'Passes':station?'Departures':'Trains'}</p>
       <strong>${number(station?calls.length:trains.length)}</strong></div>
-      <div><p class="eyebrow">${station?'Remaining':'Stations'}</p>
+      <div><p class="eyebrow">${station?'Remaining':'Locations'}</p>
       <strong>${number(station?calls.filter(x=>x.at>=now).length:stopList.length)}</strong></div></div>
       <div class="actions">${station?'<button class="outline" data-action="focus">Zoom to station</button>':''}
       <button class="accent" data-action="board">Browse services ${icon('right')}</button></div></div>
-      <div class="subhead">${station?'Upcoming departures':'Active trains · largest delay first'}<time>${time(now)}</time></div>
+      <div class="subhead">${operating?'Upcoming passes':station?'Upcoming departures':'Active trains · largest delay first'}<time>${time(now)}</time></div>
       <div class="menu scroll">${items.map(({t,at,delay})=>rowButton(t,
         (station?time(at)+' · ':'')+(delay>0?mins(delay,true):'On time'))).join('') || '<p class="pad">No more services at this time.</p>'}</div>`;
   } else {

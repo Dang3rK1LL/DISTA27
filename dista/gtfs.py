@@ -46,6 +46,7 @@ class Timetable:
     trains: dict[str, Train]
     shapes: dict[str, list[tuple[float, float]]]
     audit: dict
+    rail_lines: tuple[dict, ...] = ()
 
 
 def rows(folder, name):
@@ -198,5 +199,10 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
                  operators=dict(Counter(t.operator for t in trains.values())),
                  without_shape=sum(t.shape not in shapes for t in trains.values()),
                  after_midnight=sum(t.calls[-1].arrival >= 86400 for t in trains.values()))
+    lines = folder / "rail_lines.csv"
+    records = ()
+    if lines.exists():
+        with lines.open(encoding="utf-8-sig", newline="") as f:
+            records = tuple(csv.DictReader(f))
     return Timetable(day.isoformat(), info.get("feed_version", "unspecified"),
-                     {k: stops[k] for k in sorted(used)}, trains, shapes, audit)
+                     {k: stops[k] for k in sorted(used)}, trains, shapes, audit, records)

@@ -50,8 +50,10 @@ class SnapshotTests(unittest.TestCase):
         a = self.network.audit
         self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
         self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
-        self.assertEqual(a["meeting"], {"halt":504, "meet":493, "unknown":82, "no_meet":10})
-        self.assertEqual(a["links"], 1129)
+        self.assertEqual(a["meeting"], {"halt":504, "meet":493, "unknown":47, "no_meet":45})
+        self.assertEqual(a["links"], 1166)
+        self.assertEqual(a["extra_points"], 35)
+        self.assertEqual(a["tariff_links"], 824)
         self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
@@ -71,6 +73,30 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(stops["Alagimajor"].meeting, "halt")
         self.assertEqual(stops["Őrbottyán"].spacing, "station")
         self.assertEqual(stops["Győr"].meeting, "meet")
+
+    def test_passing_points_and_distances(self):
+        n = self.network
+        links = {frozenset((n.stations[a].name, n.stations[b].name)): link
+                 for (a, b), link in n.links.items()}
+        def between(a, b):
+            return links[frozenset((a, b))]
+        self.assertEqual(between("Újpest", "Aquincum").tracks, 1)
+        self.assertEqual(between("Aquincum", "Óbuda").tracks, 2)
+        self.assertEqual(between("Angyalföld", "Újpest").tracks, 2)
+        self.assertEqual(between("Vörs", "Sávoly").length, 6200)
+        self.assertEqual(between("Sávoly", "Zalakomár").length, 9800)
+        self.assertEqual(between("Bánrévei Vízmű", "Center").line, "92A")
+        passing = [c for t in n.trains.values() for c in t.calls if c.station.startswith("vpe-")]
+        self.assertTrue(passing)
+        self.assertTrue(all(not c.published for c in passing))
+        self.assertTrue(all(n.stations[c.station].meeting == "meet" for c in passing))
+
+    def test_december_passing_loop_not_in_gtfs(self):
+        from dista.model import run
+        n = build(load("2025-12-01"))
+        train = n.trains["25558057_2001."]
+        self.assertEqual(n.stations[train.calls[1].station].name, "Mátéházapuszta")
+        self.assertLess(run(n).terminal[train.id], 300)
 
     def test_shared_main_lines(self):
         n = self.network

@@ -16,7 +16,7 @@ function indexSections() {
   for(const l of sectionList) {
     l.rides.sort((a,b)=>a.start-b.start);
     l.name=stopName(l.a)+' – '+stopName(l.b);
-    l.search=clean(l.name+' '+Array.from(new Set(l.rides.map(r=>r.t.name))).join(' '));
+    l.search=clean(l.name+' line '+l.line+' '+Array.from(new Set(l.rides.map(r=>r.t.name))).join(' '));
   }
 }
 function coverageDialog() {
@@ -28,7 +28,9 @@ function coverageDialog() {
     <p>${number(a.calls)} published calls and ${number(a.passes)} estimated passes. Links represent travel between adjacent model points. One physical railway may contain many links.</p>
     <h3>Station evidence</h3>
     <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
-    <p>${a.through_halts} intermediate points are inside shared single-track reservations. See the VPE crosswalk for the source pages.</p>
+    <p>${a.extra_points} additional railway operating points allow trains to meet between passenger stops. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
+    <h3>Distance and route</h3>
+    <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use available GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
     <h3>Outside the simulation</h3><p>${a.excluded.non_rail||0} non-rail trips and ${a.excluded.fewer_than_two_calls||0} rail trips with no usable leg.</p>
     <p class="note">${Object.entries(a.one_call).map(([k,v])=>esc(k)+' ('+v+')').join(' · ')}</p>
     <p class="note">Only the chosen service day is represented. Freight, empty stock and routes absent from the feed cannot be inferred reliably.</p>`);
@@ -45,7 +47,7 @@ function sectionsPage() {
   $('edgeRows').innerHTML=list.slice(edgePage*30,edgePage*30+30).map(l=>`<tr data-action="edge" data-index="${l.id}">
     <td><button class="text">${esc(l.name)}</button></td><td class="mono">${l.rides.length}</td>
     <td>${capacity(l)===1?'Single track':'Separate directions'}</td>
-    <td>${(l.length/1000).toFixed(2)} km</td><td>${l.evidence==='shape'?'Shape fragment':'Straight line'}</td>
+    <td title="${esc(l.tariff||'Estimated from map geometry')}">${(l.length/1000).toFixed(2)} km</td><td>${l.evidence==='shape'?'Shape fragment':'Straight line'}</td>
     <td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="7">No matching sections.</td></tr>';
   $('edgePages').innerHTML=`<button class="outline" data-action="edgepage" data-index="${edgePage-1}" ${!edgePage?'disabled':''}>Previous</button>
     <span>${edgePage+1} / ${pages}</span>
@@ -83,10 +85,10 @@ function showSection(full) {
   const panel=$('inspector');
   const previous=panel.querySelector('.scroll')?.scrollTop||0;
   panel.innerHTML=`<div class="pad">
-      <div class="spread"><p class="eyebrow">Rail section · ${(l.length/1000).toFixed(2)} km est.</p>
+      <div class="spread"><p class="eyebrow">${l.line?'Line '+esc(l.line):'Rail section'} · ${(l.length/1000).toFixed(2)} km est.</p>
         <button class="square" data-action="clear" aria-label="Close section">${icon('close')}</button></div>
       <h2>${esc(l.name)}</h2>
-      <p class="note">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}</p>
+      <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${l.tariff?'VPE tariff distance':'Distance from map geometry'}</p>
       <div class="routeSummary"><div><p class="eyebrow">Movements</p><strong>${l.rides.length}</strong></div>
         <div><p class="eyebrow">Waiting</p><strong>${mins(l.wait)}</strong></div></div>
       <div class="actions"><button class="accent" data-action="edgeclose">${icon('restrict')}Restrict line</button>
