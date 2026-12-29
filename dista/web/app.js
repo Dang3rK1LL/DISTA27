@@ -72,6 +72,7 @@ function indexDay() {
   }).sort((a,b)=>a.calls[0][2]-b.calls[0][2]);
   stopList=Object.keys(data.stops).sort((a,b)=>stopName(a).localeCompare(stopName(b),'hu'));
   atlas.load(data,land);
+  $('osmCredit').hidden=!data.mapped;
 }
 async function simulate(spec, reset=false) {
   if (busy) return;
@@ -216,7 +217,7 @@ function setLayer(layer) {
   const legends={
     delay:[['#353a3c','≤ 1 min'],['#d98820','1–5 min'],['#c94432','> 5 min']],
     tracks:[['#343739','Trunk'],['#a0a3a5','Single assumed'],['#aa6626','Overlap']],
-    source:[['#3d4244','Shape fragment'],['#aaadaf','Straight link']]
+    source:[...(data.mapped?[['#3d4244','OpenStreetMap']]:[]),['#996322','GTFS'],['#aaadaf','Straight']]
   };
   $('layerBtn').querySelector('span').textContent=document.querySelector('[data-layer="'+layer+'"]').textContent;
   $('legend').innerHTML=legends[layer].map(([color,label])=>`<span><b style="background:${color}"></b>${label}</span>`).join('');

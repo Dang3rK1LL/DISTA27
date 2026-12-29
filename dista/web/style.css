@@ -73,7 +73,8 @@ kbd{font:12px var(--mono);color:var(--sub);padding:2px 6px;border-radius:4px;bor
 #legend{bottom:22px;left:20px;padding:10px 14px;display:flex;gap:15px;align-items:center;font-size:12px;font-weight:600}
 #legend span{display:inline-flex;align-items:center;gap:6px}
 #legend b{height:9px;width:9px;border-radius:50%}
-#credit{position:absolute;bottom:6px;right:12px;font-size:10px;color:#707579;pointer-events:none}
+#credit{position:absolute;bottom:4px;right:8px;font-size:10px;color:#53585a;background:#f8f9f8db;padding:1px 5px}
+#credit a{text-decoration:underline;text-underline-offset:2px}
 #tip{pointer-events:none;padding:7px 11px;max-width:245px;font-size:12px;background:var(--navy);border:none;color:white}
 #player,aside{background:white}
 #player{border-top:1px solid var(--line);padding:16px 24px 12px}

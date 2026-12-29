@@ -1,5 +1,7 @@
 // Every link appears here. Map marker clustering is purely a display choice.
 let sectionList=[], edgePage=0;
+const geometryName=l=>l.evidence==='osm'?'OpenStreetMap':l.evidence==='shape'?'GTFS fragment':'Straight line';
+const distanceName=l=>l.tariff?'VPE tariff distance':l.raw==='shape'?'GTFS shape estimate':'Straight-line estimate';
 const pointLabel=k=>({meet:'Meeting point',no_meet:'No crossing',halt:'Passenger halt',unknown:'Unclassified'})[data.stops[k][3]];
 const capacity=l=>data.settings.tracks==='network'?l.tracks:data.settings.tracks==='single'?1:2;
 function indexSections() {
@@ -30,7 +32,8 @@ function coverageDialog() {
     <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
     <p>${a.extra_points} additional operating points mark junctions and places where trains can meet. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
     <h3>Distance and route</h3>
-    <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use available GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
+    <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
+    <p>Map paths for ${number(data.mapped)} links follow OpenStreetMap rail geometry. Other links use the timetable feed or a straight line. The drawing has no effect on travel times.</p>
     <h3>Outside the simulation</h3><p>${a.excluded.non_rail||0} non-rail trips and ${a.excluded.fewer_than_two_calls||0} rail trips with no usable leg.</p>
     <p class="note">${Object.entries(a.one_call).map(([k,v])=>esc(k)+' ('+v+')').join(' · ')}</p>
     <p class="note">Only the chosen service day is represented. Freight, empty stock and routes absent from the feed cannot be inferred reliably.</p>`);
@@ -47,7 +50,7 @@ function sectionsPage() {
   $('edgeRows').innerHTML=list.slice(edgePage*30,edgePage*30+30).map(l=>`<tr data-action="edge" data-index="${l.id}">
     <td><button class="text">${esc(l.name)}</button></td><td class="mono">${l.rides.length}</td>
     <td>${capacity(l)===1?'Single track':'Separate directions'}</td>
-    <td title="${esc(l.tariff||'Estimated from map geometry')}">${(l.length/1000).toFixed(2)} km</td><td>${l.evidence==='shape'?'Shape fragment':'Straight line'}</td>
+    <td title="${esc(l.tariff||distanceName(l))}">${(l.length/1000).toFixed(2)} km</td><td>${geometryName(l)}</td>
     <td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="7">No matching sections.</td></tr>';
   $('edgePages').innerHTML=`<button class="outline" data-action="edgepage" data-index="${edgePage-1}" ${!edgePage?'disabled':''}>Previous</button>
     <span>${edgePage+1} / ${pages}</span>
@@ -88,7 +91,7 @@ function showSection(full) {
       <div class="spread"><p class="eyebrow">${l.line?'Line '+esc(l.line):'Rail section'} · ${(l.length/1000).toFixed(2)} km est.</p>
         <button class="square" data-action="clear" aria-label="Close section">${icon('close')}</button></div>
       <h2>${esc(l.name)}</h2>
-      <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${l.tariff?'VPE tariff distance':'Distance from map geometry'}</p>
+      <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${distanceName(l)} · ${geometryName(l)}</p>
       <div class="routeSummary"><div><p class="eyebrow">Movements</p><strong>${l.rides.length}</strong></div>
         <div><p class="eyebrow">Waiting</p><strong>${mins(l.wait)}</strong></div></div>
       <div class="actions"><button class="accent" data-action="edgeclose">${icon('restrict')}Restrict line</button>

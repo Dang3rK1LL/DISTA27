@@ -147,7 +147,7 @@ function comparison() {
       </div>
       <div class="panel"><h2>Model inputs</h2>
         <p>${number(data.audit.calls)} timetable calls · ${number(data.audit.passes)} inferred passes</p>
-        <p>${number(data.audit.geometry.shape||0)} shape-based links out of ${number(data.audit.links)}</p>
+        <p>${number(data.audit.tariff_links)} of ${number(data.audit.links)} lengths use VPE tariff kilometres</p>
         <p>${data.settings.block_m} m target block · ${data.settings.floor_s} s minimum gap</p>
         <p>${data.settings.recovery_pct}% running recovery · ${data.settings.dwell_pct}% dwell recovery</p>
         <p>Background delays · ${data.settings.traffic==='sample'?'April sample, seed '+data.settings.traffic_seed:'Off'}</p>

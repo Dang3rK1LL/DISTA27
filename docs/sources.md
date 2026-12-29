@@ -57,6 +57,14 @@ Other route decisions use the following evidence.
   and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)
   for the urban connection. Other city tram traffic is outside the GTFS sample.
 
+## Map
+
+The browser combines Natural Earth geography with a separate
+[offline railway layer](../data/cartography/README.md) derived from
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+The layer changes only the display. Each link keeps its original source of
+distance. Both sources are visible under **Sections**.
+
 ## Observed train times
 
 Tamás Ferenci's [vonat-keses.hu project](https://github.com/ferenci-tamas/vonat-keses)

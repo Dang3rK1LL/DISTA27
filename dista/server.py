@@ -27,8 +27,9 @@ TYPES = {
 }
 
 
-def timetable_payload(net):
-    return dict(
+def timetable_payload(net, layer=None):
+    """Make a browser copy. Optional cartography must never mutate the simulator."""
+    data = dict(
         stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
         links=[
             [
@@ -43,6 +44,7 @@ def timetable_payload(net):
                 x.following,
                 x.line,
                 x.tariff_source,
+                x.evidence,
             ]
             for (a, b), x in net.links.items()
         ],
@@ -56,6 +58,29 @@ def timetable_payload(net):
             for k, t in net.trains.items()
         },
     )
+    stops = data["stops"]
+    drawn = 0
+    if layer:
+        for key, (lat, lon) in layer["markers"].items():
+            if key in stops:
+                stops[key][1:3] = [lon, lat]
+        for link in data["links"]:
+            a, b = link[:2]
+            route = layer["paths"].get(f"{a}|{b}")
+            if route:
+                link[5] = "osm"
+                middle = [[lon, lat] for lat, lon in route]
+                drawn += 1
+            else:
+                middle = link[6][1:-1]
+            # Adjacent links must meet at one consistent map position.
+            points = [stops[a][1:3]]
+            for point in middle + [stops[b][1:3]]:
+                if point != points[-1]:
+                    points.append(point)
+            link[6] = points if len(points) > 1 else [points[0], points[0]]
+    data["mapped"] = drawn
+    return data
 
 
 def changes(trial, baseline, net):
@@ -87,6 +112,8 @@ def changes(trial, baseline, net):
 class Lab:
     def __init__(self, folder):
         self.folder = folder
+        path = Path(folder) / "cartography" / "tracks.json"
+        self.layer = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
         self.lock = Lock()
 
     @lru_cache(maxsize=2)
@@ -126,7 +153,7 @@ class Lab:
             **changes(trial, baseline, net),
         )
         if request.get("network"):
-            result.update(timetable_payload(net))
+            result.update(timetable_payload(net, self.layer))
         if request.get("compare"):
             alt = replace(settings, signal="moving" if settings.signal == "fixed" else "fixed")
             control = self.control(day, alt)

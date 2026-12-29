@@ -56,7 +56,7 @@ function restrictionDialog(at) {
   function describe() {
     const j=+el.index.value;
     const link=atlas.edges.get(keyFor(t.calls[j][0],t.calls[j+1][0]));
-    $('linkInfo').textContent=`${(link.length/1000).toFixed(2)} km estimate · ${link.evidence==='shape'?'shape fragment':'straight line'} · ${link.basis==='assumed'?'single track assumed':link.basis==='overlap'?'inferred passing capacity':'main line assumption'}`;
+    $('linkInfo').textContent=`${(link.length/1000).toFixed(2)} km · ${distanceName(link)} · ${link.basis==='assumed'?'single track assumed':link.basis==='overlap'?'inferred passing capacity':'main line assumption'}`;
     el.start.value=time(t.events[j].departure);
   }
   describe();el.index.onchange=describe;
@@ -213,7 +213,7 @@ $('help').onclick=()=>modal('Using DISTA27',`<h3>Replay a service day</h3>
   <p>Press space to play or pause, drag the time slider, or click the clock. The histogram shows train activity. Red marks show your interventions. Times above 24:00 belong to the same service day.</p>
   <h3>Inspect a journey</h3><p>Zoom with the wheel or pinch. Select a marker or press / to search. Select a stop for exact times, or open Delay trace for a train’s holds and recovery. The map shows simulated positions.</p>
   <h3>Try a disruption</h3><p>The Z72 example adds ten minutes at Budapest-Nyugati. Clear it under Scenario, then delay any service, close a section or impose a speed limit. Compare uses a separate control for each signalling rule.</p>
-  <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Capacity is estimated from trunk routes and overlapping timetables. The model groups single-track links through identified non-meeting points. Shapes are partial and the remaining links use straight lines.</p>
+  <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Capacity is estimated from main lines and timetable overlaps. Identified single-track sections can span several halts. Map shapes use OpenStreetMap rail paths where available, then GTFS fragments or straight lines.</p>
   <p>Markers can overlap at national scale. Zoom in or use the service list. These results are for research only.</p>
   <small>MÁV GTFS · Made with Natural Earth · DISTA27</small>`);
 async function start() {
