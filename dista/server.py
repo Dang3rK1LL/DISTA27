@@ -29,7 +29,7 @@ TYPES = {
 }
 
 
-def timetable_payload(net, layer=None):
+def timetable_payload(net, layer=None, trial=None):
     """Make a browser copy. Optional cartography must never mutate the simulator."""
     data = dict(
         stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
@@ -47,6 +47,7 @@ def timetable_payload(net, layer=None):
                 x.line,
                 x.tariff_source,
                 x.evidence,
+                asdict(net.roads[a, b]) if (a, b) in net.roads else None,
             ]
             for (a, b), x in net.links.items()
         ],
@@ -56,8 +57,9 @@ def timetable_payload(net, layer=None):
                 operator=t.operator,
                 profile=t.profile,
                 calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls],
+                floors=net.minimums[k] if trial and trial.settings.running == "profile" else None,
             )
-            for k, t in net.trains.items()
+            for k, t in (trial.trains if trial else net.trains).items()
         },
     )
     stops = data["stops"]
@@ -111,7 +113,7 @@ def changes(trial, baseline, net):
     updates = {}
     for k, events in trial.events.items():
         rows = []
-        calls = net.trains[k].calls
+        calls = trial.trains[k].calls
         for i, e in enumerate(events):
             c = calls[i]
             if (
@@ -191,7 +193,7 @@ class Lab:
             **changes(trial, baseline, net),
         )
         if request.get("network"):
-            result.update(timetable_payload(net, self.layer))
+            result.update(timetable_payload(net, self.layer, trial))
         if request.get("compare"):
             alt = replace(settings, signal="moving" if settings.signal == "fixed" else "fixed")
             control = self.trial(day, alt)

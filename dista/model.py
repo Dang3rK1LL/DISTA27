@@ -6,6 +6,7 @@ from heapq import heappop, heappush
 from math import ceil
 
 from .network import Network, edge
+from .running import profile_schedule
 from .signals import BlockChange, clearance_times, plan, required_time, signal_stops
 from .traffic import Traffic, sample
 
@@ -15,14 +16,15 @@ class Profile:
     length: int  # metres
     deceleration: float  # m/s², illustrative constant
     speed: int  # km/h, limits recovery
+    acceleration: float  # m/s², illustrative net acceleration
 
 
 PROFILES = {
-    "intercity": Profile(220, 0.70, 160),
-    "suburban": Profile(120, 0.95, 140),
-    "regional": Profile(90, 0.75, 120),
-    "tram-train": Profile(38, 1.0, 100),
-    "heritage": Profile(60, 0.5, 25),
+    "intercity": Profile(220, 0.70, 160, 0.35),
+    "suburban": Profile(120, 0.95, 140, 0.65),
+    "regional": Profile(90, 0.75, 120, 0.45),
+    "tram-train": Profile(38, 1.0, 100, 0.85),
+    "heritage": Profile(60, 0.5, 25, 0.25),
 }
 
 
@@ -44,6 +46,7 @@ class Settings:
     release_s: int = 30
     traffic: str = "quiet"
     traffic_seed: int = 42
+    running: str = "timetable"
 
     def __post_init__(self):
         if self.signal not in ("fixed", "moving"):
@@ -56,6 +59,8 @@ class Settings:
             raise ValueError("Choose network, single or double tracks")
         if self.traffic not in ("quiet", "sample"):
             raise ValueError("Choose quiet or sample traffic")
+        if self.running not in ("timetable", "profile"):
+            raise ValueError("Choose timetable or profile recovery")
         integer(self.traffic_seed, 0, 2147483647, "Traffic seed")
         integer(self.block_m, 250, 5000, "Block size")
         integer(self.recovery_pct, 0, 20, "Running recovery")
@@ -154,6 +159,7 @@ class Run:
     terminal: dict[str, int]
     day: str
     background: dict[str, Traffic]
+    trains: dict
 
 
 @dataclass(slots=True)
@@ -200,7 +206,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
     terminal = {}
 
     def arrive(key, i, arrival):
-        train = net.trains[key]
+        train = trains[key]
         call = train.calls[i]
         if i == len(train.calls) - 1:
             terminal[key] = arrival - call.arrival
@@ -233,7 +239,9 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
             priority = 0
         return (ready, priority, ready, key, i)
 
-    for key, train in net.trains.items():
+    # Draw the same background incidents on the same links in both modes.
+    trains = profile_schedule(net, PROFILES) if settings.running == "profile" else net.trains
+    for key, train in trains.items():
         first = train.calls[0]
         # An inbound border dwell before the first published departure is exogenous.
         heappush(queue, arrive(key, 0, first.arrival))
@@ -245,7 +253,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
         inside = continuation is not None
         now, priority, ready, key, i = continuation if inside else heappop(queue)
         continuation = None
-        train = net.trains[key]
+        train = trains[key]
         a, b = train.calls[i : i + 2]
         u, v = a.station, b.station
         pair = edge(u, v)
@@ -303,7 +311,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
         ):
             for other, (due, j) in inbound.get((u, v), {}).items():
                 if now < due <= ready + 120 and due > enter:
-                    express = net.trains[other].calls
+                    express = trains[other].calls
                     for x, y in zip(train.calls[i + 1 : i + 4], express[j + 1 : j + 4]):
                         if x.station != y.station:
                             break
@@ -312,9 +320,12 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
                             break
 
         # A timetable margin can absorb delay, but cannot create early arrival.
+        floor = ceil(link.length * 3.6 / profile.speed)
+        if settings.running == "profile":
+            floor = max(floor, net.minimums[key][i])
         spare = min(
             runtime * settings.recovery_pct // 100,
-            max(0, runtime - ceil(link.length * 3.6 / profile.speed)),
+            max(0, runtime - floor),
         )
         free_exit = max(b.arrival, enter + runtime - spare)
         exit_at = free_exit
@@ -393,4 +404,4 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
 
     if len(terminal) != len(net.trains):
         raise RuntimeError("Not all trains reached their last recorded call")
-    return Run(settings, scenario, events, terminal, net.day, background)
+    return Run(settings, scenario, events, terminal, net.day, background, trains)

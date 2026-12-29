@@ -23,7 +23,9 @@ def main():
     parser.add_argument("--case", type=Path, help="JSON with day, settings and scenario")
     parser.add_argument("--output", type=Path, help="Destination directory")
     parser.add_argument("--port", type=int, default=8727)
-    parser.add_argument("--factor", choices=["signal", "blocks", "dispatch"], default="signal")
+    parser.add_argument(
+        "--factor", choices=["signal", "blocks", "dispatch", "running"], default="signal"
+    )
     parser.add_argument("--runs", type=int, default=30, help="Number of pairs in a study")
     parser.add_argument(
         "--resume", action="store_true", help="Resume a study in the same output directory"

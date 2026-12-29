@@ -36,6 +36,9 @@ def manifest(net, folder):
         "block_posts.csv",
         "block_limits.csv",
         "block_sources.json",
+        "grades.csv",
+        "line_evidence.csv",
+        "cartography/profiles.json",
     ):
         path = Path(folder) / name
         if path.exists():
@@ -94,7 +97,9 @@ def variants(settings, factor):
             replace(settings, signal="fixed", blocks="uniform"),
             replace(settings, signal="fixed", blocks="network"),
         )
-    raise ValueError("Choose signal, blocks or dispatch")
+    if factor == "running":
+        return replace(settings, running="timetable"), replace(settings, running="profile")
+    raise ValueError("Choose signal, blocks, dispatch or running")
 
 
 def save_progress(path, signature, rows):
@@ -207,7 +212,7 @@ def study(
 
 
 def event_rows(net, trial, baseline):
-    for k, train in net.trains.items():
+    for k, train in trial.trains.items():
         events = trial.events[k]
         for i, (call, e) in enumerate(zip(train.calls, events)):
             last = i == len(events) - 1
@@ -222,6 +227,9 @@ def event_rows(net, trial, baseline):
                 published=call.published,
                 scheduled_arr_s=call.arrival,
                 scheduled_dep_s="" if last else call.departure,
+                profile_min_s=net.minimums[k][i]
+                if not last and trial.settings.running == "profile"
+                else "",
                 arrival_s=e.arrival,
                 departure_s="" if last else e.departure,
                 baseline_arr_s=baseline.events[k][i].arrival,

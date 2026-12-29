@@ -69,6 +69,8 @@ function settingsDialog() {
     <div class="grid">${field('Signalling','signal',choices('signal',[['fixed','Fixed block'],['moving','Moving block']]))}
     ${field('Dispatch','dispatch',choices('dispatch',[['planned','Planned passes'],['ready','First ready']]))}</div>
     ${field('Track assumptions','tracks',choices('tracks',[['network','Network estimates'],['single','All single · stress test'],['double','All separate directions']]))}
+    ${field('Running times','running',choices('running',[['timetable','Timetable · distance shares'],['profile','Route profile · experimental']]))}
+    <div class="note">Route profile uses train performance, available line speeds, estimated bends and published gradients to place inferred passes and limit recovery. Published times stay fixed.</div>
     <div class="grid">${field('Background delays','traffic',choices('traffic',[['quiet','None'],['sample','Sample April data']]))}
     ${num('Traffic seed','traffic_seed',s.traffic_seed,0,2147483647)}</div>
     <div class="note">Sample starting and en-route delays from 1–10 April 2026. A seed repeats the same delays for this day across both signalling modes.</div>

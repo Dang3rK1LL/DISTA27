@@ -30,11 +30,11 @@ class Atlas {
     this.stops = data.stops;
     this.edges = new Map();
     this.rank = {};
-    for (const [a,b,length,tracks,basis,evidence,points,section,following,line,tariff,raw] of data.links) {
+    for (const [a,b,length,tracks,basis,evidence,points,section,following,line,tariff,raw,road] of data.links) {
       let d = [0];
       points.slice(1).forEach(([x,y],i) =>
         d.push(d[i]+Math.hypot((x-points[i][0])*.68,y-points[i][1])));
-      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d,section,following,line,tariff,raw});
+      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d,section,following,line,tariff,raw,road});
       for (const k of [a,b]) this.rank[k] = (this.rank[k] || 0) + 1;
     }
     const priority = k => {

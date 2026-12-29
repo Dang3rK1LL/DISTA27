@@ -42,25 +42,31 @@ def evaluate(day, matches, seeds):
     actual = [max(0, matches[k][1]) for k in keys]
     quiet = run(net)
     replay = run(net, background=departures(matches))
+    profile = Settings(running="profile")
+    quiet_profile = run(net, profile)
+    replay_profile = run(net, profile, background=departures(matches))
     variants = [
         ("observed", actual),
         ("on_time", [0] * len(keys)),
         ("carry_departure", [max(0, matches[k][0]) for k in keys]),
         ("quiet", [quiet.terminal[k] for k in keys]),
         ("recorded_starts", [replay.terminal[k] for k in keys]),
+        ("quiet_profile", [quiet_profile.terminal[k] for k in keys]),
+        ("recorded_starts_profile", [replay_profile.terminal[k] for k in keys]),
     ]
     n = len(keys)
     for name, result in variants:
         yield dict(day=day, scored=n, mode=name, seed="", **scores(actual, result))
     for seed in seeds:
-        trial = run(net, Settings(traffic="sample", traffic_seed=seed))
-        yield dict(
-            day=day,
-            scored=n,
-            mode="sample",
-            seed=seed,
-            **scores(actual, [trial.terminal[k] for k in keys]),
-        )
+        for name, running in (("sample", "timetable"), ("sample_profile", "profile")):
+            trial = run(net, Settings(traffic="sample", traffic_seed=seed, running=running))
+            yield dict(
+                day=day,
+                scored=n,
+                mode=name,
+                seed=seed,
+                **scores(actual, [trial.terminal[k] for k in keys]),
+            )
 
 
 def summarize(rows):
@@ -104,6 +110,7 @@ def validate(folder, output, start, end, seeds):
     report = dict(
         model=__version__,
         settings=asdict(Settings()),
+        profile_changes={"running": "profile"},
         training=profile["days"],
         samples=list(seeds),
         matching=metadata,

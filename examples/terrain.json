@@ -1,0 +1,9 @@
+{
+  "day": "2026-04-15",
+  "settings": { "running": "profile" },
+  "scenario": {
+    "delays": [
+      { "train": "31167249_2413.", "index": 0, "seconds": 600 }
+    ]
+  }
+}

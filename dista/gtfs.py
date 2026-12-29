@@ -51,6 +51,7 @@ class Timetable:
     audit: dict
     rail_lines: tuple[dict, ...] = ()
     block_posts: dict = field(default_factory=dict)
+    folder: Path | None = None
 
 
 def rows(folder, name):
@@ -229,4 +230,5 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         audit,
         records,
         surveys(folder),
+        folder,
     )

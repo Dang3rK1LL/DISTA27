@@ -1,0 +1,172 @@
+from,to,start_m,end_m,per_mille,source,page
+Budapest-Kelenföld,Budaörs,14490,14700,5.9,1-east,2
+Budapest-Kelenföld,Budaörs,14700,14920,5.2,1-east,2
+Budapest-Kelenföld,Budaörs,15220,15620,5.2,1-east,2
+Budaörs,Biatorbágy,19250,19670,7.5,1-east,2
+Budaörs,Biatorbágy,19670,20775,6.5,1-east,2
+Budaörs,Biatorbágy,20775,21400,6.7,1-east,2
+Budaörs,Biatorbágy,21400,21800,6.3,1-east,2
+Budaörs,Biatorbágy,22400,23184,5.6,1-east,2
+Budaörs,Biatorbágy,23184,23706,7.1,1-east,2
+Budaörs,Biatorbágy,23706,24121,7.8,1-east,2
+Budaörs,Biatorbágy,24121,24559,6.4,1-east,2
+Budaörs,Biatorbágy,24559,24990,7.9,1-east,2
+Budaörs,Biatorbágy,24990,26400,7.4,1-east,2
+Budaörs,Biatorbágy,26400,27150,7.1,1-east,2
+Budaörs,Biatorbágy,27150,27550,7.6,1-east,2
+Budaörs,Biatorbágy,28150,28500,6.4,1-east,2
+Budaörs,Biatorbágy,28830,29130,-7.9,1-east,2
+Budaörs,Biatorbágy,29130,29148,-5.6,1-east,2
+Biatorbágy,Herceghalom,30833,30868,-7.1,1-east,2
+Biatorbágy,Herceghalom,30868,31087,-8.8,1-east,2
+Biatorbágy,Herceghalom,31087,31352,-6.4,1-east,2
+Biatorbágy,Herceghalom,31352,31562,-7.2,1-east,2
+Biatorbágy,Herceghalom,31562,32259,-7.8,1-east,2
+Biatorbágy,Herceghalom,32259,32611,-7.4,1-east,2
+Biatorbágy,Herceghalom,32611,33068,-7.8,1-east,2
+Biatorbágy,Herceghalom,33068,33474,-6.3,1-east,2
+Biatorbágy,Herceghalom,33474,33904,-6.1,1-east,2
+Biatorbágy,Herceghalom,34204,34545,-7.7,1-east,2
+Biatorbágy,Herceghalom,34545,34843,-7.4,1-east,2
+Biatorbágy,Herceghalom,34843,35062,-7.8,1-east,3
+Biatorbágy,Herceghalom,35062,35336,-7.3,1-east,3
+Herceghalom,Bicske,38612,38700,7.4,1-east,3
+Herceghalom,Bicske,38700,38882,7.5,1-east,3
+Herceghalom,Bicske,38882,39388,8.4,1-east,3
+Herceghalom,Bicske,39388,39613,6.1,1-east,3
+Herceghalom,Bicske,39613,39964,7.6,1-east,3
+Herceghalom,Bicske,41280,41300,8.0,1-east,3
+Herceghalom,Bicske,41825,41839,6.6,1-east,3
+Herceghalom,Bicske,44050,44250,-5.6,1-east,3
+Herceghalom,Bicske,44250,44300,-5.6,1-east,3
+Herceghalom,Bicske,45555,45666,6.0,1-east,3
+Herceghalom,Bicske,45666,45800,6.0,1-east,3
+Bicske,Szárliget,48610,48625,1.3,1-east,4
+Bicske,Szárliget,48625,49225,0.2,1-east,4
+Bicske,Szárliget,49325,49720,-0.24,1-east,4
+Bicske,Szárliget,49720,50010,1.2,1-east,4
+Bicske,Szárliget,50010,50252,3.5,1-east,4
+Bicske,Szárliget,50252,51763,8.0,1-east,4
+Bicske,Szárliget,51763,52365,7.8,1-east,4
+Bicske,Szárliget,52365,53454,7.7,1-east,4
+Bicske,Szárliget,53454,53700,7.0,1-east,4
+Bicske,Szárliget,53700,54392,2.7,1-east,4
+Bicske,Szárliget,54392,54766,2.3,1-east,4
+Bicske,Szárliget,54766,55010,2.8,1-east,4
+Bicske,Szárliget,55010,55359,4.9,1-east,4
+Bicske,Szárliget,55359,55697,6.3,1-east,4
+Bicske,Szárliget,55697,56540,7.4,1-east,4
+Bicske,Szárliget,56540,56765,8.0,1-east,4
+Bicske,Szárliget,56765,56991,7.0,1-east,4
+Bicske,Szárliget,56991,57608,7.8,1-east,4
+Bicske,Szárliget,57608,57736,7.1,1-east,4
+Szárliget,Tatabánya,59777,59971,-7.52,1-east,4
+Szárliget,Tatabánya,59971,60716,-7.82,1-east,4
+Szárliget,Tatabánya,60716,61436,-7.68,1-east,4
+Szárliget,Tatabánya,61436,62298,-7.7,1-east,4
+Szárliget,Tatabánya,62298,62800,-8.13,1-east,4
+Szárliget,Tatabánya,62800,63300,-7.7,1-east,4
+Szárliget,Tatabánya,63300,63700,-8.5,1-east,4
+Szárliget,Tatabánya,63700,64465,-7.8,1-east,4
+Szárliget,Tatabánya,64465,64650,-6.9,1-east,4
+Szárliget,Tatabánya,64650,66000,-7.6,1-east,4
+Szárliget,Tatabánya,66000,66400,-7.7,1-east,4
+Szárliget,Tatabánya,66400,67010,-8.0,1-east,4
+Szárliget,Tatabánya,67010,68300,-6.8,1-east,4
+Szárliget,Tatabánya,68300,69300,-7.0,1-east,4
+Szárliget,Tatabánya,69300,69850,-7.1,1-east,4
+Tatabánya,Tata,78250,78555,7.4,1-centre,2
+Tatabánya,Tata,78668,78868,-6.5,1-centre,3
+Tatabánya,Tata,78868,79250,-6.5,1-centre,2
+Tatabánya,Tata,79250,79920,-6.6,1-centre,2
+Tata,Almásfüzitő,84468,85133,-5.3,1-centre,3
+Budapest-Kelenföld,Nagytétény,5760,5950,-5.1,30a,59
+Budapest-Kelenföld,Nagytétény,5950,6200,-5.3,30a,59
+Budapest-Kelenföld,Háros,1710,2165,-5.4,40a,57
+Nagytétény-Diósd,Érd elágazás,13000,13310,5.9,40a,57
+Nagytétény-Diósd,Érd elágazás,13310,13950,7.5,40a,57
+Nagytétény-Diósd,Érd elágazás,13950,14680,7.2,40a,57
+Nagytétény-Diósd,Érd elágazás,14680,14980,7.2,40a,57
+Nagytétény-Diósd,Érd elágazás,14980,15295,5.5,40a,57
+Nagytétény-Diósd,Érd elágazás,15295,15300,7.5,40a,57
+Nagytétény-Diósd,Érd elágazás,15300,15835,7.5,40a,57
+Nagytétény-Diósd,Érd elágazás,15835,16140,5.3,40a,57
+Nagytétény-Diósd,Érd elágazás,16140,16400,7.4,40a,57
+Érd alsó elágazás,Érd,228,556,10.0,40a,58
+Érd elágazás,Tárnok,300,750,-9.2,40a,57
+Érd elágazás,Tárnok,750,1500,-8.1,40a,57
+Érd elágazás,Tárnok,1500,2262,-7.3,40a,57
+Érd,Százhalombatta,20000,20231,7.2,40a,58
+Érd,Százhalombatta,20231,20621,6.9,40a,58
+Érd,Százhalombatta,20621,21156,7.4,40a,58
+Érd,Százhalombatta,21456,21800,-7.5,40a,58
+Érd,Százhalombatta,21800,22086,-5.7,40a,58
+Érd,Százhalombatta,22086,22600,-8.0,40a,58
+Érd,Százhalombatta,22600,22920,-7.1,40a,58
+Iváncsa forgalmi kitérő,Pusztaszabolcs,42700,43900,6.9,40a,58
+Iváncsa forgalmi kitérő,Pusztaszabolcs,43900,44438,6.9,40a,58
+Iváncsa forgalmi kitérő,Pusztaszabolcs,44438,44800,6.0,40a,58
+Nagytétény,Érd alsó elágazás,17799,19149,6.8,30a,59
+Nagytétény,Érd alsó elágazás,19149,19449,7.1,30a,59
+Nagytétény,Érd alsó elágazás,19449,19749,7.4,30a,59
+Nagytétény,Érd alsó elágazás,19749,19990,5.9,30a,59
+Érd alsó elágazás,Tárnok,21338,21699,-8.9,30a,59
+Érd alsó elágazás,Tárnok,21699,22089,-7.0,30a,59
+Érd alsó elágazás,Tárnok,22349,22849,-7.4,30a,59
+Tárnok,Martonvásár,25710,28200,6.9,30a,59
+Tárnok,Martonvásár,28200,28715,7.2,30a,59
+Tárnok,Martonvásár,28715,29275,6.9,30a,59
+Martonvásár,Kápolnásnyék,33528,33900,7.0,30a,60
+Martonvásár,Kápolnásnyék,33900,34470,6.1,30a,60
+Martonvásár,Kápolnásnyék,34790,35350,-5.5,30a,60
+Martonvásár,Kápolnásnyék,36790,38600,7.0,30a,60
+Martonvásár,Kápolnásnyék,39105,39900,-5.2,30a,60
+Martonvásár,Kápolnásnyék,39900,42090,-5.0,30a,60
+Kápolnásnyék,Gárdony,46625,47125,-5.2,30a,60
+Ódinnyés forgalmi kitérő,Székesfehérvár,58375,59100,6.8,30a,60
+Ódinnyés forgalmi kitérő,Székesfehérvár,63950,66036,-6.7,30a,60
+Ercsi elágazás,Iváncsa forgalmi kitérő,38362,39019,-6.3,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,39019,39920,-7.1,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,39920,40220,-8.0,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,40220,40250,-7.1,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,40250,41000,-7.1,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,41000,41500,-7.5,40a,58
+Ercsi elágazás,Iváncsa forgalmi kitérő,41500,41600,-5.2,40a,58
+Solymár,Pilisvörösvár,12794,13600,13.0,2,63
+Solymár,Pilisvörösvár,13600,14000,13.4,2,63
+Solymár,Pilisvörösvár,14000,14200,13.0,2,63
+Solymár,Pilisvörösvár,14200,14500,12.5,2,63
+Solymár,Pilisvörösvár,14500,15020,13.0,2,63
+Solymár,Pilisvörösvár,15020,15320,12.2,2,63
+Solymár,Pilisvörösvár,15320,15890,13.0,2,63
+Solymár,Pilisvörösvár,15890,16013,13.6,2,63
+Pilisvörösvár,Őrhegy A elágazás,17207,18370,12.6,2,63
+Pilisvörösvár,Őrhegy A elágazás,18370,18624,13.4,2,63
+Őrhegy B elágazás,Piliscsaba,21152,21760,9.7,2,63
+Őrhegy B elágazás,Piliscsaba,21760,21935,9.0,2,63
+Őrhegy B elágazás,Piliscsaba,22315,24955,-9.9,2,63
+Őrhegy B elágazás,Piliscsaba,24955,25094,-9.5,2,63
+Pécel,Isaszeg,22200,23050,5.3,80a,52
+Isaszeg,Gödöllő,33629,34577,7.0,80a,52
+Gödöllő,Babatpuszta forgalmi kitérő,38969,39979,-6.6,80a,52
+Gödöllő,Babatpuszta forgalmi kitérő,39979,40704,-8.1,80a,52
+Gödöllő,Babatpuszta forgalmi kitérő,40704,41079,-7.5,80a,52
+Gödöllő,Babatpuszta forgalmi kitérő,41079,42109,-7.1,80a,52
+Gödöllő,Babatpuszta forgalmi kitérő,42109,42425,-6.5,80a,52
+Babatpuszta forgalmi kitérő,Aszód,42913,43115,-7.8,80a,52
+Babatpuszta forgalmi kitérő,Aszód,43115,43599,-7.4,80a,52
+Babatpuszta forgalmi kitérő,Aszód,43599,44520,-5.0,80a,52
+Babatpuszta forgalmi kitérő,Aszód,44520,44770,-7.6,80a,52
+Babatpuszta forgalmi kitérő,Aszód,44770,45040,-8.3,80a,52
+Babatpuszta forgalmi kitérő,Aszód,45040,46037,-6.8,80a,52
+Babatpuszta forgalmi kitérő,Aszód,47650,48875,-6.6,80a,52
+Rákos,Rákoshegy,2100,2415,6.5,120a,56
+Rákos,Rákoshegy,2415,2450,6.5,120a,56
+Rákos,Rákoshegy,4050,4924,5.0,120a,56
+Rákoshegy,Maglód,6878,7300,5.3,120a,56
+Rákoshegy,Maglód,7300,7350,5.3,120a,56
+Maglód,Gyömrő,15530,15646,5.15,120a,56
+Maglód,Gyömrő,15646,15869,5.0,120a,56
+Maglód,Gyömrő,16171,16284,5.0,120a,56
+Mende,Sülysáp,25459,25686,-5.0,120a,56
+Sülysáp,Tápiószecső,30621,31080,5.0,120a,56

@@ -8,6 +8,7 @@ from itertools import pairwise
 
 from .alignment import refine
 from .gtfs import Call, Station, Timetable, Train
+from .running import Road, collect
 from .signals import Span, make_spans
 
 
@@ -65,6 +66,10 @@ class Network:
     audit: dict
     spans: tuple[Span, ...] = ()
     plans: dict = field(default_factory=dict, repr=False)
+    roads: dict[tuple[str, str], Road] = field(default_factory=dict, repr=False)
+    envelopes: dict = field(default_factory=dict, repr=False)
+    minimums: dict = field(default_factory=dict, repr=False)
+    profile_trains: dict = field(default_factory=dict, repr=False)
 
 
 def infer_paths(table, positions):
@@ -213,6 +218,8 @@ def build(table: Timetable):
     assign_tracks(network)
     passing_sections(network)
     network.spans = make_spans(network, table.block_posts)
+    if table.folder:
+        collect(network, table.folder)
     return network
 
 

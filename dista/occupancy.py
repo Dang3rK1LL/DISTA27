@@ -25,7 +25,7 @@ def blocks(net, trial, selected=None):
     if trial.settings.signal != "fixed":
         return
     legs = plan(net, trial.settings.blocks, trial.settings.block_m, trial.scenario.layouts)
-    for key, train in net.trains.items():
+    for key, train in trial.trains.items():
         events = trial.events[key]
         length = PROFILES[train.profile].length
         for i, (a, b) in enumerate(pairwise(train.calls)):

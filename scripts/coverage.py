@@ -59,7 +59,7 @@ def expand_calendar(folder):
     return calendar
 
 
-def check(day, expected, folder, active, sample=False, inventory=None):
+def check(day, expected, folder, active, sample=False, inventory=None, profiles=False):
     wanted = {
         k: calls
         for k, (service, calls) in expected.items()
@@ -99,10 +99,35 @@ def check(day, expected, folder, active, sample=False, inventory=None):
         documented_spans=net.audit["block_spans"].get("posts", 0),
         station_spans=net.audit["block_spans"].get("station", 0),
         estimated_spans=net.audit["block_spans"].get("estimate", 0),
+        speed_links=net.audit["speed_links"],
+        relief_links=net.audit["relief_links"],
+        bend_links=net.audit["bend_links"],
+        grade_links=net.audit["grade_links"],
+        grade_metres=net.audit["grade_metres"],
     )
-    for mode in ("fixed", "moving", "sample") if sample else ("fixed", "moving"):
-        settings = Settings(traffic="sample") if mode == "sample" else Settings(signal=mode)
+    modes = ["fixed", "moving"] + (["sample"] if sample else [])
+    if profiles:
+        modes.extend(["profile", "profile_moving"] + (["profile_sample"] if sample else []))
+    for mode in modes:
+        settings = Settings(
+            signal="moving" if mode.endswith("moving") else "fixed",
+            traffic="sample" if mode.endswith("sample") else "quiet",
+            running="profile" if mode.startswith("profile") else "timetable",
+        )
         baseline = run(net, settings)
+        if mode == "profile":
+            for k, t in baseline.trains.items():
+                if [(c.station, c.arrival, c.departure) for c in t.calls if c.published] != wanted[
+                    k
+                ]:
+                    raise AssertionError(f"Retiming changed a passenger call on {k}")
+                if any(
+                    a.station != b.station
+                    for a, b in zip(t.calls, net.trains[k].calls, strict=True)
+                ):
+                    raise AssertionError(f"Retiming changed the route of {k}")
+                if any(a.departure >= b.arrival for a, b in pairwise(t.calls)):
+                    raise AssertionError(f"Reversed inferred pass times on {k}")
         if settings.signal == "fixed":
             row[mode + "_occupations"] = check_blocks(net, baseline)
         for k, events in baseline.events.items():
@@ -122,7 +147,7 @@ def check(day, expected, folder, active, sample=False, inventory=None):
             if len(events) != len(net.trains[k].calls):
                 raise AssertionError(f"Missing event on {day}, trip {k}")
             for i, (a, b) in enumerate(pairwise(events)):
-                call = net.trains[k].calls[i]
+                call = baseline.trains[k].calls[i]
                 if a.departure < max(call.departure, a.arrival) or b.arrival <= a.departure:
                     raise AssertionError(f"Invalid event order on {day}, trip {k}")
         row[mode + "_total_s"] = sum(baseline.terminal.values())
@@ -141,6 +166,9 @@ def main():
         "--sample", action="store_true", help="Also test sampled background traffic"
     )
     parser.add_argument("--inventory", type=Path, help="Optional distinct link inventory CSV")
+    parser.add_argument(
+        "--profiles", action="store_true", help="Repeat checks with the route profile"
+    )
     args = parser.parse_args()
     expected = expected_counts(args.data)
     active = expand_calendar(args.data)
@@ -150,7 +178,9 @@ def main():
     total = 0
     with args.output.open("w", encoding="utf-8", newline="") as f:
         while day <= date.fromisoformat(args.end):
-            row = check(day, expected, args.data, active[day], args.sample, inventory)
+            row = check(
+                day, expected, args.data, active[day], args.sample, inventory, args.profiles
+            )
             if row is not None:
                 if not total:
                     writer = csv.DictWriter(f, fieldnames=row, lineterminator="\n")

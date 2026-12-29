@@ -79,6 +79,20 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(stops["Őrbottyán"].spacing, "station")
         self.assertEqual(stops["Győr"].meeting, "meet")
 
+    def test_real_route_evidence(self):
+        net = self.network
+        self.assertEqual(net.roads["3644", "3645"].speed, 140)
+        self.assertEqual(net.roads["3653", "3654"].speed, 0)  # code pair on another line
+        one = [s for s in net.spans if s.nodes[0] == "3644" and s.nodes[-1] == "3646"][0]
+        self.assertEqual(one.basis, "posts")
+        self.assertIn(
+            (50252 - 48610 + one.forward[0], 51763 - 48610 + one.forward[0], 8.0),
+            [s[:3] for s in net.roads["3644", "3645"].slopes],
+        )
+        self.assertIn(7.3, [s[2] for s in net.roads["828", "vpe-40717"].slopes])
+        self.assertLess(net.roads["3642", "3643"].heights[-1], net.roads["3642", "3643"].heights[0])
+        self.assertTrue(any(net.roads["3642", "3643"].radii))
+
     def test_separate_approaches_at_shared_passenger_halt(self):
         n = self.network
         approaches = [s for s in n.spans if "824" in s.nodes]

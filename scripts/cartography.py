@@ -136,7 +136,7 @@ def simplify(points, tolerance=12):
     return simplify(points[: j + 1], tolerance)[:-1] + simplify(points[j:], tolerance)
 
 
-def align(inventory, graph):
+def align(inventory, graph, raw=None):
     names, anchors, candidates, links = {}, {}, {}, {}
     for row in inventory:
         a, b = row["a"], row["b"]
@@ -163,7 +163,12 @@ def align(inventory, graph):
         if not 0.60 * length <= length_m <= 1.65 * length + 150:
             errors["distance"] += 1
             continue
-        paths[a + "|" + b] = [rounded(p) for p in simplify(path)]
+        # A screen path may be simplified. The optional profile analysis
+        # must use the original rail vertices, never this drawing.
+        paths[a + "|" + b] = [rounded(p) for p in simplify(path, tolerance=2)]
+        if raw is not None:
+            snaps = [round(distance(anchors[k], p)) for k, p in ((a, path[0]), (b, path[-1]))]
+            raw[a + "|" + b] = dict(points=path, ends=snaps, length=length)
         for k, p in ((a, path[0]), (b, path[-1])):
             if k not in markers or distance(anchors[k], p) < distance(anchors[k], markers[k]):
                 markers[k] = rounded(p)
@@ -171,12 +176,16 @@ def align(inventory, graph):
     return dict(paths=paths, markers=markers)
 
 
-def generate(pbf, inventory, output):
+def generate(pbf, inventory, output, raw_output=None):
     with pbf.open("rb") as f:
         digest = file_digest(f, "sha256").hexdigest()
     graph = TrackMap(extract(pbf))
-    with inventory.open(encoding="utf-8", newline="") as f:
-        layer = align(csv.DictReader(f), graph)
+    raw = {} if raw_output else None
+    with inventory.open(encoding="utf-8-sig", newline="") as f:
+        layer = align(csv.DictReader(f), graph, raw)
+    if raw_output:
+        raw_output.parent.mkdir(exist_ok=True, parents=True)
+        raw_output.write_text(json.dumps(raw, separators=(",", ":")), encoding="utf-8")
     asset = dict(
         attribution="© OpenStreetMap contributors",
         license="https://opendatacommons.org/licenses/odbl/1-0/",
@@ -195,5 +204,6 @@ if __name__ == "__main__":
     parser.add_argument("pbf", type=Path)
     parser.add_argument("--inventory", type=Path, default=Path("output/inventory.csv"))
     parser.add_argument("--output", type=Path, default=DESTINATION)
+    parser.add_argument("--raw", type=Path, help="Local full-resolution paths for scripts.terrain")
     args = parser.parse_args()
-    generate(args.pbf, args.inventory, args.output)
+    generate(args.pbf, args.inventory, args.output, args.raw)

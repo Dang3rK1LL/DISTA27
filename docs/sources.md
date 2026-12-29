@@ -92,6 +92,29 @@ record refers to one or more page numbers in a
 [specific edition](../data/block_sources.json). The original PDFs are not
 required to run the simulation.
 
+## Speed and grade observations
+
+The European Union Agency for Railways publishes the
+[ERA Knowledge Graph](https://zenodo.org/records/20012690)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The 3 May 2026 archive `rinfplus-kg-20260503.nq.zip` has SHA-256
+`eb7142ee4a07669a02e541abebf66fb439f5c11c5f0edc96865d6af41bef2b87`.
+The speed and track columns of `line_evidence.csv` are filtered, joined
+extracts from graph 0055. The section ID column identifies the source
+record in this edition. The graph contained no Hungarian values for
+`gradientProfile` or `minimumHorizontalRadius`. The VPE columns come from
+annex 2.3.6-1 of the same amendment 10B archive used above.
+
+The [calculation notes](route-profile.md) describe the checks, limitations
+and separation of surface heights from rail grades. Rebuild the tables with
+the optional `pypdfium2` package and local copies of the cited archives
+and the PDFs named in `data/block_sources.json`.
+
+```powershell
+python -m scripts.line_data path/to/10b.zip path/to/rinfplus-kg-20260503.nq.zip
+python -m scripts.slopes path/to/mav-pdfs
+```
+
 ## Map
 
 The browser combines Natural Earth geography with a separate

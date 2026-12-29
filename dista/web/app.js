@@ -78,10 +78,12 @@ async function simulate(spec, reset=false) {
   if (busy) return;
   busy=true; pause(); $('modal').close();
   document.body.classList.add('loading'); $('busy').hidden=false;
-  const refresh=!data || data.day!==spec.day;
+  const newDay=!data || data.day!==spec.day;
+  const refresh=newDay || data.settings.running!==(spec.settings?.running||'timetable');
   try {
     const result=await request('/api/run',{...spec,network:refresh,compare:true});
     const oldKey=selected?.id;
+    const oldSection=section && keyFor(section.a,section.b);
     data={...data,...result};
     if (refresh) indexDay();
     for (const t of trains) {
@@ -91,14 +93,17 @@ async function simulate(spec, reset=false) {
     indexSections();
     maxTime=Math.ceil(Math.max(86400,...trains.map(t=>t.events.at(-1).arrival))/3600)*3600;
     now=Math.min(now,maxTime);
-    if (refresh || reset) {
+    if (newDay || reset) {
       const first=data.scenario.delays[0];
       selected=first ? data.trains[first.train] : null;
       station=null;section=null;
       if (first) now=Math.min(maxTime,selected.calls[first.index][2]+first.seconds+5*60);
       else if (data.scenario.restrictions.length) now=data.scenario.restrictions[0].start;
       servicePage=0;
-    } else selected=data.trains[oldKey]||null;
+    } else {
+      selected=data.trains[oldKey]||null;
+      if(refresh && oldSection) section=atlas.edges.get(oldSection);
+    }
     $('dateLabel').textContent=shortDate(data.day);
     $('modeLabel').textContent=data.settings.signal==='fixed'?'Fixed block':'Moving block';
     $('scenarioCount').textContent=Object.values(data.scenario).reduce((n,items)=>n+items.length,0);
