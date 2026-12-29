@@ -76,8 +76,8 @@ Isaszeg,Gödöllő,31681 33277,same,29100,80a,54
 Gödöllő,Babatpuszta forgalmi kitérő,39681 40994,same,35700,80a,55
 Babatpuszta forgalmi kitérő,Aszód,44260 46243 48276,same,42700,80a,55
 Aszód,Hatvan,52955 54753 56532 58311 60059,same,,80a,56
-Ludas,Nagyút,102936,estimate,,80-nagyut,13
-Nagyút,Kál-Kápolna,107658 109164 110670,estimate,,80-nagyut,12-13
+Ludas,Nagyút,102936,same,,80-nagyut,13
+Nagyút,Kál-Kápolna,107658 109164 110670,same,,80-nagyut,12-13
 Mezőzombor,Tarcal,7978 9380,same,,100c,37
 Tarcal,Tokaj,13589 15070,15070,,100c,37
 Tokaj,Rakamaz,19594 21326,same,,100c,38
@@ -110,3 +110,18 @@ Baktó elágazás,Algyő,172147,same,,135,44
 Algyő,Sártó elágazás,none,same,,135,44
 Sártó elágazás,Kopáncs,164475,same,,135,45
 Kopáncs,Hódmezővásárhelyi Népkert,159694 158400,same,,135,45
+Budapest-Déli,Budapest-Kelenföld,2578,same,0,deli,14
+Dombóvár,Dombóvár elágazás,none,same,,40,72
+Hort-Csány,Hatvan,75237 73510 71800 70223 68620,estimate,,80-hort,10
+Hort-Csány,Vámosgyörk,79440 81302 83085 84930,same,,80-hort,11
+Vámosgyörk,Ludas,89604 91333 93038 94690 96417 98090,98090 96413 94690 93038 91333 89604,,80-vam,13-14
+Kál-Kápolna,Füzesabony,115016 116889 118830 120629 122340,estimate,,80-kal,15
+Füzesabony,Mezőkövesd,126819 128904 130949 133054 135048,135048 133055 130946 128906 126819,,80-mezo,9-10
+Mezőkövesd,Mezőkeresztes-Mezőnyárád,139442 141107 142526 144503,144503 142526 141108 139447,,80-mezo,9
+Mezőkeresztes-Mezőnyárád,Emőd,148778 150548 152340 154073 155876 157735 159433,159433 157735 155876 154073 152341 150549 148778,,80-mk,10-11
+Szajol,Törökszentmiklós,114797 116950,same,,100-ml,43
+Kisújszállás,Karcag,148957 151103 153249 155385 157520 159655,same,,100-ml,45
+Apafa,Hajdúhadház,231900 233700 235470 237270 239000,estimate,,100-hd,1280
+Hajdúhadház,Újfehértó,243380 245410 247470 249555 251530 253530,estimate,,100-hd,1280-1291
+Dunai Finomító,Ercsi,30100 31400,same,,40-fin,15
+Ercsi,Ercsi elágazás,none,same,,40-erc,14

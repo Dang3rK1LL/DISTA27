@@ -118,6 +118,46 @@ class LayoutTests(unittest.TestCase):
         self.assertGreater(min(lengths(forward) + lengths(reverse)), 1000)
         self.assertIsNone(record.offsets(1000))
 
+    def test_published_positions_are_separate_from_map_offsets(self):
+        records = surveys(DEFAULT_DATA)
+        ((a, b), (published, back)) = records["Budapest-Déli", "Budapest-Kelenföld"].layout(4100)
+        self.assertEqual(published, (1863, 2578, 3520))
+        self.assertEqual(back, published[::-1])
+        self.assertEqual(lengths(a), [715, 942])
+        self.assertEqual(lengths(b), [942, 715])
+        for record in records.values():
+            directions, posts = record.layout(100000)
+            for bounds, positions in zip(directions, posts):
+                self.assertEqual(len(bounds), len(positions))
+                for length, (start, end) in zip(lengths(bounds), pairwise(positions)):
+                    if start is not None and end is not None:
+                        self.assertEqual(length, abs(end - start))
+        falling = records["Mecsekalja-Cserkút", "Pécs"]
+        dirs, posts = falling.layout(5900)
+        self.assertEqual(posts[0], (10184, 9126, 7615, 6335))
+        self.assertEqual(lengths(dirs[0]), [1058, 1511, 1280])
+
+    def test_inferred_and_scenario_positions_are_unpublished(self):
+        record = Survey(("A", "B"), (850, 2400), (2400, 850), None, "", "", True, (500, 4000))
+        net = line([("A", 0), ("B", 600)])
+        net.spans = make_spans(net, {record.names: record})
+        span = net.spans[0]
+        self.assertEqual(span.chainages, ((500, 850, 2400, 4000), (4000, None, None, 500)))
+        self.assertEqual(net.audit["documented_directions"], 1)
+        self.assertEqual(span.published("custom", (0, 100, 3500)), (500, None, 4000))
+        self.assertEqual(span.published("uniform", (0, 3500), True), (4000, 500))
+        _, points = replace(record, limits=None).layout(6000)
+        self.assertEqual(points[0], (None, 850, 2400, None))
+        self.assertEqual(points[1], (None,) * 4)
+        scenario = Scenario(layouts=(BlockChange("A", "B", [600, 2900]),))
+        from dista.occupancy import block_rows
+
+        rows = list(block_rows(net, run(net, scenario=scenario)))
+        self.assertEqual(
+            [(r["start_chainage_m"], r["end_chainage_m"]) for r in rows],
+            [(500, None), (None, 4000)],
+        )
+
     def test_falling_chainage_and_uniform_remainder(self):
         f, r = Survey(("x", "y"), (4000, 3100, 1300), (1300, 3100, 4000), None, "", "").offsets(
             4000

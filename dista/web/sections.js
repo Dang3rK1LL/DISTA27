@@ -34,6 +34,9 @@ function coverageDialog() {
     <p>${a.extra_points} additional operating points mark junctions and places where trains can meet. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
     <h3>Fixed blocks</h3>
     <p>Of ${data.spans.length} spans, ${a.block_spans.posts||0} use MÁV signal tables, ${a.block_spans.station||0} use station spacing and ${a.block_spans.estimate||0} use estimated intervals in the network layout. A span may include several halts.</p>
+    <p>Both station limits are documented on ${a.limited_spans} spans. ${a.mirrored_spans} spans mirror a one-way record. In ${a.documented_directions} of ${number(2*data.spans.length)} directions, every boundary has a published chainage. Map positions are approximate.</p>
+    <h3>Route profile</h3>
+    <p>${number(a.speed_links)} links have a registered speed, ${number(a.bend_links)} have estimated bends and ${number(a.grade_links)} include published grades covering ${(a.grade_metres/1000).toFixed(1)} km. Surface elevations on ${number(a.relief_links)} links are for display only.</p>
     <p class="note">Select a section to see the active layout, direction, source and individual movements. Map ticks are approximate positions along the model path.</p>
     <h3>Distance and route</h3>
     <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>

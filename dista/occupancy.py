@@ -56,14 +56,15 @@ def blocks(net, trial, selected=None):
 
 def block_rows(net, trial):
     """A portable record of occupation, including where the geometry came from."""
-    sources = [
-        basis
-        for basis, _ in layouts(
-            net, trial.settings.blocks, trial.settings.block_m, trial.scenario.layouts
-        )
-    ]
+    sources = {}
+    current = layouts(net, trial.settings.blocks, trial.settings.block_m, trial.scenario.layouts)
+    for k, (basis, (forward, reverse)) in enumerate(current, 1):
+        span = net.spans[k - 1]
+        sources[k] = basis, span.published(basis, forward)
+        sources[-k] = basis, span.published(basis, reverse, True)
     for number, j, key, i, start, end, entry, release in blocks(net, trial):
         span = net.spans[abs(number) - 1]
+        basis, chainages = sources[number]
         a, b = span.nodes[0], span.nodes[-1]
         if number < 0:
             a, b = b, a
@@ -80,9 +81,13 @@ def block_rows(net, trial):
             length_m=end - start,
             entry_s=entry,
             rear_clear_s=release,
-            basis=sources[abs(number) - 1],
+            basis=basis,
             source=span.source,
             document=span.url,
+            start_chainage_m=chainages[j - 1],
+            end_chainage_m=chainages[j],
+            mirrored=basis == "posts" and number < 0 and span.mirrored,
+            limit_documents=" ".join(url for _, url in span.references),
         )
 
 
@@ -103,6 +108,10 @@ def export_blocks(stream, net, trial):
         "basis",
         "source",
         "document",
+        "start_chainage_m",
+        "end_chainage_m",
+        "mirrored",
+        "limit_documents",
     ]
     writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
     writer.writeheader()

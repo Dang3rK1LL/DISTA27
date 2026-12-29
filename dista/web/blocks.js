@@ -43,7 +43,8 @@ function signalDetails(e,i) {
     ${e.signal_holds?.length?'Signal stops are included in approach time. Distances start at this point.':''}
   </div>`;
 }
-function evidence(s) {
+const chainage=m=>m==null?'—':Math.floor(m/100)+'+'+pad(m%100);
+function evidence(s,direction) {
   const hint=({posts:s.references.length?'The station limits are documented. Positions on the map are approximate.':
     'Interior posts come from the signal table. The two end positions are estimated.',
     station:'The line’s following rule suggests one block between the two operating points.',
@@ -52,7 +53,8 @@ function evidence(s) {
     custom:'This scenario uses your lengths in both directions. The control retains the original layout.'})[s.basis];
   const refs=s.url?[[s.source,s.url],...s.references.filter(([,url])=>url!==s.url)]:[];
   const source=refs.length?refs.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)} ↗</a>`).join(' · '):esc(s.source||'No line-specific record');
-  return `<div class="evidence note">${esc(hint)} ${s.mirrored && s.basis==='posts'?'The reverse direction mirrors the published side.':''}
+  const mirror=s.mirrored && s.basis==='posts';
+  return `<div class="evidence note">${esc(hint)} ${mirror?(direction===1?'The other direction mirrors this layout.':'Intermediate posts here mirror the opposite direction. Their positions are assumed.'):''}
     <div>${s.original!==s.basis?'Network reference · ':''}${source}</div></div>`;
 }
 async function inspectBlocks(s,direction=1,clock=now) {
@@ -68,6 +70,8 @@ async function inspectBlocks(s,direction=1,clock=now) {
   clock=Math.floor(clock);
   function paint() {
     const bounds=direction===1?s.forward:s.reverse;
+    const marks=s.chainages[direction===1?0:1];
+    const known=marks.some(m=>m!=null);
     const sizes=blockSizes(bounds),protectedM=bounds.at(-1)-bounds[0];
     const nodes=direction===1?s.nodes:[...s.nodes].reverse();
     const rides=rows.filter(r=>r[0]===direction).sort((a,b)=>a[3]-b[3]);
@@ -87,11 +91,12 @@ async function inspectBlocks(s,direction=1,clock=now) {
         <button id="nextBlock" class="outline">Next train ${icon('right')}</button></div></div>`:
         '<p class="movingNote">Moving separation is active. These fixed blocks are shown for reference. Choose fixed signalling to inspect occupations.</p>'}
       <div class="scroll blockScroll"><table class="blockTable">
-      <thead><tr><th>Block</th><th>Length</th><th>${fixed?'Train':'From'}</th><th>${fixed?'Front in':'To'}</th>${fixed?'<th>Rear clear</th>':''}</tr></thead>
+      <thead><tr><th>Block</th><th>Length${known?' · chainage':''}</th><th>${fixed?'Train':'From'}</th><th>${fixed?'Front in':'To'}</th>${fixed?'<th>Rear clear</th>':''}</tr></thead>
       <tbody id="blockRows"></tbody></table></div>
       <div class="spread blockNote"><small>${fixed?number(entries.length)+' trains in this direction · local service time':'Metres from the starting point'}</small>
       <button class="text" id="spanMap">Show on map ${icon('map')}</button></div>
-      ${evidence(s)}
+      ${known?`<div class="chainKey">Railway chainage in hundreds of metres + metres. ${marks.includes(null)?'A dash means no published position is used.':''}</div>`:''}
+      ${evidence(s,direction)}
       <div class="actions">
       ${s.basis==='custom'?`<button class="outline" data-action="remove" data-type="layouts" data-index="${editedIndex(s)}">Restore layout</button>`:''}
       ${fixed?`<button class="primary" id="editSpan">${icon('tune')}Edit block lengths</button>`:
@@ -118,7 +123,8 @@ async function inspectBlocks(s,direction=1,clock=now) {
         const cells=!fixed?`<td>${number(bounds[i])} m</td><td>${number(bounds[i+1])} m</td>`:
           train?`<td><button class="text" data-ride-at="${i}">${esc(data.trains[train[2]].name)}</button></td><td>${time(train[3],true)}</td><td>${time(train[4],true)}</td>`:
           '<td class="muted">Clear</td><td>—</td><td>—</td>';
-        return `<tr class="${train?'occupied':''}"><td>${pad(i+1)}</td><td>${number(m)} m</td>${cells}</tr>`;
+        const label=known?`<span class="chainage">${chainage(marks[i])} → ${chainage(marks[i+1])}</span>`:'';
+        return `<tr class="${train?'occupied':''}"><td>${pad(i+1)}</td><td>${number(m)} m${label}</td>${cells}</tr>`;
       }).join('');
       $('blockRows').onclick=e=>{
         const target=e.target.closest('[data-ride-at]');if(!target)return;

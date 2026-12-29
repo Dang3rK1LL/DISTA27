@@ -301,6 +301,8 @@ dialog.wide{width:min(750px,94vw)}
 .blockTable th{position:sticky;top:0;background:var(--wash);z-index:1}
 .blockTable td:not(:nth-child(3)){font:500 12px var(--mono)}
 .blockTable td:first-child{width:12%}
+.chainage{display:block;color:var(--sub);margin-top:3px;font-size:11px;white-space:nowrap;letter-spacing:-.02em}
+.chainKey{font-size:12px;line-height:1.55;margin-top:8px;color:var(--sub)}
 .occupied{background:#f1f3f3}
 .occupied td:first-child{box-shadow:inset 3px 0 #e06438}
 .occupied button{padding:0}
@@ -321,7 +323,16 @@ dialog.wide{width:min(750px,94vw)}
   .blockControl>div{justify-content:end}
   .blockControl button{padding:7px}
   .blockControl time{font-size:16px}
-  .blockTable td,.blockTable th{padding:8px;font-size:12px}
+  .blockTable,.blockTable tbody,.blockTable thead{display:block;width:100%}
+  .blockTable thead{position:sticky;top:0;z-index:2}
+  .blockTable tr{display:grid;grid-template-columns:36px 1.55fr 1fr 66px}
+  .blockTable td,.blockTable th{padding:7px 4px;font-size:12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;white-space:normal;min-width:0}
+  .blockTable :is(td,th):nth-child(-n+3){grid-row:1/3;width:auto}
+  .blockTable :is(td,th):nth-child(4){grid-column:4;grid-row:1;padding-bottom:2px;border:0}
+  .blockTable :is(td,th):nth-child(5){grid-column:4;grid-row:2;padding-top:2px;color:var(--sub)}
+  .blockTable :is(td,th):nth-child(4):last-child{grid-row:1/3;padding-bottom:7px}
+  .blockTable button{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+  .chainage{white-space:normal}
   .blockNote{gap:4px}
   .blockNote small{font-size:11px}
   .blockBar span{font-size:10px}

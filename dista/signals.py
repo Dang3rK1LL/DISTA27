@@ -26,14 +26,22 @@ class Survey:
     references: tuple = ()
 
     def offsets(self, length):
-        """Keep measured signal-to-signal distances. Estimate station edges."""
+        layout = self.layout(length)
+        return layout[0] if layout is not None else None
+
+    def layout(self, length):
+        """Return model offsets and the original chainages for both directions.
+
+        Centre the posts only to place them on the model track. Do not invent
+        source chainages for an unknown station limit or a mirrored signal.
+        """
         marks = self.forward + self.reverse[::-1] + (self.limits or ())
         if not marks:
-            return (0, length), (0, length)
-        order = self.forward if len(self.forward) >= 2 else self.reverse[::-1]
+            return ((0, length), (0, length)), ((None, None), (None, None))
+        order = self.limits or (self.forward if len(self.forward) >= 2 else self.reverse[::-1])
         sign = -1 if len(order) > 1 and order[0] > order[-1] else 1
         low, high = min(sign * x for x in marks), max(sign * x for x in marks)
-        if self.limits and self.limits != (low, high):
+        if self.limits and (self.limits != (sign * low, sign * high) or low == high):
             raise ValueError(f"Signal outside the stated station limits for {self.names}")
         if high - low > length or (not self.limits and high - low >= length - 1):
             return None
@@ -56,7 +64,10 @@ class Survey:
         for points in (forward, reverse):
             if any(a >= b for a, b in pairwise(points)):
                 raise ValueError(f"Unordered block posts between {self.names}")
-        return forward, reverse
+        left, right = self.limits or (None, None)
+        along = tuple(sign * (start + x) for x in forward[1:-1])
+        back = tuple(None if self.mirrored else sign * (start + length - x) for x in reverse[1:-1])
+        return (forward, reverse), ((left, *along, right), (right, *back, left))
 
 
 def surveys(folder):
@@ -121,10 +132,20 @@ class Span:
     reverse: tuple[int, ...] = ()
     mirrored: bool = False
     references: tuple = ()
+    chainages: tuple = ()  # published metres in travel order, None where unknown
 
     @property
     def length(self):
         return self.distances[-1]
+
+    def published(self, basis, bounds, reverse=False):
+        """Scenario changes keep published limits but replace intermediate posts."""
+        if not self.chainages:
+            return (None,) * len(bounds)
+        points = self.chainages[int(reverse)]
+        if basis == "posts":
+            return points
+        return (points[0], *((None,) * (len(bounds) - 2)), points[-1])
 
     def boundaries(self, layout, target):
         if layout == "network" and self.basis == "posts":
@@ -214,8 +235,9 @@ def make_spans(net, records):
                     sources.add(part.spacing_source)
             rule = next(iter(rules)) if len(rules) == 1 else "unknown"
             source = " · ".join(sorted(sources))
-            points = record.offsets(distance[-1]) if record else None
-            if points is not None:
+            layout = record.layout(distance[-1]) if record else None
+            if layout is not None:
+                points, chainages = layout
                 span = Span(
                     tuple(nodes),
                     tuple(distance),
@@ -226,6 +248,7 @@ def make_spans(net, records):
                     *points,
                     record.mirrored,
                     record.references,
+                    chainages,
                 )
             else:
                 basis = "station" if rule == "station" else "estimate"
@@ -234,6 +257,13 @@ def make_spans(net, records):
     if len(visited) != 2 * len(net.links):
         raise ValueError("A railway loop has no stopping or turning point")
     net.audit["block_spans"] = dict(Counter(s.basis for s in spans))
+    net.audit["limited_spans"] = sum(
+        bool(s.chainages and s.chainages[0][0] is not None) for s in spans
+    )
+    net.audit["mirrored_spans"] = sum(s.mirrored for s in spans)
+    net.audit["documented_directions"] = sum(
+        None not in points for s in spans for points in s.chainages
+    )
     return tuple(spans)
 
 

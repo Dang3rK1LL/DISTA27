@@ -63,3 +63,47 @@ Tápiószecső,Nagykáta,37850,45722,120a,119,120a,131
 Nagykáta,Tápiószele,47601,58330,120a,131,120a,143
 Tápiószele,Tápiógyörgye,59968,65158,120a,143,120a,155
 Tiszatenyő,Kétpó forgalmi kitérő,7831,18021,120,42,120,50
+Budapest-Déli,Budapest-Kelenföld,1863,3520,deli,14,kelenfold,16
+Tatabánya,Környe,725,7185,1-tata,17,12-kor,12
+Komárom,Ács,105334,112331,1-kom,25,1-west,13
+Győr,Öttevény,143720,153430,1-gyor,21,1-4,13
+Mosonmagyaróvár,Hegyeshalom,177447,186865,1-4,45,1-hegy,19
+Pusztaszabolcs,Szabadegyháza,49266,55729,40-pusz,7,40,81
+Szabadegyháza,Sárosd,57396,61364,40,81,40,89
+Sárosd,Nagylók,63019,68630,40,89,40,97
+Nagylók,Sárbogárd,70350,77942,40,97,40,105
+Sárbogárd,Rétszilas,79862,87148,40,105,40,119
+Rétszilas,Simontornya,88832,96380,40,119,40,128
+Simontornya,Tolnanémedi,97832,101887,40,128,40,136
+Tolnanémedi,Pincehely,103662,108342,40,136,40-pinc,4
+Pincehely,Keszőhidegkút-Gyönk,110016,118417,40,143,40,152
+Keszőhidegkút-Gyönk,Szakály-Hőgyész,120348,129129,40,152,40,160
+Szakály-Hőgyész,Kurd,130830,139903,40,160,40,169
+Kurd,Döbrököz,141770,148268,40,169,40,177
+Döbrököz,Dombóvár,149959,157700,40,177,40-dom,17
+Dombóvár,Dombóvár elágazás,160131,160683,40-dom,18,40,72
+Dombóvár elágazás,Vásárosdombó,161497,165113,40,72,40,247
+Vásárosdombó,Sásd,166849,171558,40,185,40,192
+Bükkösd,Szentlőrinc,196652,205270,40,210,40-szl,5
+Szentlőrinc,Bicsérd,22710,19663,40-szl,5,40,218
+Bicsérd,Mecsekalja-Cserkút,17922,11904,40,218,40,226
+Mecsekalja-Cserkút,Pécs,10184,6335,40,226,40-pecs,2
+Aszód,Hatvan,51575,61504,80a,56,80-hat,28
+Hort-Csány,Hatvan,76576,67276,80-hort,11,80-hat,34
+Hort-Csány,Vámosgyörk,78102,86210,80-hort,10,80-vam,13
+Vámosgyörk,Ludas,88182,99524,80-vam,14,80-ludas,11
+Ludas,Nagyút,101191,104735,80-ludas,12,80-nagyut,12
+Nagyút,Kál-Kápolna,106357,111975,80-nagyut,13,80-kal,14
+Mezőkövesd,Mezőkeresztes-Mezőnyárád,138090,145896,80-mezo,9,80-mk,10
+Mezőkeresztes-Mezőnyárád,Emőd,147536,160781,80-mk,11,80-emod,10
+Kisújszállás,Karcag,147160,161455,100-ml,74,100-ml,88
+Püspökladány,Kaba,179178,187748,100-pl,18,100-east,50
+Apafa,Hajdúhadház,230550,240350,100-ap,91,100-hd,1285
+Hajdúhadház,Újfehértó,241992,254995,100-hd,1290,100-uj,22
+Százhalombatta,Dunai Finomító,25133,27240,40-fin,9,40-fin,14
+Százhalombatta,Ercsi elágazás,25182,34987,40a,100,40a,60
+Dunai Finomító,Ercsi,28770,32700,40-fin,9,40-erc,15
+Ercsi,Ercsi elágazás,34300,35098,40-erc,14,40-erc,9
+Sásd,Godisa,173312,175542,40,192,40-god,5
+Godisa,Abaliget,177500,185872,40-aba,2,40,201
+Ebes,Debrecen,210029,219232,100-eb,9,100-deb,80

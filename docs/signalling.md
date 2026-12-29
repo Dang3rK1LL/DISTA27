@@ -20,6 +20,13 @@ For example, 26+39 means 2,639 m along that reference line. Subtracting
 1,812 m gives 827 m. The two examples show why we avoid assigning one
 length to all urban railways.
 
+The [Déli instructions, p. 14](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli_0.pdf#page=14)
+and [Kelenföld instructions, p. 16](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-kelenfold.pdf#page=16)
+agree on the intermediate signal at 25+78. Subtract the limits at 18+63 and
+35+20 to get 715 and 942 m. The model still covers the full 4.1 km between
+the two stations. Only 1,657 m of that distance is protected by these two
+blocks. The remaining distance falls inside the station approaches.
+
 ## Choosing the layout
 
 A **span** runs through intermediate halts until a point where traffic can
@@ -97,6 +104,21 @@ them twice. The trip ID and starting event index link the two files.
 The coverage audit rebuilds the occupations from the resulting train paths
 and checks that successive trains do not overlap within a directional block.
 
+The inspector shows the original chainage underneath each length. In the
+CSV, `start_chainage_m` and `end_chainage_m` give the two published positions
+in metres. Missing values are blank. Their difference in absolute value
+is the block length if both positions are known. On the way to Pécs the
+numbers decrease. Model offsets `from_m` and `to_m` always increase from the
+starting point. An edited or uniform layout retains documented station limits
+and clears the replaced signal positions. `mirrored` marks the direction in
+which intermediate signals have been copied. `limit_documents` gives the
+page links for both station limits.
+
+Coverage counts are for the unedited network. A span with published
+station limits can still mirror the posts on one side. A direction counts
+as fully documented only if **all** its boundaries have source positions.
+This tests the recorded layout, not whether it is still in effect today.
+
 ## Evidence and limits
 
 [block_sources.json](../data/block_sources.json) lists the MÁV PDFs and
@@ -125,6 +147,31 @@ The [Nyugati instructions, pp. 10–12](https://www.mavcsoport.hu/sites/default/
 support station spacing on the Rákosrendező route. The model uses a 433 m
 open interval between the listed limits, with the time-gap rule through
 the two stations. The third local track is not represented separately.
+
+### Resolving conflicting records
+
+* The line 40 instructions give 1038+42 at Pincehely (PDF p. 143). This
+  falls before two listed approach signals. [Pincehely’s station table, p. 4](https://www.mavcsoport.hu/sites/default/files/upload/page/pincehely.pdf#page=4)
+  has 1083+42, consistent with the positions on p. 71. At Vásárosdombó we
+  use the diagram on p. 247 (1651+13), also corroborated by the earlier
+  [line 40 diagram, p. 45](https://www.mavcsoport.hu/sites/default/files/upload/page/40_49436_2017_mav_ud-ps_kofi_vvu_2._sz._modositassal_egyseges_szerkezetben_ervenyes_2021_08_01-tol.pdf#page=45).
+  The table on p. 185 would place the entry before both approach signals.
+* The Ebes table on p. 79 of revision 5 lists a different station's exit
+  chainage. Use the paired limits on p. 9 of the [earlier instructions](https://www.mavcsoport.hu/sites/default/files/upload/page/40054-2020_puspokladany_-_debrecen_kofi_vvu.pdf#page=9).
+  On the Püspökladány approach use revision 5's 1807+27, also found in the
+  earlier instructions, over 1813+65 in the station table.
+* At Hatvan the Aszód approach ends at the first protecting entry pair
+  YB/YC. On the main tracks at Vámosgyörk use E (881+82), offset by 26 m
+  from D on the parallel track. For Vámosgyörk–Ludas and Mezőkeresztes–
+  Mezőnyárád–Emőd, the representative track is the right track in increasing
+  chainage and left in decreasing chainage. Use the consistent pair of
+  tables in the Mezőkeresztes–Mezőnyárád instructions throughout the latter
+  span, including 1594+33. Emőd p. 10 gives 1594+57 for the approach.
+* Ludas p. 11 and Nagyút p. 13 both give 1029+36. Kál-Kápolna p. 16
+  corroborates the three posts in the Nagyút table, pp. 12–13. Each
+  direction is now supported. Around Hajdúhadház only one direction
+  is listed in full. At 2495+55 the parallel entries differ in precision
+  (one has three digits after the plus). Use the two-digit record.
 
 GTFS supplies no track or platform assignments for this model. Parallel
 tracks are aggregated into representative directions. No signal aspects,

@@ -103,6 +103,7 @@ def span_payload(net, settings, scenario):
             references=s.references,
             forward=forward,
             reverse=reverse,
+            chainages=[s.published(basis, forward), s.published(basis, reverse, True)],
         )
         for s, (basis, (forward, reverse)) in zip(net.spans, current)
     ]

@@ -1,4 +1,8 @@
 {
+  "1-4": {
+    "sha256": "42f12d7dbceaa693bcaf6de7fad7d6baa528f051f394cd948e9348b6aecaecd7",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1-es_kofi_budapest-_kelenfold_kizar-_hegyeshalom_kizar_vu_20356_2024_mav_4_szakasz_1-2_mellekletek.pdf"
+  },
   "1-border": {
     "sha256": "b6c7623e36547cb754c82f76c6540f8a005e0d7647941129f63f09832fa292ea",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1-es_kofi_gyor_kizar-_hegyeshalom_kizar_vu_24311_2023_mav.pdf"
@@ -11,25 +15,73 @@
     "sha256": "bcae2dece5919c3e0d13f5420d2dde3d42662c6788105b4c7e24b146cc700414",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1-es_kofi_budapest-_kelenfold_kizar-_hegyeshalom_kizar_vu_20356_2024_mav_1_szakasz_1-2_mellekletek.pdf"
   },
+  "1-gyor": {
+    "sha256": "2fd6688156146a5711b5888c6bfc6e35f154835d048a8636ae19531e212bfce3",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/gyor_1.pdf"
+  },
+  "1-hegy": {
+    "sha256": "335f95f2db36904d5e6d7a7c7c7dc52f74afbb6a25eada9f0ae1476216e16f51",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/hegyeshalom.pdf"
+  },
+  "1-kom": {
+    "sha256": "c3cc8a10ad4aa5c23919d49032d6150578d4979a67f181db42d5f8db3f8a9735",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/komarom.pdf"
+  },
+  "1-tata": {
+    "sha256": "a2c0adb97c660186d760779b674a45ffd226e2f7ba76d51cd1d0cc66dc2d3ff1",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/tatabanya_0.pdf"
+  },
   "1-west": {
     "sha256": "d9ff5b969a7c902f7db6b915d4dbd1dc863c552d9fd76b9ac4e37a3008f8f6b3",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1-es_kofi_budapest-_kelenfold_kizar-_hegyeshalom_kizar_vu_20356_2024_mav_3_szakasz_1-2_mellekletek.pdf"
+  },
+  "100-ap": {
+    "sha256": "49ca98234585bb068f0a76042b8e35ec79f6e45c3e2dbfc76b64b8886d870f31",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/apafa_1.pdf"
   },
   "100-central": {
     "sha256": "2847b167f84ed94b37d823f6dcda2ca72bd2bf7ebf095fa84ff76ff27dec2810",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/puspokladany_-_torokszentmiklos_kofi_vvu_3._sz_modositassal_egyseges_szerkezetben.pdf"
   },
+  "100-deb": {
+    "sha256": "27a29e91b2d9736c8ccc57dea0ccaa96b17b17adf9652d9e3960f57fe0b439eb",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/debrecen_2.pdf"
+  },
   "100-east": {
     "sha256": "9d4d0baeeca318bff1a4ccce76efd0258546a121fa17a82e7dc15952f266d282",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1392_2023_kofi_puspokladany_-_debrecen_kofi_vu_5._sz._modositassal_egyseges_szerkezetben.pdf"
+  },
+  "100-eb": {
+    "sha256": "cb4756930a21a181fd5900c10bcb2ca5adbe0825d19b50f9518a9c9305814452",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/40054-2020_puspokladany_-_debrecen_kofi_vvu.pdf"
+  },
+  "100-hd": {
+    "sha256": "a6bb21c0214f0862f2eeb5c106849a2a847ea314616e7ce1a1522c81ed772d0e",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/hajduhadhaz_1.pdf"
   },
   "100-miller": {
     "sha256": "84a666ceef644780d9fb143a4a11d079a47c7bde076dae971653fe11e2fa0b00",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/100_miller_tavkezelt_vu_31687_2022_mav.pdf"
   },
+  "100-ml": {
+    "sha256": "83a2ba9f2229dbf6edda55d2564fd40a500aff38bc0181e6768f9ac3e2359437",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1399_2023_kofi_torokszentmiklos_-_puspokladany_vu_3._sz._modositassal_egyseges_szerkezetben.pdf"
+  },
+  "100-pl": {
+    "sha256": "aa5f6f8c9aea7af6de15dfe8f7b638d82831786872b16332d43dfa42055be7d5",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/puspokladany_2.pdf"
+  },
+  "100-uj": {
+    "sha256": "4b0b357540aba08c6bfb3bce54d45a15c01e05f2ef246ea7b29424626c86e27e",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/ujfeherto_1.pdf"
+  },
   "100c": {
     "sha256": "35db0574dd59717c0ffc7e14a998fd922ee6927d877801cb1c0a4704d75d9ff6",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/1131_2023_mav_mezozombor_nyiregyhaza_kofi_vu.pdf"
+  },
+  "12-kor": {
+    "sha256": "4cbfe974b98b532334e797af8290f71fde9108bb3922600603e32e4e6a63a37c",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/kornye_1.pdf"
   },
   "120": {
     "sha256": "1f6b5d10050850c86942d480bae1df1cbc232149a4b4fddab0d2c5614f6bc74a",
@@ -55,6 +107,42 @@
     "sha256": "444645891fcf9336f09a0d8ff24068f486e5da35afa760a7a68a416848931bf3",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/40._sz._vonal_pusztaszabolcs_-_dombovar_-_pecs_vegrehajtasi_utasitas.pdf"
   },
+  "40-aba": {
+    "sha256": "5d0291d733ec729278a898cb215764570e6dd2416ac9f135f4322506161045d8",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/abaliget.pdf"
+  },
+  "40-dom": {
+    "sha256": "f0583fcc52e53d901f4ac59e767e1ac567adc39ace7822888bf9e1962e18a573",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/dombovar_2.pdf"
+  },
+  "40-erc": {
+    "sha256": "56b982ce5d72f250c2df68c4c5669114664a8561d36940e0c59a616da63f9dfe",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/ercsi_1.pdf"
+  },
+  "40-fin": {
+    "sha256": "f6dec425802ff7426f95b8dcdac3dfbeaf5e196f0cdfea3d768a50392e3256c2",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/dunai_finomito_1.pdf"
+  },
+  "40-god": {
+    "sha256": "1b52ce2d98d99efcb0e110361c426db52febedf43b4416c484ec14b733ac6d79",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/godisa.pdf"
+  },
+  "40-pecs": {
+    "sha256": "f17b0c6599eadb052a13a29a5dd32e8b85c460a071f7d3b155d453d9a9ea94b1",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/pecs_1.pdf"
+  },
+  "40-pinc": {
+    "sha256": "b82883de2e5141b945c443affd07510e12333991dd686a06e4f6840d7b9646d6",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/pincehely.pdf"
+  },
+  "40-pusz": {
+    "sha256": "ba2f86c0ec73f3312e0b55687d6398ef2e3779580e97bf804b594a9ef0608766",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/pusztaszabolcs.pdf"
+  },
+  "40-szl": {
+    "sha256": "d9f0a29c127db90ca200b5c43ae6d21f24008726d209a2dbe1beb19416ff100a",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/szentlorinc_0.pdf"
+  },
   "40a": {
     "sha256": "dfc30f3c409eb6579337ff7cdeabf223b3234a6b1d0423092cdb0bc1175df1e4",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/40a_vonal_42692_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf"
@@ -63,13 +151,49 @@
     "sha256": "50662b87bdbf8b042c7e0ef7b26d75f35334d90d1e3d557916efa28872c14390",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/kobanya_felso_1.pdf"
   },
+  "80-emod": {
+    "sha256": "547daddace80c54b9a9d8fdc835ec73326293da46bfdb74cb43b02d39660acdb",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/emod_1.pdf"
+  },
+  "80-hat": {
+    "sha256": "80c4199d1e8ec69e50f247804df3766cc6c5be8161c5831e225f2064ff6c1e40",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/hatvan_1.pdf"
+  },
+  "80-hort": {
+    "sha256": "303285e23e9769947ba9938022ede55692c0cdbfdb30cc090757d01597444f70",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/hort-csany_1.pdf"
+  },
+  "80-kal": {
+    "sha256": "810d5d034d11fde73c7ddb718e552346388e807b1f4f0864a4c9a19e64ca72a1",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/kal-kapolna_1.pdf"
+  },
+  "80-ludas": {
+    "sha256": "7a62219ac525b98f358d97ddf51969faa97f693dccf772bc8a74bd54e608db77",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/ludas_1.pdf"
+  },
+  "80-mezo": {
+    "sha256": "dfb13065b10eac4cef323a77618e197d31483cb0a588c555ff3d1f2eb79476b9",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/mezokovesd_1.pdf"
+  },
+  "80-mk": {
+    "sha256": "9c09a21a7defd452a987614e9cbedc15ddbc9025888d5078c4d13e947b7a02c1",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/mezokeresztes-mezonyarad_1.pdf"
+  },
   "80-nagyut": {
     "sha256": "4a5891910fbd2648562a1303d7cb24a1873982d8414b85fcc77472b1975c39b1",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/nagyut_1.pdf"
   },
+  "80-vam": {
+    "sha256": "f8027da6ac0dd78f42df618bd648ddb65e7651cd99914d3ada397fdbbb36bf96",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/vamosgyork_1.pdf"
+  },
   "80a": {
     "sha256": "beeba7de6fe094c7dd3e254c5e51eee6e22310c867731bbb4ebe3e6622e5947b",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/80a_vonal_42894_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf"
+  },
+  "deli": {
+    "sha256": "62abb82bea325c3ae2fcb31ae65a8e028ac9977a4d030836dfcf511ef3874275",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli_0.pdf"
   },
   "ferencvaros": {
     "sha256": "e7aad0236a01b92836a7773868b1d73c70a63a1b63ad4bbef295b742e38984f1",

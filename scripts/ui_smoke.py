@@ -142,10 +142,15 @@ def exercise(page, url):
     click('#edgeRows tr:has-text("Kőbánya felső") .blockLink')
     page.locator("#nextBlock").wait_for()
     assert "827 m" in page.locator("#blockRows").inner_text()
+    assert page.locator(".chainage").first.inner_text() == "18+12 → 26+39"
     click("#nextBlock")
     assert page.locator("#blockRows .occupied").count() > 0
     click("#reverseSpan")
     assert "741 m" in page.locator("#blockRows tr").first.inner_text()
+    assert page.locator(".chainage").first.inner_text() == "40+49 → 33+08"
+    for width in (320, 390, 1366):
+        page.set_viewport_size(dict(width=width, height=800))
+        assert page.locator(".blockScroll").evaluate("el=>el.scrollWidth <= el.clientWidth + 1")
     click("#editSpan")
     page.locator("#lengths").fill("10 20")
     click("button[type=submit]")
@@ -158,6 +163,7 @@ def exercise(page, url):
     click("#edgeRows .blockLink")
     page.locator("#spanTime").wait_for()
     assert page.locator("#blockRows tr").count() == 5
+    assert page.locator(".chainage").nth(1).inner_text() == "— → —"
     page.set_viewport_size(dict(width=390, height=800))
     click("#spanMap")
     page.locator("#network").wait_for()
@@ -175,6 +181,8 @@ def exercise(page, url):
         with path.open(encoding="utf-8-sig", newline="") as src:
             edits = [row for row in csv.DictReader(src) if row["basis"] == "custom"]
             assert edits and sum(int(row["length_m"]) for row in edits[:5]) == 2237
+            assert edits[0]["start_chainage_m"] in ("1812", "4049")
+            assert not edits[0]["end_chainage_m"]
     for width in (320, 390, 768, 1024, 1440):
         page.set_viewport_size(dict(width=width, height=800))
         for name in ("services", "compare", "sections", "network"):
