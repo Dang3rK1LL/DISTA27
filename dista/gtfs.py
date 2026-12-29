@@ -1,4 +1,5 @@
 """Build a single service day without coercing identifiers to numbers."""
+
 import csv
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -105,8 +106,9 @@ def shape_points(folder, wanted):
     with (folder / "shapes.txt").open(encoding="utf-8-sig", newline="") as f:
         lines = csv.reader(f)
         header = next(lines)
-        si, lat, lon, seq = map(header.index, (
-            "shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"))
+        si, lat, lon, seq = map(
+            header.index, ("shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence")
+        )
         for r in lines:
             if r and r[si] in wanted:
                 raw[r[si]].append((int(r[seq]), float(r[lat]), float(r[lon])))
@@ -119,13 +121,18 @@ def station_table(folder):
     if path.exists():
         with path.open(encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
-                points[r["stop_id"], r["name"]] = (r["meeting"], r["spacing_hint"], r["source_pages"])
+                points[r["stop_id"], r["name"]] = (
+                    r["meeting"],
+                    r["spacing_hint"],
+                    r["source_pages"],
+                )
     result = {}
     for r in rows(folder, "stops"):
         if r["stop_lat"] and r["stop_lon"]:
             k, name = r["stop_id"], r["stop_name"].strip()
-            result[k] = Station(name, float(r["stop_lat"]), float(r["stop_lon"]),
-                                *points.get((k, name), ()))
+            result[k] = Station(
+                name, float(r["stop_lat"]), float(r["stop_lon"]), *points.get((k, name), ())
+            )
     return result
 
 
@@ -157,8 +164,9 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
     with (folder / "stop_times.txt").open(encoding="utf-8-sig", newline="") as f:
         lines = csv.reader(f)
         header = next(lines)
-        tid, arr, dep, stop, seq = map(header.index, (
-            "trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"))
+        tid, arr, dep, stop, seq = map(
+            header.index, ("trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence")
+        )
         for r in lines:
             if r and r[tid] in trips:
                 calls[r[tid]].append((int(r[seq]), Call(r[stop], seconds(r[arr]), seconds(r[dep]))))
@@ -185,24 +193,36 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         operator = agencies.get(route.get("agency_id", ""), "Unknown")
         if operator == "Gyermekvasút":
             profile = "heritage"
-        trains[key] = Train(key, name, operator, profile, trip.get("shape_id", ""),
-                            tuple(c for _, c in events))
+        trains[key] = Train(
+            key, name, operator, profile, trip.get("shape_id", ""), tuple(c for _, c in events)
+        )
     if not trains:
         raise ValueError(f"No usable passenger trains on {day}")
     used = {c.station for t in trains.values() for c in t.calls}
     shapes = shape_points(folder, {t.shape for t in trains.values() if t.shape})
-    audit = dict(excluded=dict(excluded), one_call=dict(isolated),
-                 trains=len(trains), stations=len(used),
-                 meeting=dict(Counter(stops[k].meeting for k in sorted(used))),
-                 calls=sum(len(t.calls) for t in trains.values()),
-                 profiles=dict(Counter(t.profile for t in trains.values())),
-                 operators=dict(Counter(t.operator for t in trains.values())),
-                 without_shape=sum(t.shape not in shapes for t in trains.values()),
-                 after_midnight=sum(t.calls[-1].arrival >= 86400 for t in trains.values()))
+    audit = dict(
+        excluded=dict(excluded),
+        one_call=dict(isolated),
+        trains=len(trains),
+        stations=len(used),
+        meeting=dict(Counter(stops[k].meeting for k in sorted(used))),
+        calls=sum(len(t.calls) for t in trains.values()),
+        profiles=dict(Counter(t.profile for t in trains.values())),
+        operators=dict(Counter(t.operator for t in trains.values())),
+        without_shape=sum(t.shape not in shapes for t in trains.values()),
+        after_midnight=sum(t.calls[-1].arrival >= 86400 for t in trains.values()),
+    )
     lines = folder / "rail_lines.csv"
     records = ()
     if lines.exists():
         with lines.open(encoding="utf-8-sig", newline="") as f:
             records = tuple(csv.DictReader(f))
-    return Timetable(day.isoformat(), info.get("feed_version", "unspecified"),
-                     {k: stops[k] for k in sorted(used)}, trains, shapes, audit, records)
+    return Timetable(
+        day.isoformat(),
+        info.get("feed_version", "unspecified"),
+        {k: stops[k] for k in sorted(used)},
+        trains,
+        shapes,
+        audit,
+        records,
+    )

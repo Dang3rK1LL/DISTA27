@@ -1,7 +1,8 @@
 """Check all dated train movements independently of dashboard visibility."""
+
 import argparse
-from collections import Counter
 import csv
+from collections import Counter
 from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -14,7 +15,9 @@ from dista.server import timetable_payload
 
 def expected_counts(folder):
     routes = {r["route_id"] for r in rows(folder, "routes") if r["route_type"] == "2"}
-    trips = {t["trip_id"]: t["service_id"] for t in rows(folder, "trips") if t["route_id"] in routes}
+    trips = {
+        t["trip_id"]: t["service_id"] for t in rows(folder, "trips") if t["route_id"] in routes
+    }
     counts = Counter()
     with (folder / "stop_times.txt").open(encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f)
@@ -27,7 +30,9 @@ def expected_counts(folder):
 
 def check(day, expected, folder):
     active = services(folder, day)
-    wanted = {k: count for k, (service, count) in expected.items() if service in active and count >= 2}
+    wanted = {
+        k: count for k, (service, count) in expected.items() if service in active and count >= 2
+    }
     if not wanted:
         return None
     net = build(load(day.isoformat(), folder))
@@ -42,19 +47,37 @@ def check(day, expected, folder):
             used[edge(a[0], b[0])] += 1
     if set(used) != {(x[0], x[1]) for x in sent["links"]}:
         raise AssertionError("Browser network differs from the movements")
-    row = dict(day=day, trips=len(wanted), calls=sum(wanted.values()), stops=net.audit["stations"],
-               extra_points=net.audit["extra_points"], tariff_links=net.audit["tariff_links"],
-               links=len(used), links_under_10=sum(i < 10 for i in used.values()),
-               min_movements=min(used.values()), inferred_passes=net.audit["passes"])
+    row = dict(
+        day=day,
+        trips=len(wanted),
+        calls=sum(wanted.values()),
+        stops=net.audit["stations"],
+        extra_points=net.audit["extra_points"],
+        tariff_links=net.audit["tariff_links"],
+        links=len(used),
+        links_under_10=sum(i < 10 for i in used.values()),
+        min_movements=min(used.values()),
+        inferred_passes=net.audit["passes"],
+    )
     for mode in ("fixed", "moving"):
         baseline = run(net, Settings(signal=mode))
         for k, events in baseline.events.items():
-            delay = sum(e.wait + e.primary + e.speed_loss + e.approach - e.recovered for e in events)
+            delay = sum(
+                e.wait
+                + e.primary
+                + e.background
+                + e.incident
+                + e.stop_loss
+                + e.speed_loss
+                + e.approach
+                - e.recovered
+                for e in events
+            )
             if delay != baseline.terminal[k] or delay < 0:
                 raise AssertionError(f"Delay accounting failed on {day}, trip {k}")
-        row[mode+"_total_s"] = sum(baseline.terminal.values())
-        row[mode+"_over_5m"] = sum(v > 300 for v in baseline.terminal.values())
-        row[mode+"_max_s"] = max(baseline.terminal.values())
+        row[mode + "_total_s"] = sum(baseline.terminal.values())
+        row[mode + "_over_5m"] = sum(v > 300 for v in baseline.terminal.values())
+        row[mode + "_max_s"] = max(baseline.terminal.values())
     return row
 
 

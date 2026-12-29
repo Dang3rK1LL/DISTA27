@@ -1,9 +1,10 @@
 """Run from the repository root with python -m dista."""
+
 import argparse
-from dataclasses import asdict
 import json
-from pathlib import Path
 import sys
+from dataclasses import asdict
+from pathlib import Path
 
 from .experiment import compare, event_rows, manifest, study, write_results
 from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
@@ -13,7 +14,9 @@ from .network import build
 
 def main():
     parser = argparse.ArgumentParser(description="DISTA27 • Hungarian railway simulation")
-    parser.add_argument("command", nargs="?", choices=["serve", "inspect", "run", "study"], default="serve")
+    parser.add_argument(
+        "command", nargs="?", choices=["serve", "inspect", "run", "study"], default="serve"
+    )
     parser.add_argument("--date", help="GTFS service date, YYYY-MM-DD")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--case", type=Path, help="JSON with day, settings and scenario")
@@ -28,6 +31,7 @@ def main():
     try:
         if args.command == "serve":
             from .server import serve
+
             serve(args.data, args.port, args.date or DEFAULT_DAY, args.case)
             return
         raw = json.loads(args.case.read_text(encoding="utf-8-sig")) if args.case else {}
@@ -41,16 +45,25 @@ def main():
         if args.command == "run":
             control = run(net, settings)
             trial = run(net, settings, scenario)
-            meta.update(settings=asdict(settings), scenario=asdict(scenario),
-                        metrics=compare(control, trial))
+            meta.update(
+                settings=asdict(settings),
+                scenario=asdict(scenario),
+                metrics=compare(control, trial),
+            )
             write_results(dest, meta, "events.csv", event_rows(net, trial, control))
         elif args.command == "study":
-            summary, rows = study(net, settings, args.factor, args.runs, args.seed,
-                                  args.shocks, args.line, scenario)
+            summary, rows = study(
+                net, settings, args.factor, args.runs, args.seed, args.shocks, args.line, scenario
+            )
             meta.update(summary)
             write_results(dest, meta, "pairs.csv", rows)
-        print(json.dumps({k: v for k, v in meta.items() if k != "input_sha256_lf"},
-                         ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {k: v for k, v in meta.items() if k != "input_sha256_lf"},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         if args.command != "inspect":
             print(f"Saved to {dest.resolve()}")
     except (ValueError, KeyError, TypeError, OSError) as exc:

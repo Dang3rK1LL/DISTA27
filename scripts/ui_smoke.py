@@ -1,8 +1,10 @@
 """Optional end-to-end browser check. Requires Playwright plus Chromium or Edge."""
-from pathlib import Path
-from threading import Thread
-from tempfile import TemporaryDirectory
+
+import csv
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
@@ -62,11 +64,14 @@ def exercise(page, url):
     assert page.locator("#scenarioCount").inner_text() == "3"
     click("#settingsBtn")
     page.locator("select[name=signal]").select_option("moving")
+    page.locator("select[name=traffic]").select_option("sample")
+    page.locator("input[name=traffic_seed]").fill("37")
     click("button[type=submit]")
     done()
     assert page.locator("#modeLabel").inner_text() == "Moving block"
     click("[data-page=compare]")
     page.locator("#compare .plot").wait_for()
+    assert "seed 37" in page.locator("#compare").inner_text()
     click("#compare [data-action=export]")
     with page.expect_download() as save:
         click("[data-action=json]")
@@ -75,6 +80,7 @@ def exercise(page, url):
         save.value.save_as(path)
         case = json.loads(path.read_text(encoding="utf-8"))
         assert len(case["scenario"]["restrictions"]) == 2
+        assert case["settings"]["traffic"] == "sample"
         click("#compare [data-action=scenario]")
         click("[data-action=reset]")
         done()
@@ -90,7 +96,11 @@ def exercise(page, url):
         report = Path(temp) / "events.csv"
         export.value.save_as(report)
         audit = case["audit"]
-        assert len(report.read_text(encoding="utf-8-sig").splitlines()) == audit["calls"] + audit["passes"] + 1
+        with report.open(encoding="utf-8-sig", newline="") as src:
+            rows = list(csv.DictReader(src))
+        assert len(rows) == audit["calls"] + audit["passes"]
+        assert any(int(x["background_s"]) > 0 for x in rows)
+        assert any(int(x["extra_stop_s"]) > 0 for x in rows)
 
     click("[data-page=services]")
     page.locator("#filter").fill("debrecen")
@@ -126,7 +136,10 @@ def exercise(page, url):
         for name in ("services", "compare", "sections", "network"):
             click(f"[data-page={name}]")
             page.locator("#" + name).wait_for()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+                name,
+                width,
+            )
     done()
 
 

@@ -1,0 +1,83 @@
+# Input data and evidence
+
+## Published service
+
+The eight original text files in `data/` are the MÁV GTFS snapshot supplied
+with DISTA27. The feed identifies itself as `20260331.M2ChangeID`. It covers
+part of the 2025/26 timetable. The labels MÁV, GYSEV and Gyermekvasút come
+from `agency.txt`. A service day is a timetable day in Europe/Budapest. A clock
+above 24:00 continues that day's train. See the [GTFS Schedule reference](https://gtfs.org/documentation/schedule/reference/).
+
+A model link connects consecutive locations in the simulation. A track,
+a line number and a passenger service can each span many links. GTFS supplies
+stopping patterns and scheduled times. The control file for a run records the
+SHA-256 of each input with line endings normalized to LF.
+
+## Infrastructure
+
+The primary supplementary source is the [Hungarian network statement, 2025/26 archive](https://vpe.kti.hu/husz-archiv/archiv-husz-dokumentumok-2025-2026/).
+The two derived CSV files use [amendment 10B](https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip),
+with a [change list](https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-valtozasi-jegyzek-2.pdf).
+This is a fixed infrastructure snapshot across the simulation dates. Works,
+temporary layouts and changes in the rest of the timetable year are possible.
+
+| File | Derivation | Important limitation |
+| --- | --- | --- |
+| `operating_points.csv` | Match by normalized station name, then require stop ID and name when loading. Annex 2.3.6-1 supplies permission for meetings and a hint about station or automatic spacing. Annex 2.3.3 supplies passenger halts. | A station classification cannot identify the exact platform, turnout or block protecting a train. Conflicting matches are left unclassified. |
+| `rail_lines.csv` | Annexes 5.2-4 and 5.2-5 give ordered operating points and tariff kilometres for MÁV and GYSEV. Each source reference is operator, annex and one-based page number. | Tariff distances approximate railway length. The model rejects values shorter than the straight line or above 2.5 times that distance plus 300 m. The two short tram connections use the separate distances in annex 2.2.2-4. |
+
+The line tables include operating points without passenger stops. DISTA27 places
+their map symbols between their two GTFS anchors in proportion to the tariff
+distance. A train can pass or wait at these locations without gaining a
+fictitious passenger stop. Examples include Center on 92A, Sávoly on 30 and
+Mátéházapuszta on 154. The two junctions on 135 mark transitions in track count.
+
+To regenerate the tables, install `pypdfium2` and run the following against the
+unchanged 10B archive. The extractor reads named PDF columns by position and
+checks the number of matches. Check column positions manually for any other edition.
+
+```powershell
+python -m scripts.infrastructure path/to/10b.zip
+git diff -- data/operating_points.csv data/rail_lines.csv
+```
+
+Other route decisions use the following evidence.
+
+- The [MÁV network diagram dated 26 January 2026](https://www.mavcsoport.hu/sites/default/files/upload/page/trkp_mav_palyahalozat_2026-01-26_a0.pdf)
+  informs the main corridor list in `dista/network.py`. These are corridor
+  approximations, including around junctions. The [Rákosszentmihály station instructions](https://www.mavcsoport.hu/sites/default/files/upload/page/rakosszentmihaly.pdf)
+  inform the Budapest ring line.
+- The [line 2 station plans](https://www.mavcsoport.hu/sites/default/files/upload/page/2_vonal_42223_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben_3_melleklet_vazlatos_helyszinrajzok.pdf#page=5)
+  show the two platforms at Újpest and Aquincum and the single track between
+  them. A halt can have paired tracks even when it has no independent loop.
+- The [MÁV account of the Ercsi bypass](https://megallo.mavcsoport.hu/hirvonal/uj-nyomvonalon-epult-vasuti-palyaszakaszt-avattunk)
+  informs the separate non-stop alignment. Iváncsa is the model's merge point.
+- On line 135, annex 2.3.1 p. 9 identifies two double-track stretches. See the
+  [MÁV tram-train project](https://www.mavcsoport.hu/mav-szemelyszallitas/bemutatkozas/tram-train-jarmubeszerzes-szeged-hodmezovasarhely-viszonylatra)
+  and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)
+  for the urban connection. Other city tram traffic is outside the GTFS sample.
+
+## Observed train times
+
+Tamás Ferenci's [vonat-keses.hu project](https://github.com/ferenci-tamas/vonat-keses)
+publishes a daily collection of recorded Elvira times. The author describes
+missing late-night observations and preprocessing in the repository. The
+April 2026 analysis uses the [monthly Feather file at a pinned revision](https://github.com/ferenci-tamas/vonat-keses/blob/f7968b5b56e5e8ae69ef483088adb1b915082ded/data/RawData202604.feather).
+Its SHA-256 is `8494af9423bd1518b0ca72008280293d6b6252d72f748166bbfc212ef53ca5f6`.
+
+The simulator stores aggregate frequency counts in `delay_profiles.json`.
+Raw observations and linked train records stay outside version control.
+The independent matching code in `scripts/observations.py` compares the
+service date, both endpoints, scheduled endpoint minutes, the entire ordered
+stop list and every available scheduled stop time. Ambiguous matches are
+discarded. Two explicit 30-character abbreviations on the Hódmezővásárhely
+tram line are unique in this feed. Observed delays never decide a match.
+
+## Interface assets
+
+The offline basemap contains simplified country boundaries, lakes and rivers
+from [Natural Earth](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson),
+[public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+The Barlow Condensed, IBM Plex Sans and IBM Plex Mono font files and their
+OFL notices are stored in [the fonts directory](../dista/web/fonts/).
+The basemap and diagram are visual aids. They do not measure track length.

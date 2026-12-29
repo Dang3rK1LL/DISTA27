@@ -14,7 +14,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(compare(base, base)["net_s"], 0)
         x = run(self.net, scenario=Scenario((Delay("w", 0, 360),)))
         stats = compare(base, x)
-        self.assertEqual(stats["saved_s"], 225)
+        self.assertEqual(stats["saved_s"], 234)
         self.assertEqual(stats["added_s"] - stats["saved_s"], stats["net_s"])
         self.assertTrue(stats["net_s"] < stats["terminal_s"])
 

@@ -274,7 +274,9 @@ MÁV,130,18226,80900,7233,Mártély,MÁV/5.2-4/7,,
 MÁV,130,18564,91400,7261,Hódmezővásárhelyi Népkert,MÁV/5.2-4/7,station,MÁV/2.3.6-1/18
 MÁV,135,17210,0,,Szeged-Rendező,MÁV/5.2-4/7,,MÁV/2.3.6-1/19
 MÁV,135,18531,4600,7258,Szeged-Rókus,MÁV/5.2-4/8,automatic,MÁV/2.3.6-1/19
+MÁV,135,18540,8900,,Baktó elágazás,MÁV/5.2-4/8,junction,MÁV/2.3.1/9
 MÁV,135,18549,13900,7259,Algyő,MÁV/5.2-4/8,automatic,MÁV/2.3.6-1/19
+MÁV,135,18552,16600,,Sártó elágazás,MÁV/5.2-4/8,junction,MÁV/2.3.1/9
 MÁV,135,18556,21300,,Kopáncs,MÁV/5.2-4/8,automatic,MÁV/2.3.6-1/19
 MÁV,135,18564,26700,7261,Hódmezővásárhelyi Népkert,MÁV/5.2-4/8,automatic,MÁV/2.3.6-1/19
 MÁV,135,18572,28900,7262,Hódmezővásárhely,MÁV/5.2-4/8,automatic,MÁV/2.3.6-1/19

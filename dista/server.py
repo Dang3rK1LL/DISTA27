@@ -1,11 +1,12 @@
 """Local-only browser workbench. No database or browser-side model."""
+
 import csv
-from dataclasses import asdict, replace
-from functools import lru_cache
 import gzip
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+from dataclasses import asdict, replace
+from functools import lru_cache
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 from urllib.parse import urlsplit
@@ -16,20 +17,45 @@ from .model import Scenario, Settings, run
 from .network import build
 
 WEB = Path(__file__).with_name("web")
-TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
-         ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml"}
+TYPES = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".json": "application/json",
+    ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+}
 
 
 def timetable_payload(net):
     return dict(
         stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
-        links=[[a, b, x.length, x.tracks, x.basis, x.evidence,
-                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry], x.section, x.following,
-                x.line, x.tariff_source]
-               for (a, b), x in net.links.items()],
-        trains={k: dict(name=t.name, operator=t.operator, profile=t.profile,
-                        calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls])
-                for k, t in net.trains.items()})
+        links=[
+            [
+                a,
+                b,
+                x.length,
+                x.tracks,
+                x.basis,
+                x.evidence,
+                [[round(lon, 6), round(lat, 6)] for lat, lon in x.geometry],
+                x.section,
+                x.following,
+                x.line,
+                x.tariff_source,
+            ]
+            for (a, b), x in net.links.items()
+        ],
+        trains={
+            k: dict(
+                name=t.name,
+                operator=t.operator,
+                profile=t.profile,
+                calls=[[c.station, c.arrival, c.departure, int(c.published)] for c in t.calls],
+            )
+            for k, t in net.trains.items()
+        },
+    )
 
 
 def changes(trial, baseline, net):
@@ -40,8 +66,18 @@ def changes(trial, baseline, net):
         calls = net.trains[k].calls
         for i, e in enumerate(events):
             c = calls[i]
-            if (e.arrival != c.arrival or e.departure != c.departure or e.recovered
-                    or e.wait or e.approach or e.speed_loss or e.primary):
+            if (
+                e.arrival != c.arrival
+                or e.departure != c.departure
+                or e.recovered
+                or e.wait
+                or e.approach
+                or e.speed_loss
+                or e.primary
+                or e.background
+                or e.incident
+                or e.stop_loss
+            ):
                 rows.append([i, asdict(e)])
         if rows:
             updates[k] = rows
@@ -82,8 +118,13 @@ class Lab:
             out.writerow(first)
             out.writerows(rows)
             return buf.getvalue().encode("utf-8-sig")
-        result = dict(**metadata, settings=asdict(settings), scenario=asdict(scenario),
-                      metrics=compare(baseline, trial), **changes(trial, baseline, net))
+        result = dict(
+            **metadata,
+            settings=asdict(settings),
+            scenario=asdict(scenario),
+            metrics=compare(baseline, trial),
+            **changes(trial, baseline, net),
+        )
         if request.get("network"):
             result.update(timetable_payload(net))
         if request.get("compare"):
@@ -111,15 +152,21 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
             if not isinstance(body, bytes):
                 body = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode()
             self.send_response(status)
-            if len(body) > 1024 and "gzip" in self.headers.get("Accept-Encoding", "") and "font" not in mime:
+            if (
+                len(body) > 1024
+                and "gzip" in self.headers.get("Accept-Encoding", "")
+                and "font" not in mime
+            ):
                 body = gzip.compress(body, compresslevel=2)
                 self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Security-Policy",
-                             "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            )
             self.end_headers()
             try:
                 self.wfile.write(body)

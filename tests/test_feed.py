@@ -1,7 +1,7 @@
+import unittest
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dista.gtfs import Call, Station, Timetable, Train, load, seconds, services
 from dista.network import build
@@ -13,7 +13,8 @@ class CalendarTests(unittest.TestCase):
             folder = Path(d)
             (folder / "calendar.txt").write_text(
                 "service_id,monday,start_date,end_date\n"
-                "A,1,20260101,20261231\nB,1,20250101,20251231\nC,0,20260101,20261231\n")
+                "A,1,20260101,20261231\nB,1,20250101,20251231\nC,0,20260101,20261231\n"
+            )
             f = folder / "calendar_dates.txt"
             f.write_text("service_id,date,exception_type\nA,20260105,2\nX,20260105,1\n")
             self.assertEqual(services(folder, date(2026, 1, 5)), {"X"})
@@ -29,9 +30,11 @@ class CalendarTests(unittest.TestCase):
 
     def test_expansion_does_not_invent_public_calls(self):
         stops = {k: Station(k, 47, 19 + i / 10) for i, k in enumerate("ABC")}
+
         def train(key, names):
             calls = tuple(Call(k, i * 600, i * 600) for i, k in enumerate(names))
             return Train(key, key, "", "regional", "", calls)
+
         trains = {k: train(k, k) for k in ("ABC", "AC", "CA")}
         net = build(Timetable("", "", stops, trains, {}, {"calls": 7}))
         self.assertEqual(len(net.links), 2)
@@ -50,10 +53,10 @@ class SnapshotTests(unittest.TestCase):
         a = self.network.audit
         self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
         self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
-        self.assertEqual(a["meeting"], {"halt":504, "meet":493, "unknown":47, "no_meet":45})
-        self.assertEqual(a["links"], 1166)
-        self.assertEqual(a["extra_points"], 35)
-        self.assertEqual(a["tariff_links"], 824)
+        self.assertEqual(a["meeting"], {"halt": 504, "meet": 493, "unknown": 47, "no_meet": 45})
+        self.assertEqual(a["links"], 1168)
+        self.assertEqual(a["extra_points"], 37)
+        self.assertEqual(a["tariff_links"], 827)
         self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
@@ -65,7 +68,9 @@ class SnapshotTests(unittest.TestCase):
         for key, train in self.network.trains.items():
             published = tuple(c for c in train.calls if c.published)
             self.assertEqual(published, self.table.trains[key].calls)
-            self.assertTrue(all(a.departure < b.arrival for a, b in zip(train.calls, train.calls[1:])))
+            self.assertTrue(
+                all(a.departure < b.arrival for a, b in zip(train.calls, train.calls[1:]))
+            )
 
     def test_infrastructure(self):
         stops = {s.name: s for s in self.network.stations.values()}
@@ -76,10 +81,14 @@ class SnapshotTests(unittest.TestCase):
 
     def test_passing_points_and_distances(self):
         n = self.network
-        links = {frozenset((n.stations[a].name, n.stations[b].name)): link
-                 for (a, b), link in n.links.items()}
+        links = {
+            frozenset((n.stations[a].name, n.stations[b].name)): link
+            for (a, b), link in n.links.items()
+        }
+
         def between(a, b):
             return links[frozenset((a, b))]
+
         self.assertEqual(between("Újpest", "Aquincum").tracks, 1)
         self.assertEqual(between("Aquincum", "Óbuda").tracks, 2)
         self.assertEqual(between("Angyalföld", "Újpest").tracks, 2)
@@ -89,10 +98,28 @@ class SnapshotTests(unittest.TestCase):
         passing = [c for t in n.trains.values() for c in t.calls if c.station.startswith("vpe-")]
         self.assertTrue(passing)
         self.assertTrue(all(not c.published for c in passing))
-        self.assertTrue(all(n.stations[c.station].meeting == "meet" for c in passing))
+        self.assertTrue(
+            all(
+                n.stations[c.station].meeting == "meet"
+                or n.stations[c.station].spacing == "junction"
+                for c in passing
+            )
+        )
+        self.assertEqual(between("Baktó elágazás", "Algyő").tracks, 1)
+        self.assertEqual(between("Sártó elágazás", "Kopáncs").tracks, 2)
+        on_bridge = {
+            t.profile
+            for t in n.trains.values()
+            for a, b in zip(t.calls, t.calls[1:])
+            if {n.stations[a.station].name, n.stations[b.station].name}
+            == {"Algyő", "Sártó elágazás"}
+        }
+        self.assertIn("tram-train", on_bridge)
+        self.assertGreater(len(on_bridge), 1)
 
     def test_december_passing_loop_not_in_gtfs(self):
         from dista.model import run
+
         n = build(load("2025-12-01"))
         train = n.trains["25558057_2001."]
         self.assertEqual(n.stations[train.calls[1].station].name, "Mátéházapuszta")
@@ -102,8 +129,12 @@ class SnapshotTests(unittest.TestCase):
         n = self.network
         names = {k: s.name for k, s in n.stations.items()}
         paths = [[names[c.station] for c in t.calls] for t in n.trains.values()]
-        self.assertTrue(any("Monor" in p and "Debrecen" in p and p[0] == "Budapest-Nyugati" for p in paths))
-        self.assertFalse(any({names[u], names[v]} == {"Budapest-Keleti", "Gödöllő"}
-                             for u, v in n.links))
-        self.assertTrue(any(len(t.calls) > 2 and t.calls[0].departure == 25200
-                            for t in n.trains.values()))
+        self.assertTrue(
+            any("Monor" in p and "Debrecen" in p and p[0] == "Budapest-Nyugati" for p in paths)
+        )
+        self.assertFalse(
+            any({names[u], names[v]} == {"Budapest-Keleti", "Gödöllő"} for u, v in n.links)
+        )
+        self.assertTrue(
+            any(len(t.calls) > 2 and t.calls[0].departure == 25200 for t in n.trains.values())
+        )

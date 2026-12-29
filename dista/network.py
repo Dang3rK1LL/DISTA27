@@ -1,4 +1,5 @@
 """Infer a common graph from a day's published stopping patterns."""
+
 import heapq
 import math
 from collections import Counter, defaultdict
@@ -17,7 +18,7 @@ def metres(p, q):
     """Great-circle distance between two (latitude, longitude) points."""
     a, b = map(math.radians, p)
     c, d = map(math.radians, q)
-    h = math.sin((c-a)/2)**2 + math.cos(a)*math.cos(c)*math.sin((d-b)/2)**2
+    h = math.sin((c - a) / 2) ** 2 + math.cos(a) * math.cos(c) * math.sin((d - b) / 2) ** 2
     return 12_742_000 * math.asin(math.sqrt(min(1, h)))
 
 
@@ -63,8 +64,9 @@ class Network:
 
 def infer_paths(table, positions):
     """Split longer non-stop legs over plausible chains of shorter observed legs."""
-    pairs = {edge(a.station, b.station) for t in table.trains.values()
-             for a, b in pairwise(t.calls)}
+    pairs = {
+        edge(a.station, b.station) for t in table.trains.values() for a, b in pairwise(t.calls)
+    }
     distances = {p: max(1, round(metres(positions[p[0]], positions[p[1]]))) for p in pairs}
     graph = defaultdict(dict)
     paths = {}
@@ -100,7 +102,7 @@ def trace(train, shape, positions, paths, candidates):
                 prev = nearest(shape, positions[u], 0)
             end = nearest(shape, positions[v], prev + 1)
             if prev >= 0 and end > prev + 1:
-                pts = [positions[u], *shape[prev+1:end], positions[v]]
+                pts = [positions[u], *shape[prev + 1 : end], positions[v]]
                 length = sum(metres(x, y) for x, y in pairwise(pts))
                 if length <= 1.6 * metres(pts[0], pts[-1]) + 100:
                     key = edge(u, v)
@@ -113,7 +115,7 @@ def nearest(shape, point, start):
     distance, idx = 650**2, -1
     for i in range(start, len(shape)):
         lat, lon = shape[i]
-        d = ((lat-point[0])*111000)**2 + ((lon-point[1])*76000)**2
+        d = ((lat - point[0]) * 111000) ** 2 + ((lon - point[1]) * 76000) ** 2
         if d < distance:
             distance, idx = d, i
     return idx
@@ -136,7 +138,7 @@ def geometry(table, positions, paths):
                 continue
             if (u, v) in candidates:
                 options = sorted(candidates[u, v])
-                length, points = options[len(options)//2]
+                length, points = options[len(options) // 2]
                 links[u, v] = Link(max(1, length), points, "shape")
             else:
                 points = [positions[u], positions[v]]
@@ -150,7 +152,7 @@ def expand(train, paths, links):
     for a, b in pairwise(train.calls):
         path = paths[a.station, b.station]
         duration = b.arrival - a.departure
-        if len(path) > 2 and (published.intersection(path[1:-1]) or duration < len(path)-1):
+        if len(path) > 2 and (published.intersection(path[1:-1]) or duration < len(path) - 1):
             # A shortcut via another published stop can create a fictitious reversal.
             path = (a.station, b.station)
         if len(path) > 2:
@@ -160,7 +162,7 @@ def expand(train, paths, links):
             for i, station in enumerate(path[1:-1]):
                 travelled += lengths[i]
                 when = a.departure + round(duration * travelled / total)
-                when = min(b.arrival - (len(lengths)-i-1), max(events[-1].departure+1, when))
+                when = min(b.arrival - (len(lengths) - i - 1), max(events[-1].departure + 1, when))
                 events.append(Call(station, when, when, False))
         events.append(b)
     return replace(train, calls=tuple(events))
@@ -179,20 +181,28 @@ def build(table: Timetable):
             chord = metres(pos[u], pos[v])
             # Tariff and physical kilometres can differ. Reject inconsistent
             # marks and retain the independent geometric fallback.
-            if chord <= record.metres <= 2.5 * chord + 300:
+            if record.source == "MÁV/2.2.2-4/1" or chord <= record.metres <= 2.5 * chord + 300:
                 link.length = record.metres
                 link.tariff_source = record.source
     trains = {k: expand(t, paths, links) for k, t in table.trains.items()}
-    used = Counter(edge(a.station, b.station) for t in trains.values() for a, b in pairwise(t.calls))
+    used = Counter(
+        edge(a.station, b.station) for t in trains.values() for a, b in pairwise(t.calls)
+    )
     for u, v in sorted(used):
         if (u, v) not in links:
             points = [pos[u], pos[v]]
             links[u, v] = Link(max(1, round(metres(*points))), points, "direct")
     links = {k: links[k] for k in sorted(used)}
-    audit = {**table.audit, "links": len(links), "geometry": dict(Counter(x.evidence for x in links.values())),
-             "passes": sum(len(t.calls) for t in trains.values()) - table.audit["calls"]}
+    audit = {
+        **table.audit,
+        "links": len(links),
+        "geometry": dict(Counter(x.evidence for x in links.values())),
+        "passes": sum(len(t.calls) for t in trains.values()) - table.audit["calls"],
+    }
     points = {k: s for k, s in added.items() if any(k in pair for pair in links)}
-    audit.update(extra_points=len(points), tariff_links=sum(bool(x.tariff_source) for x in links.values()))
+    audit.update(
+        extra_points=len(points), tariff_links=sum(bool(x.tariff_source) for x in links.values())
+    )
     network = Network(table.day, table.version, {**table.stations, **points}, trains, links, audit)
     assign_tracks(network)
     passing_sections(network)
@@ -208,6 +218,11 @@ TRUNKS = (
     # lies between the paired platforms at Újpest and Aquincum.
     "Angyalföld|Újpest",
     "Aquincum|Óbuda",
+    # VPE 2.3.1, p.9. Only these two parts of line 135 have two tracks.
+    "Szeged-Rókus|Baktó elágazás",
+    "Sártó elágazás|Kopáncs",
+    # Szeged city tram tracks (feasibility study, p.112).
+    "Szeged, Bécsi körút|Szeged, Anna-kút|Szeged, Pulz utca|Szeged, Rókus vasútállomás",
     "Rákos|Újpalota|Angyalföld",
     "Boba|Celldömölk",
     "Porpác|Szombathely",
@@ -256,9 +271,11 @@ def assign_tracks(network):
             if network.links[key].tracks == 1:
                 occupancy[key].append((a.departure, b.arrival, a.station))
     for key, entries in occupancy.items():
-        overlap = sum(x != y and end - start > 60
-                      for (_, end, x), (start, _, y) in pairwise(sorted(entries)))
-        if overlap >= 2:
+        overlap = sum(
+            x != y and end - start > 60 for (_, end, x), (start, _, y) in pairwise(sorted(entries))
+        )
+        # A known single track takes precedence over timetable inference.
+        if overlap >= 2 and network.links[key].line != "135":
             link = network.links[key]
             link.tracks, link.basis = 2, "overlap"
     network.audit["capacity"] = dict(Counter(x.basis for x in network.links.values()))
@@ -275,10 +292,14 @@ def passing_sections(net):
         for node in key:
             touching[node].append(key)
     boundaries = {c.station for t in net.trains.values() for c in (t.calls[0], t.calls[-1])}
-    through = {k for k, keys in touching.items()
-               if k not in boundaries and len(keys) == 2
-               and net.stations[k].meeting in {"halt", "no_meet"}
-               and all(net.links[e].tracks == 1 for e in keys)}
+    through = {
+        k
+        for k, keys in touching.items()
+        if k not in boundaries
+        and len(keys) == 2
+        and net.stations[k].meeting in {"halt", "no_meet"}
+        and all(net.links[e].tracks == 1 for e in keys)
+    }
     for train in net.trains.values():
         for a, b, c in zip(train.calls, train.calls[1:], train.calls[2:]):
             if a.station == c.station:
@@ -318,12 +339,21 @@ def passing_sections(net):
             section = net.links[edge(a.station, b.station)].section
             if section != previous:
                 if previous:
-                    windows[previous, t.calls[start].station].append((t.calls[start].departure, a.arrival))
+                    windows[previous, t.calls[start].station].append(
+                        (t.calls[start].departure, a.arrival)
+                    )
                 start, previous = i, section
         if previous:
-            windows[previous, t.calls[start].station].append((t.calls[start].departure, t.calls[-1].arrival))
-    following = {section for (section, _), runs in windows.items()
-                 if sum(end - start > 60 for (_, end), (start, _) in pairwise(sorted(runs))) >= 2}
+            windows[previous, t.calls[start].station].append(
+                (t.calls[start].departure, t.calls[-1].arrival)
+            )
+    following = {
+        section
+        for (section, _), runs in windows.items()
+        if sum(end - start > 60 for (_, end), (start, _) in pairwise(sorted(runs))) >= 2
+    }
     for link in net.links.values():
         link.following = link.section in following
-    net.audit.update(single_sections=count, following_sections=len(following), through_halts=len(through))
+    net.audit.update(
+        single_sections=count, following_sections=len(following), through_halts=len(through)
+    )

@@ -3,13 +3,14 @@
 Optional maintenance tool. The simulator reads the small checked-in crosswalk.
 Usage: python -m scripts.infrastructure PATH_TO_10B_ZIP
 """
-from collections import Counter, defaultdict
+
 import csv
-from io import BytesIO
-from pathlib import Path
 import re
 import sys
 import unicodedata
+from collections import Counter, defaultdict
+from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 
 import pypdfium2 as pdf
@@ -22,9 +23,15 @@ def normalize(s):
 
 
 def annex(archive, prefix, operator):
-    matches = [p for p in archive.namelist() if p.split("/")[-1].startswith(prefix)
-               and operator in p and "korr" not in p and p.endswith(".pdf")
-               and (operator == "GYSEV" or p.endswith("_10B.pdf"))]
+    matches = [
+        p
+        for p in archive.namelist()
+        if p.split("/")[-1].startswith(prefix)
+        and operator in p
+        and "korr" not in p
+        and p.endswith(".pdf")
+        and (operator == "GYSEV" or p.endswith("_10B.pdf"))
+    ]
     if len(matches) != 1:
         raise ValueError(f"Expected one clean {prefix} table for {operator}")
     return pdf.PdfDocument(BytesIO(archive.read(matches[0])))
@@ -35,7 +42,8 @@ def operating_points(archive, operator):
     # and read only the name, meeting and following columns at the same height.
     gysev = operator == "GYSEV"
     name_x, meet_x, spacing_x, end_x, dy = (
-        (74, 214, 232, 300, 1.15) if gysev else (101, 398, 426, 571, 2.3))
+        (74, 214, 232, 300, 1.15) if gysev else (101, 398, 426, 571, 2.3)
+    )
     with annex(archive, "2.3.6-1", operator) as doc:
         for page_no, page in enumerate(doc, 1):
             p = page.get_textpage()
@@ -53,8 +61,11 @@ def operating_points(archive, operator):
                 if meet not in ("igen", "nem"):
                     continue
                 spacing = cell(spacing_x, end_x)
-                rule = "station" if spacing == "állomástávolságú" else (
-                    "automatic" if spacing.startswith("önműködő térköz") else "")
+                rule = (
+                    "station"
+                    if spacing == "állomástávolságú"
+                    else ("automatic" if spacing.startswith("önműködő térköz") else "")
+                )
                 line = cell(48, 65) if gysev else cell(40, 78)
                 yield line, match[0], name, "meet" if meet == "igen" else "no_meet", rule, page_no
 
@@ -73,7 +84,8 @@ def tariff_points(archive, operator):
     gysev = operator == "GYSEV"
     prefix = "5.2-5" if gysev else "5.2-4"
     line_x, code_x, name_x, km_x, end_x, dy = (
-        (72, 87, 104, 188, 207, 1.85) if gysev else (82, 110, 142, 322, 360, 3.8))
+        (72, 87, 104, 188, 207, 1.85) if gysev else (82, 110, 142, 322, 360, 3.8)
+    )
     with annex(archive, prefix, operator) as doc:
         for page_no, page in enumerate(doc, 1):
             p = page.get_textpage()
@@ -89,7 +101,13 @@ def tariff_points(archive, operator):
                 line = cell(line_x, code_x)
                 name = cell(name_x, km_x)
                 km = cell(km_x, end_x).replace(",", ".")
-                yield line, match[0], name, round(float(km) * 1000), f"{operator}/{prefix}/{page_no}"
+                yield (
+                    line,
+                    match[0],
+                    name,
+                    round(float(km) * 1000),
+                    f"{operator}/{prefix}/{page_no}",
+                )
 
 
 def line_records(archive, meetings):
@@ -103,6 +121,9 @@ def line_records(archive, meetings):
             spacing, page = meetings.get((operator, line.casefold(), code, key), ("", ""))
             if stop:
                 stop_id, name = stop["stop_id"], stop["stop_name"].strip()
+            elif line == "135" and code in ("18540", "18552"):
+                # Track count changes at these two junctions (annex 2.3.1 p.9).
+                stop_id, spacing, page = "", "junction", "MÁV/2.3.1/9"
             elif page and not re.search(r"\bpvh\b|elágazás", key):
                 stop_id = ""
             else:
@@ -134,9 +155,15 @@ def generate(archive_path):
         if not matches or ("meet" in kinds and len(kinds) > 1):
             continue
         rules = {m[1] for m in matches} - {""}
-        result.append((stop["stop_id"], stop["stop_name"].strip(), matches[0][0],
-                       next(iter(rules)) if len(rules) == 1 else "",
-                       "|".join(sorted({m[2] for m in matches}))))
+        result.append(
+            (
+                stop["stop_id"],
+                stop["stop_name"].strip(),
+                matches[0][0],
+                next(iter(rules)) if len(rules) == 1 else "",
+                "|".join(sorted({m[2] for m in matches})),
+            )
+        )
     if len(result) < 1050 or len(lines) < 1100:
         raise ValueError("Too few matching names. Check the edition and PDF layout.")
     with (DEFAULT_DATA / "operating_points.csv").open("w", encoding="utf-8", newline="") as out:
@@ -145,8 +172,19 @@ def generate(archive_path):
         writer.writerows(result)
     with (DEFAULT_DATA / "rail_lines.csv").open("w", encoding="utf-8", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
-        writer.writerow(["operator", "line", "code", "tariff_m", "stop_id", "name",
-                         "tariff_source", "spacing_hint", "meeting_source"])
+        writer.writerow(
+            [
+                "operator",
+                "line",
+                "code",
+                "tariff_m",
+                "stop_id",
+                "name",
+                "tariff_source",
+                "spacing_hint",
+                "meeting_source",
+            ]
+        )
         writer.writerows(lines)
     print(len(lines), "line points")
     print(Counter(r[2] for r in result), Counter(r[3] for r in result))

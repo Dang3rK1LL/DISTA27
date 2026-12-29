@@ -1,19 +1,30 @@
 """Counterfactual comparisons on identical traffic and disturbances."""
+
 import csv
+import json
+import random
 from dataclasses import asdict, replace
 from hashlib import sha256
-import json
 from pathlib import Path
-import random
 from statistics import mean, stdev
 
 from . import __version__
 from .model import Delay, Scenario, run
+from .traffic import PROFILE_FILE
 
 
 def manifest(net, folder):
-    files = ("agency", "calendar", "calendar_dates", "feed_info", "routes",
-             "shapes", "stops", "stop_times", "trips")
+    files = (
+        "agency",
+        "calendar",
+        "calendar_dates",
+        "feed_info",
+        "routes",
+        "shapes",
+        "stops",
+        "stop_times",
+        "trips",
+    )
     digests = {}
     for stem in files:
         path = Path(folder) / (stem + ".txt")
@@ -23,14 +34,24 @@ def manifest(net, folder):
         path = Path(folder) / name
         if path.exists():
             digests[name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    return dict(model=__version__, day=net.day, feed=net.version,
-                input_sha256_lf=digests, audit=net.audit)
+    if PROFILE_FILE.exists():
+        digests[PROFILE_FILE.name] = sha256(
+            PROFILE_FILE.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
+    return dict(
+        model=__version__, day=net.day, feed=net.version, input_sha256_lf=digests, audit=net.audit
+    )
 
 
 def compare(baseline, trial):
     """Report *changes*, including negative changes due to altered order."""
-    if baseline.settings != trial.settings or baseline.terminal.keys() != trial.terminal.keys():
-        raise ValueError("Runs must use identical trains and settings")
+    if (
+        baseline.day != trial.day
+        or baseline.settings != trial.settings
+        or baseline.terminal.keys() != trial.terminal.keys()
+        or baseline.background != trial.background
+    ):
+        raise ValueError("Runs must use identical trains, service day, settings and background")
     delta = {k: v - baseline.terminal[k] for k, v in trial.terminal.items()}
     injected = {d.train for d in trial.scenario.delays}
     return dict(
@@ -54,7 +75,7 @@ def bootstrap(values, seed, samples=2000):
     rng = random.Random(seed)
     n = len(values)
     draws = sorted(sum(rng.choices(values, k=n)) / n for _ in range(samples))
-    return [draws[int(samples * .025)], draws[int(samples * .975) - 1]]
+    return [draws[int(samples * 0.025)], draws[int(samples * 0.975) - 1]]
 
 
 def variants(settings, factor):
@@ -68,8 +89,11 @@ def variants(settings, factor):
 def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario()):
     """Sample trips uniformly, adding the same shocks in each arm."""
     left, right = variants(settings, factor)
-    population = sorted(k for k, t in net.trains.items()
-                        if not line or t.name.split()[0].casefold() == line.casefold())
+    population = sorted(
+        k
+        for k, t in net.trains.items()
+        if not line or t.name.split()[0].casefold() == line.casefold()
+    )
     if not 1 <= shocks <= min(len(population), 100):
         raise ValueError(f"Choose 1–100 shocks within the {len(population)} eligible trains")
     if runs < 1:
@@ -90,13 +114,23 @@ def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario(
         rows.append(row)
     diff = [r["a_minus_b_s"] for r in rows]
     summary = dict(
-        factor=factor, a=asdict(left), b=asdict(right), scenario=asdict(scenario),
-        runs=runs, seed=seed, shocks=shocks, line=line, eligible=len(population),
+        factor=factor,
+        a=asdict(left),
+        b=asdict(right),
+        scenario=asdict(scenario),
+        runs=runs,
+        seed=seed,
+        shocks=shocks,
+        line=line,
+        eligible=len(population),
         mean_a_net_s=mean(r["a_net_s"] for r in rows),
         mean_b_net_s=mean(r["b_net_s"] for r in rows),
-        mean_a_minus_b_s=mean(diff), sd_s=stdev(diff) if runs > 1 else None,
-        paired_mean_95pct_s=bootstrap(diff, seed), ties=diff.count(0),
-        a_lower=sum(d < 0 for d in diff), b_lower=sum(d > 0 for d in diff),
+        mean_a_minus_b_s=mean(diff),
+        sd_s=stdev(diff) if runs > 1 else None,
+        paired_mean_95pct_s=bootstrap(diff, seed),
+        ties=diff.count(0),
+        a_lower=sum(d < 0 for d in diff),
+        b_lower=sum(d > 0 for d in diff),
     )
     return summary, rows
 
@@ -105,23 +139,41 @@ def event_rows(net, trial, baseline):
     for k, train in net.trains.items():
         events = trial.events[k]
         for i, (call, e) in enumerate(zip(train.calls, events)):
-            last = i == len(events)-1
-            yield dict(trip_id=k, service=train.name, operator=train.operator,
-                       profile=train.profile, index=i, stop_id=call.station,
-                       station=net.stations[call.station].name, published=call.published,
-                       scheduled_arr_s=call.arrival, scheduled_dep_s="" if last else call.departure,
-                       arrival_s=e.arrival, departure_s="" if last else e.departure,
-                       baseline_arr_s=baseline.events[k][i].arrival,
-                       primary_s=e.primary, hold_s=e.wait, last_hold_reason=e.cause,
-                       last_blocker=e.blocker, approach_s=e.approach, ahead=e.ahead,
-                       speed_loss_s=e.speed_loss, recovered_s=e.recovered)
+            last = i == len(events) - 1
+            yield dict(
+                trip_id=k,
+                service=train.name,
+                operator=train.operator,
+                profile=train.profile,
+                index=i,
+                stop_id=call.station,
+                station=net.stations[call.station].name,
+                published=call.published,
+                scheduled_arr_s=call.arrival,
+                scheduled_dep_s="" if last else call.departure,
+                arrival_s=e.arrival,
+                departure_s="" if last else e.departure,
+                baseline_arr_s=baseline.events[k][i].arrival,
+                primary_s=e.primary,
+                background_s=e.background,
+                incident_s=e.incident,
+                extra_stop_s=e.stop_loss,
+                hold_s=e.wait,
+                last_hold_reason=e.cause,
+                last_blocker=e.blocker,
+                approach_s=e.approach,
+                ahead=e.ahead,
+                speed_loss_s=e.speed_loss,
+                recovered_s=e.recovered,
+            )
 
 
 def write_results(folder, metadata, filename, records):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "summary.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2)
-                                          + "\n", encoding="utf-8")
+    (folder / "summary.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     with (folder / filename).open("w", newline="", encoding="utf-8-sig") as f:
         rows = iter(records)
         first = next(rows)

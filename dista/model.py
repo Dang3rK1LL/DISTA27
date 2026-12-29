@@ -1,17 +1,19 @@
 """One event queue, two separation rules. All times are integer service seconds."""
+
 from collections import defaultdict
 from dataclasses import dataclass
 from heapq import heappop, heappush
 from math import ceil
 
 from .network import Network, edge
+from .traffic import Traffic, sample
 
 
 @dataclass(frozen=True)
 class Profile:
-    length: int         # metres
-    deceleration: float # m/s², illustrative constant
-    speed: int          # km/h, limits recovery
+    length: int  # metres
+    deceleration: float  # m/s², illustrative constant
+    speed: int  # km/h, limits recovery
 
 
 PROFILES = {
@@ -32,12 +34,14 @@ def integer(value, low, high, label):
 class Settings:
     signal: str = "fixed"
     block_m: int = 1500
-    recovery_pct: int = 5
+    recovery_pct: int = 2
     dwell_pct: int = 50
     dispatch: str = "planned"
     tracks: str = "network"
     floor_s: int = 60
     release_s: int = 30
+    traffic: str = "quiet"
+    traffic_seed: int = 42
 
     def __post_init__(self):
         if self.signal not in ("fixed", "moving"):
@@ -46,6 +50,9 @@ class Settings:
             raise ValueError("Choose ready or planned dispatch")
         if self.tracks not in ("network", "single", "double"):
             raise ValueError("Choose network, single or double tracks")
+        if self.traffic not in ("quiet", "sample"):
+            raise ValueError("Choose quiet or sample traffic")
+        integer(self.traffic_seed, 0, 2147483647, "Traffic seed")
         integer(self.block_m, 250, 5000, "Block size")
         integer(self.recovery_pct, 0, 20, "Running recovery")
         integer(self.dwell_pct, 0, 100, "Dwell recovery")
@@ -78,8 +85,10 @@ class Scenario:
     def parse(cls, raw):
         if not isinstance(raw, dict) or set(raw) - {"delays", "restrictions"}:
             raise ValueError("Expected delays and/or restrictions")
-        return cls(tuple(Delay(**d) for d in raw.get("delays", [])),
-                   tuple(Restriction(**r) for r in raw.get("restrictions", [])))
+        return cls(
+            tuple(Delay(**d) for d in raw.get("delays", [])),
+            tuple(Restriction(**r) for r in raw.get("restrictions", [])),
+        )
 
     def validate(self, network):
         if len(self.delays) + len(self.restrictions) > 100:
@@ -88,7 +97,7 @@ class Scenario:
             if d.train not in network.trains:
                 raise ValueError(f"Unknown train {d.train} on {network.day}")
             calls = network.trains[d.train].calls
-            integer(d.index, 0, len(calls)-2, "Departure index")
+            integer(d.index, 0, len(calls) - 2, "Departure index")
             if not calls[d.index].published:
                 raise ValueError("Choose a published departure for the delay")
             integer(d.seconds, 1, 86400, "Delay in seconds")
@@ -120,6 +129,9 @@ class Event:
     recovered: int = 0
     approach: int = 0
     ahead: str = ""
+    background: int = 0
+    incident: int = 0
+    stop_loss: int = 0
 
 
 @dataclass(slots=True)
@@ -128,6 +140,8 @@ class Run:
     scenario: Scenario
     events: dict[str, list[Event]]
     terminal: dict[str, int]
+    day: str
+    background: dict[str, Traffic]
 
 
 @dataclass(slots=True)
@@ -138,9 +152,23 @@ class Movement:
     length: int
 
 
-def run(net: Network, settings=Settings(), scenario=Scenario()):
+def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=None):
     """Reserve one link at a time. A blocked train returns to the queue."""
     scenario.validate(net)
+    if settings.traffic == "sample":
+        if background is not None:
+            raise ValueError("Use either sampled or supplied background delays")
+        background = sample(net, settings.traffic_seed)
+    background = {} if background is None else dict(background)
+    for key, traffic in background.items():
+        if key not in net.trains:
+            raise ValueError(f"Unknown background train {key}")
+        calls = net.trains[key].calls
+        integer(traffic.leg, 0, len(calls) - 2, "Incident leg")
+        if traffic.at_stop and (traffic.leg == 0 or not calls[traffic.leg].published):
+            raise ValueError("A background hold requires an intermediate passenger stop")
+        integer(traffic.origin, 0, 86400, "Background seconds")
+        integer(traffic.incident, 0, 86400, "Incident seconds")
     shocks = defaultdict(int)
     limits = defaultdict(list)
     for d in scenario.delays:
@@ -159,7 +187,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
     def arrive(key, i, arrival):
         train = net.trains[key]
         call = train.calls[i]
-        if i == len(train.calls)-1:
+        if i == len(train.calls) - 1:
             terminal[key] = arrival - call.arrival
             events[key].append(Event(arrival, arrival))
             return
@@ -167,13 +195,26 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         spare = min(max(dwell - 30, 0), dwell * settings.dwell_pct // 100)
         ready = max(call.departure, arrival + dwell - spare)
         primary = shocks.get((key, i), 0)
-        events[key].append(Event(arrival, ready + primary, primary,
-                                 recovered=arrival + dwell - ready))
-        ready += primary
+        traffic = background.get(key)
+        extra = traffic.origin if traffic and i == 0 else 0
+        incident = traffic.incident if traffic and i == traffic.leg else 0
+        hold = incident if traffic and traffic.at_stop else 0
+        events[key].append(
+            Event(
+                arrival,
+                ready + primary + extra + hold,
+                primary,
+                recovered=arrival + dwell - ready,
+                background=extra,
+                incident=incident - hold,
+                stop_loss=hold,
+            )
+        )
+        ready += primary + extra + hold
         priority = 1
         if settings.dispatch == "planned" and not call.published:
             # Only a train already en route to this node can claim a pass.
-            inbound[call.station, train.calls[i+1].station][key] = (ready, i)
+            inbound[call.station, train.calls[i + 1].station][key] = (ready, i)
             priority = 0
         return (ready, priority, ready, key, i)
 
@@ -190,7 +231,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         now, priority, ready, key, i = continuation if inside else heappop(queue)
         continuation = None
         train = net.trains[key]
-        a, b = train.calls[i:i+2]
+        a, b = train.calls[i : i + 2]
         u, v = a.station, b.station
         pair = edge(u, v)
         link = net.links[pair]
@@ -198,8 +239,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         runtime = b.arrival - a.departure
         speed = min(profile.speed / 3.6, max(8.33, link.length / runtime))
         block = link.length / ceil(link.length / settings.block_m)
-        single = settings.tracks == "single" or (
-            settings.tracks == "network" and link.tracks == 1)
+        single = settings.tracks == "single" or (settings.tracks == "network" and link.tracks == 1)
         event = events[key][i]
         section = link.section if single else 0
 
@@ -211,7 +251,9 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
             if section and section in release:
                 clear, owner, start = release[section]
                 # Do not keep extending a convoy past a waiting opposing train.
-                turn_due = any(side != u and when <= ready for side, when in queued[section].values())
+                turn_due = any(
+                    side != u and when <= ready for side, when in queued[section].values()
+                )
                 if clear > now and not (link.following and start == u and not turn_due):
                     enter, cause, blocker = clear, "section", owner
                     queued[section][key] = u, ready
@@ -227,12 +269,16 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         # A long stop or an origin may encode a planned overtake. Hold the
         # local briefly if a confirmed through train is due within two minutes
         # and timetabled to get ahead within the next three common links.
-        if (settings.dispatch == "planned" and a.published and not inside and
-                (i == 0 or a.departure - a.arrival >= 120)):
+        if (
+            settings.dispatch == "planned"
+            and a.published
+            and not inside
+            and (i == 0 or a.departure - a.arrival >= 120)
+        ):
             for other, (due, j) in inbound.get((u, v), {}).items():
                 if now < due <= ready + 120 and due > enter:
                     express = net.trains[other].calls
-                    for x, y in zip(train.calls[i+1:i+4], express[j+1:j+4]):
+                    for x, y in zip(train.calls[i + 1 : i + 4], express[j + 1 : j + 4]):
                         if x.station != y.station:
                             break
                         if y.arrival < x.arrival:
@@ -240,8 +286,10 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
                             break
 
         # A timetable margin can absorb delay, but cannot create early arrival.
-        spare = min(runtime * settings.recovery_pct // 100,
-                    max(0, runtime - ceil(link.length * 3.6 / profile.speed)))
+        spare = min(
+            runtime * settings.recovery_pct // 100,
+            max(0, runtime - ceil(link.length * 3.6 / profile.speed)),
+        )
         free_exit = max(b.arrival, enter + runtime - spare)
         exit_at = free_exit
         rules = limits.get(pair, ())
@@ -249,6 +297,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
             if r.kmh and r.start <= enter < r.end:
                 exit_at = max(exit_at, enter + ceil(link.length * 3.6 / r.kmh))
         speed_loss = exit_at - free_exit
+        exit_at += event.incident
         if front and front.exit + gap > exit_at:
             exit_at = front.exit + gap
         for r in rules:
@@ -269,14 +318,18 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
         event.departure = now
         event.speed_loss = speed_loss
         event.recovered += now + runtime - free_exit
-        event.approach = exit_at - free_exit - speed_loss
+        event.approach = exit_at - free_exit - speed_loss - event.incident
         if event.approach:
             event.ahead = front.train
         if priority == 0:
             del inbound[u, v][key]
         last[u, v] = Movement(key, now, exit_at, profile.length)
-        request = arrive(key, i+1, exit_at)
-        if section and request and net.links[edge(v, train.calls[i+2].station)].section == section:
+        request = arrive(key, i + 1, exit_at)
+        if (
+            section
+            and request
+            and net.links[edge(v, train.calls[i + 2].station)].section == section
+        ):
             continuation = request
         else:
             if section:
@@ -286,4 +339,4 @@ def run(net: Network, settings=Settings(), scenario=Scenario()):
 
     if len(terminal) != len(net.trains):
         raise RuntimeError("Not all trains reached their last recorded call")
-    return Run(settings, scenario, events, terminal)
+    return Run(settings, scenario, events, terminal, net.day, background)

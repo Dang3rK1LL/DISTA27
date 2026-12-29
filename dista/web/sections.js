@@ -28,7 +28,7 @@ function coverageDialog() {
     <p>${number(a.calls)} published calls and ${number(a.passes)} estimated passes. Links represent travel between adjacent model points. One physical railway may contain many links.</p>
     <h3>Station evidence</h3>
     <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
-    <p>${a.extra_points} additional railway operating points allow trains to meet between passenger stops. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
+    <p>${a.extra_points} additional operating points mark junctions and places where trains can meet. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
     <h3>Distance and route</h3>
     <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use available GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
     <h3>Outside the simulation</h3><p>${a.excluded.non_rail||0} non-rail trips and ${a.excluded.fewer_than_two_calls||0} rail trips with no usable leg.</p>

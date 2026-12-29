@@ -68,6 +68,9 @@ function settingsDialog() {
     <div class="grid">${field('Signalling','signal',choices('signal',[['fixed','Fixed block'],['moving','Moving block']]))}
     ${field('Dispatch','dispatch',choices('dispatch',[['planned','Planned passes'],['ready','First ready']]))}</div>
     ${field('Track assumptions','tracks',choices('tracks',[['network','Network estimates'],['single','All single · stress test'],['double','All separate directions']]))}
+    <div class="grid">${field('Background delays','traffic',choices('traffic',[['quiet','None'],['sample','Sample April data']]))}
+    ${num('Traffic seed','traffic_seed',s.traffic_seed,0,2147483647)}</div>
+    <div class="note">Sample starting and en-route delays from 1–10 April 2026. A seed repeats the same delays for this day across both signalling modes.</div>
     <div class="grid">${num('Target block (m)','block_m',s.block_m,250,5000)}
     ${num('Gap floor (s)','floor_s',s.floor_s,10,300)}
     ${num('Run recovery (%)','recovery_pct',s.recovery_pct,0,20)}
@@ -92,7 +95,9 @@ function scenarioDialog() {
       return item(t.name+' → '+dest(t),time(c[2])+' · '+stopName(c[0])+' · '+mins(d.seconds,true),'delays',i);
     }).join('')}
     ${sc.restrictions.map((r,i)=>item(stopName(r.a)+' ↔ '+stopName(r.b),time(r.start)+'–'+time(r.end)+' · '+(r.kmh?r.kmh+' km/h':'Closed'),'restrictions',i)).join('')}
-    ${sc.delays.length+sc.restrictions.length?'<button class="outline" data-action="reset">Remove all interventions</button>':'<p>No interventions. Any delay comes from the model constraints.</p>'}
+    ${sc.delays.length+sc.restrictions.length?'<button class="outline" data-action="reset">Remove all interventions</button>':'<p>No interventions added.</p>'}
+    <hr><p>Background delays · ${data.settings.traffic==='sample'?'April sample, seed '+data.settings.traffic_seed:'Off'}</p>
+    <button class="text" data-action="settings">Change model settings ${icon('right')}</button>
     <hr><p class="note">Select a service on the map or timetable to add a departure delay or line restriction. Each edit replays the day.</p>
     <div class="menu"><button data-action="board">${icon('list')}Choose a service</button>
     <button data-action="load">${icon('switch')}Load a saved JSON case</button>
@@ -113,6 +118,9 @@ function traceDialog() {
   const rows=t.events.map((e,i)=>{
     const parts=[];
     if (e.primary) parts.push('Added at departure · '+mins(e.primary));
+    if (e.background) parts.push('Sampled starting delay · '+mins(e.background));
+    if (e.incident) parts.push('Extra running time · '+mins(e.incident));
+    if (e.stop_loss) parts.push('Extra time at stop · '+mins(e.stop_loss));
     if (e.wait) parts.push('Held '+mins(e.wait)+' · '+e.cause);
     if (e.approach) parts.push('Approach wait · '+mins(e.approach));
     if (e.speed_loss) parts.push('Speed restriction · '+mins(e.speed_loss));

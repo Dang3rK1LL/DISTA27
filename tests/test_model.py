@@ -1,11 +1,12 @@
 """Tiny hand-checkable railways, followed by conservation on the real day."""
+
+import unittest
 from collections import defaultdict
 from dataclasses import replace
 from itertools import pairwise
-import unittest
 
 from dista.gtfs import Call, Station, Train, load
-from dista.model import Delay, PROFILES, Restriction, Scenario, Settings, headway, run
+from dista.model import PROFILES, Delay, Restriction, Scenario, Settings, headway, run
 from dista.network import Link, Network, build, edge, passing_sections
 
 
@@ -22,13 +23,12 @@ def line(*schedules, tracks=1):
 
 class EngineTests(unittest.TestCase):
     def test_passenger_halt_is_not_a_passing_loop(self):
-        net = line([("A", 0), ("B", 300, 180), ("C", 780)],
-                   [("C", 30), ("B", 330), ("A", 630)])
+        net = line([("A", 0), ("B", 300, 180), ("C", 780)], [("C", 30), ("B", 330), ("A", 630)])
         net.stations["B"] = Station("B", 0, 0, meeting="halt")
         passing_sections(net)
         self.assertEqual(run(net).events["x"][0].departure, 810)
         x = run(net, scenario=Scenario((Delay("w", 1, 120),)))
-        self.assertEqual(x.events["x"][0].departure, 780 + 120 - 15 + 30)
+        self.assertEqual(x.events["x"][0].departure, 780 + 120 - 6 + 30)
         self.assertEqual(x.events["x"][0].cause, "section")
         self.assertEqual(run(net, Settings(tracks="double")).events["x"][0].departure, 30)
 
@@ -37,12 +37,12 @@ class EngineTests(unittest.TestCase):
         trial = run(net)
         self.assertEqual(trial.events["x"][0].departure, 330)
         self.assertEqual(trial.events["x"][0].blocker, "w")
-        self.assertEqual(trial.terminal["x"], 225)
+        self.assertEqual(trial.terminal["x"], 234)
         self.assertEqual(run(net, Settings(tracks="double")).terminal["x"], 0)
 
     def test_recovery_and_no_cap(self):
         net = line([("A", 0), ("B", 300, 120), ("C", 720)])
-        x = run(net, scenario=Scenario((Delay("w", 0, 3600),)))
+        x = run(net, Settings(recovery_pct=5), Scenario((Delay("w", 0, 3600),)))
         self.assertEqual(x.terminal["w"], 3600 - 15 - 60 - 15)
         self.assertEqual(x.events["w"][1].recovered, 75)
         self.assertEqual(run(net, scenario=Scenario((Delay("w", 0, 10),))).terminal["w"], 0)
@@ -57,8 +57,9 @@ class EngineTests(unittest.TestCase):
 
     def test_closure_prevents_overlap_even_for_in_flight_train(self):
         net = line([("A", 100), ("B", 400)], [("B", 500), ("A", 800)])
-        scenario = Scenario(restrictions=(Restriction("B", "A", 300, 700),
-                                          Restriction("A", "B", 650, 900)))
+        scenario = Scenario(
+            restrictions=(Restriction("B", "A", 300, 700), Restriction("A", "B", 650, 900))
+        )
         x = run(net, scenario=scenario)
         self.assertEqual(x.events["w"][0].departure, 900)
         self.assertEqual(x.events["w"][0].cause, "closure")
@@ -74,7 +75,9 @@ class EngineTests(unittest.TestCase):
     def test_planned_pass(self):
         n = line([("A", 0), ("B", 300), ("C", 600)], [("B", 270), ("C", 750)])
         t = n.trains["w"]
-        n.trains["w"] = replace(t, calls=(t.calls[0], replace(t.calls[1], published=False), t.calls[2]))
+        n.trains["w"] = replace(
+            t, calls=(t.calls[0], replace(t.calls[1], published=False), t.calls[2])
+        )
         self.assertEqual(run(n).terminal["w"], 0)
         self.assertGreater(run(n, Settings(dispatch="ready")).terminal["w"], 0)
         with self.assertRaises(ValueError):
@@ -95,8 +98,8 @@ class FullDayTests(unittest.TestCase):
     def test_separation_and_accounting(self):
         n = build(load())
         scenario = Scenario((Delay("31236520_2138.", 0, 600),))
-        for mode in ("fixed", "moving"):
-            s = Settings(signal=mode)
+        for mode in ("fixed", "moving", "sample"):
+            s = Settings(signal=mode) if mode != "sample" else Settings(traffic="sample")
             x = run(n, s, scenario)
             self.assertEqual(set(x.terminal), set(n.trains))
             moves = defaultdict(list)
@@ -104,20 +107,39 @@ class FullDayTests(unittest.TestCase):
             for k, t in n.trains.items():
                 events = x.events[k]
                 self.assertEqual(len(events), len(t.calls))
-                balance = sum(e.primary + e.wait + e.approach + e.speed_loss - e.recovered for e in events)
+                balance = sum(
+                    e.primary
+                    + e.background
+                    + e.incident
+                    + e.stop_loss
+                    + e.wait
+                    + e.approach
+                    + e.speed_loss
+                    - e.recovered
+                    for e in events
+                )
                 self.assertEqual(balance, x.terminal[k])
                 for i, (a, b) in enumerate(pairwise(t.calls)):
-                    p, q = events[i:i+2]
+                    p, q = events[i : i + 2]
                     self.assertGreaterEqual(p.departure, max(p.arrival, a.departure))
                     self.assertGreaterEqual(q.arrival, b.arrival)
                     self.assertGreater(q.arrival, p.departure)
                     moves[edge(a.station, b.station)].append(
-                        (p.departure, q.arrival, a.station, t.profile, b.arrival - a.departure))
+                        (p.departure, q.arrival, a.station, t.profile, b.arrival - a.departure)
+                    )
                     link = n.links[edge(a.station, b.station)]
                     if link.section:
-                        if not i or n.links[edge(t.calls[i-1].station, a.station)].section != link.section:
+                        if (
+                            not i
+                            or n.links[edge(t.calls[i - 1].station, a.station)].section
+                            != link.section
+                        ):
                             begin = (p.departure, a.station)
-                        if i+2 == len(t.calls) or n.links[edge(b.station, t.calls[i+2].station)].section != link.section:
+                        if (
+                            i + 2 == len(t.calls)
+                            or n.links[edge(b.station, t.calls[i + 2].station)].section
+                            != link.section
+                        ):
                             bookings[link.section].append((*begin, q.arrival, link.following))
             for entries in bookings.values():
                 for (_, u, end, following), (start, v, _, _) in pairwise(sorted(entries)):
@@ -132,10 +154,11 @@ class FullDayTests(unittest.TestCase):
                             p = PROFILES[profile]
                             speed = min(p.speed / 3.6, max(8.33, link.length / duration))
                             from math import ceil
+
                             block = link.length / ceil(link.length / s.block_m)
                             gap = headway(p, length, speed, block, s)
-                            self.assertGreaterEqual(start-old_start, gap)
-                            self.assertGreaterEqual(end-old_end, gap)
+                            self.assertGreaterEqual(start - old_start, gap)
+                            self.assertGreaterEqual(end - old_end, gap)
                         elif link.tracks == 1:
-                            self.assertGreaterEqual(start-old_end, s.release_s)
+                            self.assertGreaterEqual(start - old_end, s.release_s)
                     previous[station] = (start, end, PROFILES[profile].length)

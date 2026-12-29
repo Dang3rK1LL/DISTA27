@@ -43,7 +43,7 @@ function renderInspector(full) {
       if (!pub && !showPass) return '';
       const e=t.events[i], at=i===end?e.arrival:e.departure, scheduled=i===end?a:d;
       const diff=at-scheduled;
-      const cause=e.primary?'Added '+mins(e.primary):e.wait?e.cause+' · '+mins(e.wait):e.approach?'Approach · '+mins(e.approach):e.speed_loss?'Speed limit':!pub?'Pass':'';
+      const cause=e.primary?'Added '+mins(e.primary):e.background?'Starting delay · '+mins(e.background):e.stop_loss?'Extra stop · '+mins(e.stop_loss):e.incident?'Extra run · '+mins(e.incident):e.wait?e.cause+' · '+mins(e.wait):e.approach?'Approach · '+mins(e.approach):e.speed_loss?'Speed limit':!pub?'Pass':'';
       const current=i===pos && (!ride || !ride.part);
       return `<button class="stop ${i<=pos?'past':''} ${current?'current':''} ${pub?'':'pass'}" data-action="event" data-index="${i}">
         <span class="node"></span><span class="name">${esc(stopName(k))}${cause?'<small>'+esc(cause)+'</small>':''}</span>
@@ -129,7 +129,7 @@ function comparison() {
     <button class="primary" data-action="export">${icon('download')}Export</button></div></div>
     <div class="grid">
       <div class="panel"><h2>Impact of the scenario</h2>
-        <p class="note">Each result subtracts the same signalling mode’s undisturbed run. Minutes are summed across train arrivals at their final stop.</p>
+        <p class="note">Each result subtracts a control with the same signalling and background delays. Minutes are summed across train arrivals at their final stop.</p>
         <div class="big">${mins(difference,true)}</div><p class="muted">Fixed minus moving · net change</p>
         ${block('Net change in terminal delay','net_s')}
         <p class="note">${fixed.net_s<0||moving.net_s<0?'Bar lengths show magnitudes. Negative values mean less delay than the control. ':''}One simulated day with the same interventions. These are model outputs, not observed performance.</p>
@@ -137,7 +137,7 @@ function comparison() {
       <div class="panel">
         <h2>Delay accounting</h2>
         <div class="scroll"><table><thead><tr><th>Measure</th><th>Fixed</th><th>Moving</th></tr></thead><tbody>
-          ${measure('Undisturbed','baseline_s')+measure('With scenario','terminal_s')+measure('Added','added_s')+measure('Saved','saved_s')+
+          ${measure('Control','baseline_s')+measure('With scenario','terminal_s')+measure('Added','added_s')+measure('Saved','saved_s')+
              measure('Net change','net_s')+measure('Affected trains','affected',number)+measure('Over 5 min late','late_5m',number)}
         </tbody></table></div>
         <p class="note">Affected counts final arrivals more than 30 seconds later than the control. A different train order can also save time.</p>
@@ -150,6 +150,7 @@ function comparison() {
         <p>${number(data.audit.geometry.shape||0)} shape-based links out of ${number(data.audit.links)}</p>
         <p>${data.settings.block_m} m target block · ${data.settings.floor_s} s minimum gap</p>
         <p>${data.settings.recovery_pct}% running recovery · ${data.settings.dwell_pct}% dwell recovery</p>
+        <p>Background delays · ${data.settings.traffic==='sample'?'April sample, seed '+data.settings.traffic_seed:'Off'}</p>
         <p class="note">Feed ${esc(data.feed)} · DISTA27 v${esc(data.model)}. Infrastructure assumptions and timetable rounding can create delays before an intervention.</p>
         <button class="text" data-action="settings">Change assumptions ${icon('right')}</button>
       </div>
