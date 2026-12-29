@@ -240,7 +240,7 @@ TRUNKS = (
     "Budapest-Déli|Budapest-Kelenföld|Budaörs|Tatabánya|Győr|Hegyeshalom",
     "Budapest-Keleti|Ferencváros|Budapest-Kelenföld",
     "Ferencváros|Kőbánya-Kispest",
-    "Budapest-Kelenföld|Budafok|Kastélypark|Érd alsó|Tárnok|Székesfehérvár|Szabadbattyán",
+    "Budapest-Kelenföld|Albertfalva|Budafok|Kastélypark|Érd alsó|Tárnok|Székesfehérvár|Szabadbattyán",
     "Budafok|Háros|Érd felső|Érd|Százhalombatta|Iváncsa|Pusztaszabolcs",
     "Százhalombatta|Dunai Finomító|Ercsi|Iváncsa",
     "Budapest-Nyugati|Rákosrendező|Rákospalota-Újpest|Göd|Vác|Szob",
@@ -269,6 +269,11 @@ def assign_tracks(network):
             for x, y in pairwise(shortest(graph, u, v, limit)):
                 link = network.links[edge(x, y)]
                 link.tracks, link.basis = 2, "trunk"
+    # The shorter line 30 path would win a search between the same two
+    # stops. The direct link is line 40, also double track.
+    for (u, v), link in network.links.items():
+        if link.line == "40" and {u, v} == {"3640", "824"}:
+            link.tracks, link.basis = 2, "trunk"
 
     # Repeated opposing occupancy can also mean an unobserved passing loop.
     # For such links relax the constraint, but label the inference separately.
@@ -283,7 +288,7 @@ def assign_tracks(network):
             x != y and end - start > 60 for (_, end, x), (start, _, y) in pairwise(sorted(entries))
         )
         # A known single track takes precedence over timetable inference.
-        if overlap >= 2 and network.links[key].line not in {"2", "135"}:
+        if overlap >= 2 and network.links[key].line not in {"2", "30M", "32", "135"}:
             link = network.links[key]
             link.tracks, link.basis = 2, "overlap"
     network.audit["capacity"] = dict(Counter(x.basis for x in network.links.values()))

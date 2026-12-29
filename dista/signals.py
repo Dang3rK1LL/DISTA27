@@ -147,19 +147,38 @@ def make_spans(net, records):
     for a, b in net.links:
         adjacent[a].append(b)
         adjacent[b].append(a)
+
+    def link(u, v):
+        return net.links[(u, v) if u < v else (v, u)]
+
+    # A shared GTFS halt can have two independent through lines. Continue
+    # only along a unique pair of double-track links with the same line ID.
+    continuations = {}
+    for k, others in adjacent.items():
+        if len(others) != 4 or net.stations[k].meeting != "halt":
+            continue
+        by_line = defaultdict(list)
+        for b in others:
+            part = link(k, b)
+            if part.line and part.tracks == 2:
+                by_line[part.line].append(b)
+        if len(by_line) == 2 and all(len(pair) == 2 for pair in by_line.values()):
+            for u, v in by_line.values():
+                continuations[u, k] = v
+                continuations[v, k] = u
     boundaries = {
         k
         for k, s in net.stations.items()
-        if s.meeting not in {"halt", "no_meet"} or s.spacing == "junction" or len(adjacent[k]) != 2
+        if s.meeting not in {"halt", "no_meet"}
+        or s.spacing == "junction"
+        or (len(adjacent[k]) != 2 and not (adjacent[k] and (adjacent[k][0], k) in continuations))
     }
     for t in net.trains.values():
         boundaries.update((t.calls[0].station, t.calls[-1].station))
         for a, b, c in zip(t.calls, t.calls[1:], t.calls[2:]):
-            if a.station == c.station:
+            expected = continuations.get((a.station, b.station))
+            if a.station == c.station or (expected and expected != c.station):
                 boundaries.add(b.station)
-
-    def link(u, v):
-        return net.links[(u, v) if u < v else (v, u)]
 
     for k, others in adjacent.items():
         if len({link(k, b).tracks for b in others}) > 1:
@@ -173,6 +192,10 @@ def make_spans(net, records):
                 continue
             nodes = [start, other]
             while nodes[-1] not in boundaries:
+                nxt = continuations.get((nodes[-2], nodes[-1]))
+                if nxt:
+                    nodes.append(nxt)
+                    continue
                 a, b = adjacent[nodes[-1]]
                 nodes.append(a if a != nodes[-2] else b)
             names = net.stations[start].name, net.stations[nodes[-1]].name

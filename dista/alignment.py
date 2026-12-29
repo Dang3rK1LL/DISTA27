@@ -37,6 +37,8 @@ def connect_lines(lines, paths, added, distances):
     the two independent kilometre systems meet at exactly the same code.
     """
     routes = (
+        (("30", "03152", "03153"), ("32", "03153", "05827")),
+        (("40", "05819", "40717"), ("30M", "40717", "03160")),
         (("41", "06288", "06197"), ("40M", "06197", "43463"), ("40", "43463", "07260")),
         (("40E", "05850", "05852"), ("40", "05852", "05868")),
         (("140", "17228", "17210"), ("135", "17210", "18531")),
@@ -112,6 +114,14 @@ def refine(table, paths):
             continue
         lines[row["operator"], row["line"]].append(row.copy())
 
+    # Trains to Nyíregyháza continue from 80 over 80V. The last VPE
+    # point is also the first of 80V. Use a continuous distance counter.
+    main = lines.get(("MÁV", "80"), [])
+    branch = lines.get(("MÁV", "80V"), [])
+    if main and len(branch) == 2 and main[-1]["code"] == branch[0]["code"] == "42135":
+        mark = int(main[-1]["tariff_m"]) + int(branch[1]["tariff_m"])
+        main.append(dict(branch[1], tariff_m=str(mark)))
+
     routes = defaultdict(set)
     spans = defaultdict(list)
     for records in lines.values():
@@ -170,7 +180,7 @@ def refine(table, paths):
             next_row = rows[i + 1] if span > 0 else rows[i]
             distances[u, v] = Distance(
                 abs(marks[i + 1] - marks[i]),
-                rows[i]["line"],
+                next_row["line"],
                 source,
                 next_row["rule"],
                 next_row["reference"],
@@ -185,4 +195,14 @@ def refine(table, paths):
         if len(set(expanded)) == len(expanded):
             paths[pair] = tuple(expanded)
     connect_lines(lines, paths, added, distances)
+    # Lines 30 and 40 have different pairs of tracks through the same
+    # GTFS stop at Budafok. Line 40 skips Albertfalva. The feed's direct
+    # Kelenföld–Budafok calls are on the Háros side. Local line 30 trains
+    # call at Albertfalva, and through line 30 trains continue to Kastélypark.
+    if distances.get(("3640", "824")) and distances["3640", "824"].line == "40":
+        for pair, route in paths.items():
+            if {"3640", "824", "823"} <= set(route) and (
+                "239" in route or set(pair) == {"3640", "824"}
+            ):
+                paths[pair] = tuple(k for k in route if k != "823")
     return added, distances

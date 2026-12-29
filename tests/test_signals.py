@@ -108,7 +108,7 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(lengths(reverse), [741, 669, 827])
         self.assertEqual(layouts["Budapest-Nyugati", "Rákosrendező"].offsets(3100)[0], (2311, 2744))
         open_line = layouts["Kaba", "Hajdúszoboszló"].offsets(13000)[0]
-        self.assertEqual(lengths(open_line)[1:-1], [1930, 1910, 1920, 1920])
+        self.assertEqual(lengths(open_line), [1606, 1930, 1910, 1920, 1920, 1606])
         self.assertGreater(len(layouts), 100)
 
     def test_opposite_directions_are_not_interleaved(self):

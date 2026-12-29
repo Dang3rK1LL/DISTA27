@@ -54,9 +54,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
         self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
         self.assertEqual(a["meeting"], {"halt": 504, "meet": 493, "unknown": 47, "no_meet": 45})
-        self.assertEqual(a["links"], 1180)
-        self.assertEqual(a["extra_points"], 49)
-        self.assertEqual(a["tariff_links"], 849)
+        self.assertEqual(a["links"], 1182)
+        self.assertEqual(a["extra_points"], 51)
+        self.assertEqual(a["tariff_links"], 853)
         self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
@@ -78,6 +78,24 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(stops["Alagimajor"].meeting, "halt")
         self.assertEqual(stops["Őrbottyán"].spacing, "station")
         self.assertEqual(stops["Győr"].meeting, "meet")
+
+    def test_separate_approaches_at_shared_passenger_halt(self):
+        n = self.network
+        approaches = [s for s in n.spans if "824" in s.nodes]
+        self.assertEqual(len(approaches), 2)
+        self.assertEqual({s.basis for s in approaches}, {"posts"})
+        self.assertEqual(
+            {s.nodes for s in approaches},
+            {("3640", "823", "824", "65402", "vpe-03137"), ("3640", "824", "239")},
+        )
+        for t in n.trains.values():
+            path = [c.station for c in t.calls]
+            if "239" in path and "824" in path:
+                self.assertNotIn("823", path)
+        self.assertEqual(n.links["242", "vpe-40717"].tracks, 2)
+        self.assertEqual(n.links["828", "vpe-40717"].tracks, 1)
+        self.assertEqual(n.links["243", "vpe-03153"].tracks, 1)
+        self.assertEqual(n.links["1710", "vpe-42135"].line, "80V")
 
     def test_passing_points_and_distances(self):
         n = self.network

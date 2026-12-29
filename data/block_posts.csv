@@ -36,7 +36,10 @@ Gárdony,Ódinnyés forgalmi kitérő,52848 54322 55796,same,50100,30a,64
 Ódinnyés forgalmi kitérő,Székesfehérvár,59322 61190 62910 64642,same,57400,30a,64
 Budapest-Kelenföld,Háros,3134 4558,same,0,40a,59
 Háros,Nagytétény-Diósd,9286,same,6400,40a,59
-Nagytétény-Diósd,Érd,14635,same,11500,40a,59
+Nagytétény-Diósd,Érd elágazás,14635,same,11500,40a,59
+Érd elágazás,Érd,none,same,16700,40a,59
+Érd elágazás,Tárnok,1471,1490,0,40a,60
+Érd alsó elágazás,Érd,none,same,0,40a,59
 Érd,Százhalombatta,21556,same,18600,40a,60
 Százhalombatta,Dunai Finomító,26127,same,24300,40a,60
 Százhalombatta,Ercsi elágazás,26980 29044 31201 33407,same,24300,40a,60-61

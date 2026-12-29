@@ -188,7 +188,7 @@ def line_records(archive, meetings):
             else:
                 continue
             group.append((operator, line, code, mark, stop_id, name, source, spacing, page))
-        if sum(bool(r[4]) for r in group) >= 2 or line == "40M":
+        if sum(bool(r[4]) for r in group) >= 2 or line in {"30M", "32", "40M", "80V"}:
             yield from group
 
 
@@ -201,9 +201,15 @@ def generate(archive_path):
                 source = f"{operator}/2.3.6-1/{page}"
                 facts[name].append((kind, rule, source))
                 if kind == "meet":
+                    # Code 42135 appears twice on line 80, on either side
+                    # of the 80V branch (p.9). Keep the first, the arrival
+                    # from Nyírtelek. The second refers to Sóstóhegy.
+                    if (line, code) == ("80", "42135") and rule == "station":
+                        continue
                     meetings[operator, line, code, name] = rule, source
                 elif code in {
                     "03153",
+                    "40717",
                     "03251",
                     "05852",
                     "05867",

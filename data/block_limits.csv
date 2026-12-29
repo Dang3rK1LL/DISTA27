@@ -4,9 +4,28 @@ Kőbánya felső,Rákos,5448,6807,80-city,19,rakos,8
 Budapest-Keleti,Ferencváros,1812,4330,ferencvaros,21,ferencvaros,19
 Ferencváros,Budapest-Kelenföld,7649,12160,ferencvaros,19,kelenfold,6
 Budapest-Kelenföld,Budaörs,13900,17103,kelenfold,6,kelenfold,6
+Budaörs,Biatorbágy,19250,29148,1-east,15,1-east,26
+Biatorbágy,Herceghalom,30833,36950,1-east,26,1-east,36
+Herceghalom,Bicske,38612,46680,1-east,36,1-east,47
+Bicske,Szárliget,48610,57736,1-east,47,1-east,58
+Szárliget,Tatabánya,59777,69880,1-east,58,1-centre,15
+Tatabánya,Tata,71650,79946,1-centre,15,1-centre,30
+Tata,Almásfüzitő,82175,88499,1-centre,30,1-centre,46
+Ács,Nagyszentjános,114308,122720,1-west,13,1-west,25
+Nagyszentjános,Győrszentiván,124422,132020,1-west,25,1-west,36
+Öttevény,Lébény-Mosonszentmiklós,155301,159540,1-border,62,1-border,72
+Lébény-Mosonszentmiklós,Kimle-Károlyháza,161358,167967,1-border,72,1-border,81
+Kimle-Károlyháza,Mosonmagyaróvár,169920,175238,1-border,81,1-border,91
 Budapest-Nyugati,Rákosrendező,2311,2744,nyugati,10,nyugati,10
 Budapest-Kelenföld,Nagytétény,5760,13754,kelenfold,6,kelenfold,6
 Budapest-Kelenföld,Háros,1710,5947,kelenfold,6,kelenfold,6
+Háros,Nagytétény-Diósd,7759,10812,40a,68,40a,79
+Nagytétény-Diósd,Érd elágazás,12835,16435,40a,79,40a,87
+Érd elágazás,Érd,17033,17800,40a,87,40a,90
+Érd alsó elágazás,Érd,228,904,40a,59,40a,59
+Érd elágazás,Tárnok,263,2491,40a,87,40a,60
+Érd,Százhalombatta,19944,22920,40a,90,40a,100
+Iváncsa forgalmi kitérő,Pusztaszabolcs,42314,46714,40a,110,40a,113
 Nagytétény,Érd alsó elágazás,16880,19990,30a,61,30a,61
 Érd alsó elágazás,Tárnok,21338,23060,30a,62,30a,62
 Tárnok,Martonvásár,25100,31745,30a,62,30a,62
@@ -20,7 +39,27 @@ Solymár,Pilisvörösvár,12794,16013,2,67,2,67
 Pilisvörösvár,Őrhegy A elágazás,17207,18624,2,67,2,67
 Őrhegy B elágazás,Piliscsaba,21152,25094,2,67,2,67
 Rákos,Rákosliget forgalmi kitérő,9432,12987,rakos,8,80a,53
+Rákosliget forgalmi kitérő,Pécel,13946,19275,80a,62,80a,65
 Pécel,Isaszeg,21316,28355,80a,54,80a,54
 Isaszeg,Gödöllő,30370,34577,80a,54,80a,54
 Gödöllő,Babatpuszta forgalmi kitérő,38263,42425,80a,55,80a,55
 Babatpuszta forgalmi kitérő,Aszód,42913,49573,80a,55,80a,55
+Tokaj,Rakamaz,18282,22660,100c,65,100c,77
+Rakamaz,Görögszállás,24262,33234,100c,77,100c,89
+Görögszállás,Nyírtelek,35024,39600,100c,89,100c,102
+Nyírtelek,Nyíregyháza-Északi kitérő,41364,45489,100c,102,100c,115
+Törökszentmiklós,Fegyvernek-Örményes,120640,130112,100-central,11,100-central,11
+Fegyvernek-Örményes,Kisújszállás,132018,145105,100-central,12,100-central,12
+Karcag,Püspökladány,163712,176800,100-central,14,100-central,15
+Kaba,Hajdúszoboszló,189850,200742,100-east,50,100-east,65
+Hajdúszoboszló,Ebes,202960,207877,100-east,65,100-east,79
+Rákos,Rákoshegy,1949,4924,rakos,8,120a,69
+Rákoshegy,Maglód,6878,14000,120a,69,120a,79
+Maglód,Gyömrő,15530,18007,120a,79,120a,89
+Gyömrő,Mende,19552,21421,120a,89,120a,99
+Mende,Sülysáp,23101,28802,120a,99,120a,109
+Sülysáp,Tápiószecső,30620,35989,120a,109,120a,119
+Tápiószecső,Nagykáta,37850,45722,120a,119,120a,131
+Nagykáta,Tápiószele,47601,58330,120a,131,120a,143
+Tápiószele,Tápiógyörgye,59968,65158,120a,143,120a,155
+Tiszatenyő,Kétpó forgalmi kitérő,7831,18021,120,42,120,50

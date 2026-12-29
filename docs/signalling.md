@@ -10,11 +10,11 @@ situations differently.
 | Section | Successive distances in the source | Treatment |
 | --- | --- | --- |
 | Budapest-Keleti towards Kőbánya felső | 827 m, 669 m, 741 m | On the main pair of tracks the listed posts are at 18+12, 26+39 and 33+08. The entry signal at 40+49 ends the third interval. |
-| Kaba towards Hajdúszoboszló | 1,930 m, 1,910 m, 1,920 m, 1,920 m | These are the four interior distances between five listed posts. The two end lengths are estimates. |
+| Kaba towards Hajdúszoboszló | 1,606 m, 1,930 m, 1,910 m, 1,920 m, 1,920 m, 1,606 m | Five intermediate posts between the limits at 1898+50 and 2007+42. |
 
 Sources are the [Kőbánya felső instructions, p. 23](https://www.mavcsoport.hu/sites/default/files/upload/page/kobanya_felso_1.pdf#page=23)
 and [p. 19](https://www.mavcsoport.hu/sites/default/files/upload/page/kobanya_felso_1.pdf#page=19)
-and the [Püspökladány–Debrecen instructions, revision 5, p. 43](https://www.mavcsoport.hu/sites/default/files/upload/page/1392_2023_kofi_puspokladany_-_debrecen_kofi_vu_5._sz._modositassal_egyseges_szerkezetben.pdf#page=43).
+and the [Püspökladány–Debrecen instructions, revision 5, pp. 43, 50 and 65](https://www.mavcsoport.hu/sites/default/files/upload/page/1392_2023_kofi_puspokladany_-_debrecen_kofi_vu_5._sz._modositassal_egyseges_szerkezetben.pdf#page=43).
 Hungarian railway chainage uses hundreds of metres before the plus sign.
 For example, 26+39 means 2,639 m along that reference line. Subtracting
 1,812 m gives 827 m. The two examples show why we avoid assigning one
@@ -117,6 +117,10 @@ The sources span several editions. For instance the
 [Keleti table, p. 12](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-keleti_1.pdf#page=12)
 gives slightly different positions for the same approach. We use the
 Kőbánya felső table for that stretch and do not mix the two sets of posts.
+On the Érd elágazás–Tárnok connector the 30a and 40a instructions disagree
+by 18 m. We use 40a p. 60 for both directions and the 2+63 entry signal in
+the junction's own table on p. 87. Parallel station boundaries can differ
+by a few metres. The model uses a common representative boundary on each side.
 The [Nyugati instructions, pp. 10–12](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-nyugati.pdf#page=10)
 support station spacing on the Rákosrendező route. The model uses a 433 m
 open interval between the listed limits, with the time-gap rule through

@@ -700,6 +700,10 @@ MÁV/GYSEV,30,03616,214300,,Nagyrécse,GYSEV/5.2-5/3,automatic,GYSEV/2.3.6-1/1
 MÁV/GYSEV,30,03624,221000,3622,Nagykanizsa,GYSEV/5.2-5/3,automatic,GYSEV/2.3.6-1/1
 MÁV/GYSEV,30,45518,227800,,Bajcsa forgalmi kitérő,GYSEV/5.2-5/3,automatic,GYSEV/2.3.6-1/1
 MÁV/GYSEV,30,03640,233900,3624,Murakeresztúr,GYSEV/5.2-5/3,automatic,GYSEV/2.3.6-1/1
+MÁV,30M,40717,0,,Érd elágazás,MÁV/5.2-4/15,junction,MÁV/2.3.6-1/4
+MÁV,30M,03160,3500,828,Tárnok,MÁV/5.2-4/15,automatic,MÁV/2.3.6-1/4
+MÁV,32,03153,0,,Érd alsó elágazás,MÁV/5.2-4/15,junction,MÁV/2.3.6-1/4
+MÁV,32,05827,1700,243,Érd,MÁV/5.2-4/15,automatic,MÁV/2.3.6-1/4
 MÁV,35,06288,0,3821,Kaposvár,MÁV/5.2-4/15,manual,MÁV/2.3.6-1/4
 MÁV,35,06270,2200,3820,Kaposszentjakab,MÁV/5.2-4/15,,
 MÁV,35,08243,7600,5006,Toponár,MÁV/5.2-4/15,,
@@ -745,6 +749,7 @@ MÁV,40,47399,10400,1302,Barosstelep,MÁV/5.2-4/16,,
 MÁV,40,05793,11500,240,Nagytétény-Diósd,MÁV/5.2-4/16,automatic,MÁV/2.3.6-1/5
 MÁV,40,05801,14600,241,Érdliget,MÁV/5.2-4/16,,
 MÁV,40,05819,16200,242,Érd felső,MÁV/5.2-4/16,,
+MÁV,40,40717,16700,,Érd elágazás,MÁV/5.2-4/16,junction,MÁV/2.3.6-1/5
 MÁV,40,05827,18600,243,Érd,MÁV/5.2-4/16,automatic,MÁV/2.3.6-1/5
 MÁV,40,05835,24300,244,Százhalombatta,MÁV/5.2-4/16,automatic,MÁV/2.3.6-1/5
 MÁV,40,05852,35600,,Ercsi elágazás,MÁV/5.2-4/16,junction,MÁV/2.3.6-1/5
@@ -1002,7 +1007,7 @@ MÁV,80,43752,250100,1054,Virányos,MÁV/5.2-4/21,,
 MÁV,80,11494,253900,956,Görögszállás,MÁV/5.2-4/21,automatic,MÁV/2.3.6-1/9
 MÁV,80,11502,260000,957,Nyírtelek,MÁV/5.2-4/21,automatic,MÁV/2.3.6-1/9
 MÁV,80,43760,262900,1055,Füzesbokor,MÁV/5.2-4/21,,
-MÁV,80,42135,266100,,Nyíregyháza-Északi kitérő,MÁV/5.2-4/21,station,MÁV/2.3.6-1/9
+MÁV,80,42135,266100,,Nyíregyháza-Északi kitérő,MÁV/5.2-4/21,automatic,MÁV/2.3.6-1/9
 MÁV,80C,11452,0,952,Mezőzombor,MÁV/5.2-4/21,,MÁV/2.3.6-1/10
 MÁV,80C,13417,7100,895,Bodrogkeresztúr,MÁV/5.2-4/21,station,MÁV/2.3.6-1/10
 MÁV,80C,13425,10900,896,Szegi,MÁV/5.2-4/21,,
@@ -1011,6 +1016,8 @@ MÁV,80C,13441,19000,898,Olaszliszka-Tolcsva,MÁV/5.2-4/21,station,MÁV/2.3.6-1/
 MÁV,80C,13458,24100,899,Bodrogolaszi,MÁV/5.2-4/21,,
 MÁV,80C,13466,31500,900,Sárospatak,MÁV/5.2-4/21,station,MÁV/2.3.6-1/10
 MÁV,80C,13482,41200,901,Sátoraljaújhely,MÁV/5.2-4/21,station,MÁV/2.3.6-1/10
+MÁV,80V,42135,0,,Nyíregyháza-Északi kitérő,MÁV/5.2-4/22,station,MÁV/2.3.6-1/9
+MÁV,80V,14019,3200,1710,Nyíregyháza,MÁV/5.2-4/22,station,MÁV/2.3.6-1/9
 MÁV,89,12575,500,,Tiszapalkonya-Erőmű,MÁV/5.2-4/22,automatic,MÁV/2.3.6-1/11
 MÁV,89,12567,2700,1818,Tiszaújváros,MÁV/5.2-4/22,automatic,MÁV/2.3.6-1/11
 MÁV,89,42994,7000,1045,Sajószöged,MÁV/5.2-4/22,,

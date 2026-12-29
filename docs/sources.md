@@ -67,6 +67,18 @@ Other route decisions use the following evidence.
 - The [MÁV account of the Ercsi bypass](https://megallo.mavcsoport.hu/hirvonal/uj-nyomvonalon-epult-vasuti-palyaszakaszt-avattunk)
   informs the separate non-stop alignment. The local and non-stop routes
   merge at Ercsi elágazás, code 05852 on lines 40E and 40.
+- Budafok has one stop ID on two separate approaches. Tariff tables 5.2-4
+  pp. 14–16 put Albertfalva on line 30 and Háros on line 40. Direct calls
+  between Kelenföld and Budafok in this feed take the latter approach.
+  At such a common halt the two pairs of links stay separate when through
+  movements agree with the line numbers. The [30a instructions](https://www.mavcsoport.hu/sites/default/files/upload/page/30a_vonal_42895_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf#page=8)
+  identify single-track connectors from Érd elágazás to Tárnok and Érd
+  alsó elágazás to Érd, coded 30M and 32 in the tariff table.
+  See also the [40a instructions, pp. 59–60 and 87](https://www.mavcsoport.hu/sites/default/files/upload/page/40a_vonal_42692_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf#page=87).
+- Trains from Nyírtelek continue over line 80V to Nyíregyháza at code
+  42135. The [Mezőzombor–Nyíregyháza instructions, p. 39](https://www.mavcsoport.hu/sites/default/files/upload/page/1131_2023_mav_mezozombor_nyiregyhaza_kofi_vu.pdf#page=39)
+  confirm the two posts on the approach. The station-spacing row at the
+  same code on the way to Sóstóhegy describes a different direction.
 - On line 135, annex 2.3.1 p. 9 identifies two double-track stretches. See the
   [MÁV tram-train project](https://www.mavcsoport.hu/mav-szemelyszallitas/bemutatkozas/tram-train-jarmubeszerzes-szeged-hodmezovasarhely-viszonylatra)
   and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)
