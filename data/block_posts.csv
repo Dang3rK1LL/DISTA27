@@ -1,0 +1,109 @@
+from,to,forward_m,reverse_m,origin_m,source,pages
+Budapest-Keleti,Ferencváros,1812 2639 3473,3473 2639,0,ferencvaros,21
+Ferencváros,Budapest-Kelenföld,8247 9625 11208,same,6900,ferencvaros,21
+Ferencváros,Kőbánya-Kispest,1276,same,,ferencvaros,21
+Ferencváros,Kőbánya felső,none,same,,ferencvaros,21
+Budapest-Nyugati,Rákosrendező,none,same,0,nyugati,10-12
+Budapest-Kelenföld,Budaörs,15517,same,12600,1-east,5
+Budaörs,Biatorbágy,20619 22132 23560 24990 26417 27818,same,,1-east,5-6
+Biatorbágy,Herceghalom,32115 33869 35508,same,,1-east,6-7
+Herceghalom,Bicske,40085 41764 43530 45252,same,,1-east,7
+Bicske,Szárliget,50010 51500 53310 54540 56340,56340 54740 53210 51500 50010,,1-east,8
+Szárliget,Tatabánya,61303 63550 65690 67900,same,,1-centre,3-4
+Tatabánya,Környe,2117 3272 4573 5892,same,,1-centre,4
+Tatabánya,Tata,72960 74957 76795 78692,same,,1-centre,4-5
+Tata,Almásfüzitő,83492 85256 87029,same,,1-centre,5-6
+Komárom,Ács,106574 108040 109480 110990,same,,1-west,2
+Ács,Nagyszentjános,115709 117608 119514 121365,same,,1-west,3
+Nagyszentjános,Győrszentiván,125861 127461 129059 130659,same,,1-west,3-4
+Győr,Öttevény,145336 147036 148737 150432 152107,same,,1-border,52
+Öttevény,Lébény-Mosonszentmiklós,156637 158219,same,,1-border,52-53
+Lébény-Mosonszentmiklós,Kimle-Károlyháza,162843 164688 166541,same,,1-border,53
+Kimle-Károlyháza,Mosonmagyaróvár,171230 172561 173890,same,,1-border,54
+Mosonmagyaróvár,Hegyeshalom,178885 180564 182338 184065 185460,same,,1-border,54-55
+Óbuda,Solymár,7550,same,5200,2,66
+Solymár,Pilisvörösvár,14824,same,12300,2,67
+Pilisvörösvár,Őrhegy A elágazás,17474,17557,16700,2,67
+Őrhegy A elágazás,Őrhegy B elágazás,none,same,,2,119
+Őrhegy B elágazás,Piliscsaba,23590 24432,24462 23590,21145,2,67
+Budapest-Kelenföld,Nagytétény,7230 8610 10420 12215 13754,same,4100,30a,61
+Nagytétény,Érd alsó elágazás,18280,19990 18280,15900,30a,61
+Érd alsó elágazás,Tárnok,21338,none,20500,30a,62
+Tárnok,Martonvásár,26590 28350 30345,same,24000,30a,62
+Martonvásár,Kápolnásnyék,34930 37005 39076 41099,same,32600,30a,63
+Kápolnásnyék,Gárdony,45600 46923 48233,same,43300,30a,63
+Gárdony,Ódinnyés forgalmi kitérő,52848 54322 55796,same,50100,30a,64
+Ódinnyés forgalmi kitérő,Székesfehérvár,59322 61190 62910 64642,same,57400,30a,64
+Budapest-Kelenföld,Háros,3134 4558,same,0,40a,59
+Háros,Nagytétény-Diósd,9286,same,6400,40a,59
+Nagytétény-Diósd,Érd,14635,same,11500,40a,59
+Érd,Százhalombatta,21556,same,18600,40a,60
+Százhalombatta,Dunai Finomító,26127,same,24300,40a,60
+Százhalombatta,Ercsi elágazás,26980 29044 31201 33407,same,24300,40a,60-61
+Ercsi elágazás,Iváncsa forgalmi kitérő,37452 39882,same,35600,40a,60-61
+Iváncsa forgalmi kitérő,Pusztaszabolcs,43614 45414,same,42100,40a,60-61
+Pusztaszabolcs,Szabadegyháza,51114 52603 54420,54441 52625 51114,,40,70
+Szabadegyháza,Sárosd,58709 60047,60067 58730,,40,70
+Sárosd,Nagylók,64303 65817 67338,67353 65837 64323,,40,70
+Nagylók,Sárbogárd,71615 73188 74980 76660,76680 75000 73208 71635,,40,70
+Sárbogárd,Rétszilas,81350 82953 84597 85872,85872 84597 82973 81350,,40,70
+Rétszilas,Simontornya,90100 91850 93440 95000,same,,40,71
+Simontornya,Tolnanémedi,99299 100636,same,,40,71
+Tolnanémedi,Pincehely,105053 106875,same,,40,71
+Pincehely,Keszőhidegkút-Gyönk,111415 113247 115186 117017,same,,40,71
+Keszőhidegkút-Gyönk,Szakály-Hőgyész,121622 123042 124637 126233 127829,same,,40,71
+Szakály-Hőgyész,Kurd,132113 133613 135281 136960 138608,138608 136960 135281 133613 132112,,40,71
+Kurd,Döbrököz,143138 144999 146868,same,,40,71
+Döbrököz,Dombóvár,151259 152972 154687 156400,same,,40,72
+Dombóvár elágazás,Vásárosdombó,162629 164164,164165 162630,,40,72
+Vásárosdombó,Sásd,168351 170051,same,,40,72
+Sásd,Godisa,174423,same,,40,72
+Godisa,Abaliget,179050 180885 182650 184446,184446 182650 180940 179050,,40,72
+Abaliget,Bükkösd,188680 190420,190422 188699,,40,72
+Bükkösd,Szentlőrinc,198001 200003 202002 203910,203928 202021 200016 198018,,40,72
+Szentlőrinc,Bicsérd,21152,same,,40,73
+Bicsérd,Mecsekalja-Cserkút,16579 14891 13204,13203 14890 16577,,40,73
+Mecsekalja-Cserkút,Pécs,9126 7615,7615 9125,,40,73
+Budapest-Keleti,Kőbánya felső,1812 2639 3308,3308 2639,0,80-city,23
+Kőbánya felső,Rákos,6150,same,4600,80-city,23
+Rákos,Rákosliget forgalmi kitérő,10263 11650,same,7700,80a,53
+Rákosliget forgalmi kitérő,Pécel,15480 17734,same,13500,80a,53
+Pécel,Isaszeg,22766 24866 26980,same,20600,80a,54
+Isaszeg,Gödöllő,31681 33277,same,29100,80a,54
+Gödöllő,Babatpuszta forgalmi kitérő,39681 40994,same,35700,80a,55
+Babatpuszta forgalmi kitérő,Aszód,44260 46243 48276,same,42700,80a,55
+Aszód,Hatvan,52955 54753 56532 58311 60059,same,,80a,56
+Ludas,Nagyút,102936,estimate,,80-nagyut,13
+Nagyút,Kál-Kápolna,107658 109164 110670,estimate,,80-nagyut,12-13
+Mezőzombor,Tarcal,7978 9380,same,,100c,37
+Tarcal,Tokaj,13589 15070,15070,,100c,37
+Tokaj,Rakamaz,19594 21326,same,,100c,38
+Rakamaz,Görögszállás,25584 27084 28789 30488 31934,same,,100c,38
+Görögszállás,Nyírtelek,36416 38373,same,,100c,38
+Nyírtelek,Nyíregyháza-Északi kitérő,42686 44179,same,,100c,39
+Millér,Szajol,107875,same,106000,100-miller,15
+Törökszentmiklós,Fegyvernek-Örményes,122440 124244 126512 128312,same,,100-central,11
+Fegyvernek-Örményes,Kisújszállás,133818 135716 137614 139500 141410 143308,same,,100-central,12
+Karcag,Püspökladány,165272 167237 169198 171152 173112 175032,same,,100-central,14
+Püspökladány,Kaba,180727 182727 184727 186268,same,,100-east,42
+Kaba,Hajdúszoboszló,191456 193386 195296 197216 199136,same,,100-east,43
+Hajdúszoboszló,Ebes,204560 206277,same,,100-east,43
+Ebes,Debrecen,211720 213442 215162 217232,same,,100-east,44
+Rákos,Rákoshegy,3308,same,0,120a,57
+Rákoshegy,Maglód,8396 10079 12120,same,6100,120a,57
+Maglód,Gyömrő,16725,same,14700,120a,57
+Gyömrő,Mende,none,same,,120a,58
+Mende,Sülysáp,24414 25868 27298,same,22600,120a,58
+Sülysáp,Tápiószecső,31951 33402 34702,same,29900,120a,58
+Tápiószecső,Nagykáta,39187 40898 42699 44342,same,36800,120a,59
+Nagykáta,Tápiószele,48990 50570 52190 53750 55370 56950,same,46900,120a,59
+Tápiószele,Tápiógyörgye,61265 62562 63859,same,59600,120a,60
+Tápiógyörgye,Újszász,68122 69890 71677 73400,same,65800,120a,60
+Szajol,Tiszatenyő,2243 4083,same,0,120,35
+Tiszatenyő,Kétpó forgalmi kitérő,9183 11055 12927 14799 16671 18021,same,6900,120,35
+Kétpó forgalmi kitérő,Mezőtúr,19371 20721 22630 24420 26204 27970,same,18700,120,36
+Szeged-Rókus,Baktó elágazás,175455,same,,135,44
+Baktó elágazás,Algyő,172147,same,,135,44
+Algyő,Sártó elágazás,none,same,,135,44
+Sártó elágazás,Kopáncs,164475,same,,135,45
+Kopáncs,Hódmezővásárhelyi Népkert,159694 158400,same,,135,45

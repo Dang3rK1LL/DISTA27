@@ -72,6 +72,14 @@ Other route decisions use the following evidence.
   and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)
   for the urban connection. Other city tram traffic is outside the GTFS sample.
 
+## Fixed blocks
+
+The [signalling notes](signalling.md) describe the station limits, directional
+signal positions and fallbacks with worked examples. Each manually checked
+record refers to one or more page numbers in a
+[specific edition](../data/block_sources.json). The original PDFs are not
+required to run the simulation.
+
 ## Map
 
 The browser combines Natural Earth geography with a separate

@@ -1,0 +1,26 @@
+from,to,start_m,end_m,start_doc,start_page,end_doc,end_page
+Budapest-Keleti,Kőbánya felső,1812,4049,80-city,23,80-city,19
+Kőbánya felső,Rákos,5448,6807,80-city,19,rakos,8
+Budapest-Keleti,Ferencváros,1812,4330,ferencvaros,21,ferencvaros,19
+Ferencváros,Budapest-Kelenföld,7649,12160,ferencvaros,19,kelenfold,6
+Budapest-Kelenföld,Budaörs,13900,17103,kelenfold,6,kelenfold,6
+Budapest-Nyugati,Rákosrendező,2311,2744,nyugati,10,nyugati,10
+Budapest-Kelenföld,Nagytétény,5760,13754,kelenfold,6,kelenfold,6
+Budapest-Kelenföld,Háros,1710,5947,kelenfold,6,kelenfold,6
+Nagytétény,Érd alsó elágazás,16880,19990,30a,61,30a,61
+Érd alsó elágazás,Tárnok,21338,23060,30a,62,30a,62
+Tárnok,Martonvásár,25100,31745,30a,62,30a,62
+Martonvásár,Kápolnásnyék,33525,42498,30a,63,30a,63
+Kápolnásnyék,Gárdony,44270,49530,30a,63,30a,63
+Gárdony,Ódinnyés forgalmi kitérő,51378,57229,30a,64,30a,64
+Ódinnyés forgalmi kitérő,Székesfehérvár,57880,66036,30a,64,30a,64
+Ercsi elágazás,Iváncsa forgalmi kitérő,35900,41600,40a,61,40a,61
+Óbuda,Solymár,5654,11660,2,66,2,66
+Solymár,Pilisvörösvár,12794,16013,2,67,2,67
+Pilisvörösvár,Őrhegy A elágazás,17207,18624,2,67,2,67
+Őrhegy B elágazás,Piliscsaba,21152,25094,2,67,2,67
+Rákos,Rákosliget forgalmi kitérő,9432,12987,rakos,8,80a,53
+Pécel,Isaszeg,21316,28355,80a,54,80a,54
+Isaszeg,Gödöllő,30370,34577,80a,54,80a,54
+Gödöllő,Babatpuszta forgalmi kitérő,38263,42425,80a,55,80a,55
+Babatpuszta forgalmi kitérő,Aszód,42913,49573,80a,55,80a,55

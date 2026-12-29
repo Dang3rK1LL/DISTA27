@@ -19,6 +19,11 @@ for tuning this model.
 | One random shock can obscure simultaneous disruption and pre-existing model conflicts. | Support repeatable interventions and compare with an undisturbed run under each rule. |
 | A learned policy can receive credit for impossible early departures. | Establish a feasible, inspectable dispatch baseline before training a new policy. |
 
+The [block layout](signalling.md) can be varied separately from signalling.
+Compare two fixed layouts with `--factor blocks`. Compare fixed versus moving
+separation with `--factor signal`. This distinction addresses the uniform
+3 km limitation in sections 5.4.2 and 8.4 of the TDK.
+
 ## Publication boundary
 
 GTFS describes what passengers can book or see in the timetable. It leaves out

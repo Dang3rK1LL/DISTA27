@@ -10,6 +10,7 @@ from pathlib import Path
 from dista.gtfs import DEFAULT_DATA, load, rows, seconds
 from dista.model import Settings, run
 from dista.network import build, edge
+from dista.occupancy import check_blocks
 from dista.server import timetable_payload
 
 
@@ -95,10 +96,15 @@ def check(day, expected, folder, active, sample=False, inventory=None):
         links_under_10=sum(i < 10 for i in used.values()),
         min_movements=min(used.values()),
         inferred_passes=net.audit["passes"],
+        documented_spans=net.audit["block_spans"].get("posts", 0),
+        station_spans=net.audit["block_spans"].get("station", 0),
+        estimated_spans=net.audit["block_spans"].get("estimate", 0),
     )
     for mode in ("fixed", "moving", "sample") if sample else ("fixed", "moving"):
         settings = Settings(traffic="sample") if mode == "sample" else Settings(signal=mode)
         baseline = run(net, settings)
+        if settings.signal == "fixed":
+            row[mode + "_occupations"] = check_blocks(net, baseline)
         for k, events in baseline.events.items():
             delay = sum(
                 e.wait

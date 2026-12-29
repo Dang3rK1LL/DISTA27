@@ -10,6 +10,7 @@ from .experiment import compare, event_rows, manifest, study, write_results
 from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
 from .model import Scenario, Settings, run
 from .network import build
+from .occupancy import write_blocks
 
 
 def main():
@@ -22,7 +23,7 @@ def main():
     parser.add_argument("--case", type=Path, help="JSON with day, settings and scenario")
     parser.add_argument("--output", type=Path, help="Destination directory")
     parser.add_argument("--port", type=int, default=8727)
-    parser.add_argument("--factor", choices=["signal", "dispatch"], default="signal")
+    parser.add_argument("--factor", choices=["signal", "blocks", "dispatch"], default="signal")
     parser.add_argument("--runs", type=int, default=30, help="Number of pairs in a study")
     parser.add_argument(
         "--resume", action="store_true", help="Resume a study in the same output directory"
@@ -40,6 +41,8 @@ def main():
             serve(args.data, args.port, args.date or DEFAULT_DAY, args.case)
             return
         raw = json.loads(args.case.read_text(encoding="utf-8-sig")) if args.case else {}
+        if not isinstance(raw, dict):
+            raise ValueError("A case must be a JSON object")
         day = args.date or raw.get("day", DEFAULT_DAY)
         net = build(load(day, args.data))
         meta = manifest(net, args.data)
@@ -49,13 +52,14 @@ def main():
         dest = args.output or Path("output") / args.command
         if args.command == "run":
             control = run(net, settings)
-            trial = run(net, settings, scenario)
+            trial = run(net, settings, scenario) if scenario != Scenario() else control
             meta.update(
                 settings=asdict(settings),
                 scenario=asdict(scenario),
                 metrics=compare(control, trial),
             )
             write_results(dest, meta, "events.csv", event_rows(net, trial, control))
+            write_blocks(dest / "blocks.csv", net, trial)
         elif args.command == "study":
             summary, rows = study(
                 net,

@@ -8,6 +8,7 @@ from itertools import pairwise
 from dista.gtfs import Call, Station, Train, load
 from dista.model import PROFILES, Delay, Restriction, Scenario, Settings, headway, run
 from dista.network import Link, Network, build, edge, passing_sections
+from dista.occupancy import check_blocks
 
 
 def line(*schedules, tracks=1):
@@ -50,9 +51,14 @@ class EngineTests(unittest.TestCase):
     def test_following_and_catch_up(self):
         net = line([("A", 0), ("B", 600)], [("A", 30), ("B", 330)])
         x = run(net, Settings(recovery_pct=0))
-        self.assertEqual(x.events["x"][0].departure, 80)
-        self.assertEqual(x.events["x"][1].arrival, 680)
-        self.assertEqual(x.events["x"][0].approach, 300)
+        # The leader moves at 10 m/s. Its rear clears 1,500 m after
+        # (1,500 + 90) / 10 = 159 s. The faster train waits at three posts.
+        self.assertEqual(x.events["x"][0].departure, 159)
+        self.assertEqual(x.events["x"][1].arrival, 684)
+        self.assertEqual(x.events["x"][0].approach, 225)
+        self.assertEqual(
+            x.events["x"][0].signal_holds, ((1500, 234, 309), (3000, 384, 459), (4500, 534, 609))
+        )
         self.assertEqual(run(net, Settings(signal="moving")).events["x"][1].arrival, 660)
 
     def test_closure_prevents_overlap_even_for_in_flight_train(self):
@@ -101,6 +107,8 @@ class FullDayTests(unittest.TestCase):
         for mode in ("fixed", "moving", "sample"):
             s = Settings(signal=mode) if mode != "sample" else Settings(traffic="sample")
             x = run(n, s, scenario)
+            if s.signal == "fixed":
+                self.assertGreater(check_blocks(n, x), 100000)
             self.assertEqual(set(x.terminal), set(n.trains))
             moves = defaultdict(list)
             bookings = defaultdict(list)
@@ -153,10 +161,7 @@ class FullDayTests(unittest.TestCase):
                         if station == direction:
                             p = PROFILES[profile]
                             speed = min(p.speed / 3.6, max(8.33, link.length / duration))
-                            from math import ceil
-
-                            block = link.length / ceil(link.length / s.block_m)
-                            gap = headway(p, length, speed, block, s)
+                            gap = headway(p, length, speed, s)
                             self.assertGreaterEqual(start - old_start, gap)
                             self.assertGreaterEqual(end - old_end, gap)
                         elif link.tracks == 1:

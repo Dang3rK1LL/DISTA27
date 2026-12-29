@@ -30,7 +30,13 @@ def manifest(net, folder):
         path = Path(folder) / (stem + ".txt")
         if path.exists():
             digests[path.name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    for name in ("operating_points.csv", "rail_lines.csv"):
+    for name in (
+        "operating_points.csv",
+        "rail_lines.csv",
+        "block_posts.csv",
+        "block_limits.csv",
+        "block_sources.json",
+    ):
         path = Path(folder) / name
         if path.exists():
             digests[name] = sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
@@ -83,7 +89,12 @@ def variants(settings, factor):
         return replace(settings, signal="fixed"), replace(settings, signal="moving")
     if factor == "dispatch":
         return replace(settings, dispatch="ready"), replace(settings, dispatch="planned")
-    raise ValueError("Choose signal or dispatch")
+    if factor == "blocks":
+        return (
+            replace(settings, signal="fixed", blocks="uniform"),
+            replace(settings, signal="fixed", blocks="network"),
+        )
+    raise ValueError("Choose signal, blocks or dispatch")
 
 
 def save_progress(path, signature, rows):
@@ -222,6 +233,11 @@ def event_rows(net, trial, baseline):
                 last_hold_reason=e.cause,
                 last_blocker=e.blocker,
                 approach_s=e.approach,
+                block_entry_s=e.entry_block_s,
+                intermediate_signal_s=sum(end - start for _, start, end in e.signal_holds),
+                signal_holds=json.dumps(e.signal_holds, separators=(",", ":"))
+                if e.signal_holds
+                else "",
                 ahead=e.ahead,
                 speed_loss_s=e.speed_loss,
                 recovered_s=e.recovered,

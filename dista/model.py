@@ -6,6 +6,7 @@ from heapq import heappop, heappush
 from math import ceil
 
 from .network import Network, edge
+from .signals import clearance_times, plan, required_time, signal_stops
 from .traffic import Traffic, sample
 
 
@@ -33,6 +34,7 @@ def integer(value, low, high, label):
 @dataclass(frozen=True)
 class Settings:
     signal: str = "fixed"
+    blocks: str = "network"
     block_m: int = 1500
     recovery_pct: int = 2
     dwell_pct: int = 50
@@ -46,6 +48,8 @@ class Settings:
     def __post_init__(self):
         if self.signal not in ("fixed", "moving"):
             raise ValueError("Choose fixed or moving separation")
+        if self.blocks not in ("network", "uniform"):
+            raise ValueError("Choose network or uniform blocks")
         if self.dispatch not in ("ready", "planned"):
             raise ValueError("Choose ready or planned dispatch")
         if self.tracks not in ("network", "single", "double"):
@@ -109,12 +113,14 @@ class Scenario:
             integer(r.kmh, 0, 200, "Speed limit")
 
 
-def headway(profile, leader_length, speed, block_m, settings):
-    """Time gap proxy, based on the follower's speed and the leader's length."""
-    distance = speed * 3 + speed**2 / (2 * profile.deceleration) + 50
-    if settings.signal == "fixed":
-        distance = ceil(distance / block_m) * block_m
-    return max(settings.floor_s, ceil((distance + leader_length) / speed))
+def braking_distance(profile, speed):
+    """Illustrative reaction time, constant braking, then a 50 m allowance."""
+    return speed * 3 + speed**2 / (2 * profile.deceleration) + 50
+
+
+def headway(profile, leader_length, speed, settings):
+    """Common time gap proxy. Fixed blocks add actual clearance checks."""
+    return max(settings.floor_s, ceil((braking_distance(profile, speed) + leader_length) / speed))
 
 
 @dataclass(slots=True)
@@ -132,6 +138,8 @@ class Event:
     background: int = 0
     incident: int = 0
     stop_loss: int = 0
+    signal_holds: tuple[tuple[int, int, int], ...] = ()  # metres, arrival, release
+    entry_block_s: int = 0  # subset of wait
 
 
 @dataclass(slots=True)
@@ -176,6 +184,9 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
     for r in scenario.restrictions:
         limits[edge(r.a, r.b)].append(r)
 
+    legs = plan(net, settings.blocks, settings.block_m)
+    fixed = settings.signal == "fixed"
+    clearances = {}  # directed span -> when the preceding train's rear cleared each post
     queue = []
     last = {}  # most recent committed movement on each directed link
     inbound = defaultdict(dict)
@@ -238,10 +249,12 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
         profile = PROFILES[train.profile]
         runtime = b.arrival - a.departure
         speed = min(profile.speed / 3.6, max(8.33, link.length / runtime))
-        block = link.length / ceil(link.length / settings.block_m)
+        leg = legs[u, v]
         single = settings.tracks == "single" or (settings.tracks == "network" and link.tracks == 1)
         event = events[key][i]
         section = link.section if single else 0
+        if single and not section and (leg.start or not leg.last):
+            section = -abs(leg.span)  # all-single sensitivity on a paired line
 
         # A follower must respect separation at both ends. The second test
         # prevents overtaking within the link even if the follower is faster.
@@ -254,14 +267,23 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
                 turn_due = any(
                     side != u and when <= ready for side, when in queued[section].values()
                 )
-                if clear > now and not (link.following and start == u and not turn_due):
+                if clear > now and not (
+                    (link.following or section < 0) and start == u and not turn_due
+                ):
                     enter, cause, blocker = clear, "section", owner
                     queued[section][key] = u, ready
         front = last.get((u, v))
+        releases = clearances.get(leg.span) if fixed and front else None
         if front:
-            gap = headway(profile, front.length, speed, block, settings)
+            gap = headway(profile, front.length, speed, settings)
             if front.entry + gap > enter:
                 enter, cause, blocker = front.entry + gap, "following", front.train
+            if releases:
+                braking = braking_distance(profile, speed)
+                if leg.checks and leg.checks[0][1] == 0:
+                    clear = required_time(leg.bounds, releases, leg.checks[0][0], braking)
+                    if clear > enter:
+                        enter, cause, blocker = clear, "block", front.train
         opposite = last.get((v, u))
         if single and opposite and opposite.exit + settings.release_s > enter:
             enter, cause, blocker = opposite.exit + settings.release_s, "opposing", opposite.train
@@ -298,14 +320,29 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
                 exit_at = max(exit_at, enter + ceil(link.length * 3.6 / r.kmh))
         speed_loss = exit_at - free_exit
         exit_at += event.incident
-        if front and front.exit + gap > exit_at:
-            exit_at = front.exit + gap
+        holds = ()
+        if releases and leg.checks and enter == now:
+            holds, delayed = signal_stops(leg, releases, braking, now, exit_at)
+            exit_at += delayed
+        # A signal hold may already provide the required arrival gap. Apply
+        # only the remainder. Adding both waits in full amplifies delays.
+        if front:
+            ahead = front.exit
+            if not leg.last:
+                # The previous train may still be dwelling at a passenger
+                # halt without a track where the follower could pass.
+                ahead = last[v, train.calls[i + 2].station].entry
+            exit_at = max(exit_at, ahead + gap)
         for r in rules:
             if not r.kmh and enter < r.end and exit_at > r.start:
                 enter, cause, blocker = r.end, "closure", ""
         if enter > now:
+            if cause == "block":
+                event.entry_block_s += enter - now
             event.cause, event.blocker = cause, blocker
-            retry = (enter, priority, ready, key, i)
+            # A train already queued keeps its place in front of newly
+            # arriving through trains, except for an explicit planned pass.
+            retry = (enter, 1 if cause == "passing" else -1, ready, key, i)
             if inside:
                 continuation = retry
             else:
@@ -316,20 +353,33 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
         if section:
             queued[section].pop(key, None)
         event.departure = now
+        event.signal_holds = holds
         event.speed_loss = speed_loss
         event.recovered += now + runtime - free_exit
         event.approach = exit_at - free_exit - speed_loss - event.incident
         if event.approach:
             event.ahead = front.train
-        if priority == 0:
+        if settings.dispatch == "planned" and not a.published:
             del inbound[u, v][key]
         last[u, v] = Movement(key, now, exit_at, profile.length)
+        if fixed:
+            # The whole approach is known before another train can follow
+            # through it. A stopped train may occupy a block across a halt.
+            if not leg.start:
+                trajectory = []
+            trajectory.append((leg.start, now))
+            for offset, reached, released in holds:
+                trajectory.extend(((leg.start + offset, reached), (leg.start + offset, released)))
+            trajectory.append((leg.end, exit_at))
+            if leg.last:
+                clearances[leg.span] = clearance_times(leg.bounds, trajectory, profile.length)
         request = arrive(key, i + 1, exit_at)
-        if (
-            section
+        same_section = (
+            section > 0
             and request
             and net.links[edge(v, train.calls[i + 2].station)].section == section
-        ):
+        )
+        if not leg.last or same_section:
             continuation = request
         else:
             if section:

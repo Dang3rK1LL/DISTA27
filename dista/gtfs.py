@@ -2,9 +2,11 @@
 
 import csv
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+
+from .signals import surveys
 
 DEFAULT_DATA = Path(__file__).resolve().parents[1] / "data"
 DEFAULT_DAY = "2026-04-15"
@@ -48,6 +50,7 @@ class Timetable:
     shapes: dict[str, list[tuple[float, float]]]
     audit: dict
     rail_lines: tuple[dict, ...] = ()
+    block_posts: dict = field(default_factory=dict)
 
 
 def rows(folder, name):
@@ -225,4 +228,5 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         shapes,
         audit,
         records,
+        surveys(folder),
     )

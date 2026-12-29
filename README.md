@@ -4,6 +4,11 @@ Explore how a late departure, a temporary speed limit or a closed link changes
 the rest of a Hungarian passenger timetable. Trains share one network. A line
 with a single movement gets the same simulation rules as a busy main line.
 
+The [fixed-block model](docs/signalling.md) uses directional MÁV signal
+records, station spacing and clearly identified estimates. To repeat the
+thesis's 3 km assumption, use `examples/long-blocks.json`. A fixed run
+produces both `events.csv` and a rear-clearance ledger in `blocks.csv`.
+
 ## Run locally
 
 Use Python 3.11 or newer in the repository root. The simulator, browser app,
@@ -36,6 +41,7 @@ python -m dista inspect --date 2026-04-15
 python -m dista run --case examples/morning.json --output output/morning
 python -m dista run --case examples/sampled.json --output output/sampled
 python -m dista study --factor signal --runs 30 --seed 42 --output output/signal
+python -m dista study --factor blocks --case examples/long-blocks.json --runs 30 --seed 42 --output output/layout
 python -m dista study --factor dispatch --runs 30 --seed 42 --output output/dispatch
 python -m unittest discover
 ```

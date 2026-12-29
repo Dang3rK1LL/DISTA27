@@ -3,11 +3,12 @@
 import heapq
 import math
 from collections import Counter, defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
 from .alignment import refine
 from .gtfs import Call, Station, Timetable, Train
+from .signals import Span, make_spans
 
 
 def edge(a, b):
@@ -62,6 +63,8 @@ class Network:
     trains: dict[str, Train]
     links: dict[tuple[str, str], Link]
     audit: dict
+    spans: tuple[Span, ...] = ()
+    plans: dict = field(default_factory=dict, repr=False)
 
 
 def infer_paths(table, positions):
@@ -209,6 +212,7 @@ def build(table: Timetable):
     network = Network(table.day, table.version, {**table.stations, **points}, trains, links, audit)
     assign_tracks(network)
     passing_sections(network)
+    network.spans = make_spans(network, table.block_posts)
     return network
 
 
@@ -356,6 +360,9 @@ def passing_sections(net):
         for (section, _), runs in windows.items()
         if sum(end - start > 60 for (_, end), (start, _) in pairwise(sorted(runs))) >= 2
     }
+    # Where the line's scheme is known, the chosen block plan regulates
+    # following. The section lock still applies to every opposing movement.
+    following.update(x.section for x in net.links.values() if x.section and x.spacing)
     for link in net.links.values():
         link.following = link.section in following
     net.audit.update(
