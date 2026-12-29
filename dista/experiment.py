@@ -130,7 +130,7 @@ def study(
         raise ValueError(f"Choose 1–100 shocks within the {len(population)} eligible trains")
     if runs < 1:
         raise ValueError("Choose at least one pair")
-    if shocks + len(scenario.delays) + len(scenario.restrictions) > 100:
+    if shocks + len(scenario.delays) + len(scenario.restrictions) + len(scenario.layouts) > 100:
         raise ValueError("Choose at most 100 total interventions, including the sampled shocks")
     scenario.validate(net)
     plan = [

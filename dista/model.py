@@ -6,7 +6,7 @@ from heapq import heappop, heappush
 from math import ceil
 
 from .network import Network, edge
-from .signals import clearance_times, plan, required_time, signal_stops
+from .signals import BlockChange, clearance_times, plan, required_time, signal_stops
 from .traffic import Traffic, sample
 
 
@@ -84,18 +84,22 @@ class Restriction:
 class Scenario:
     delays: tuple[Delay, ...] = ()
     restrictions: tuple[Restriction, ...] = ()
+    layouts: tuple[BlockChange, ...] = ()
 
     @classmethod
     def parse(cls, raw):
-        if not isinstance(raw, dict) or set(raw) - {"delays", "restrictions"}:
-            raise ValueError("Expected delays and/or restrictions")
+        if not isinstance(raw, dict) or set(raw) - {"delays", "restrictions", "layouts"}:
+            raise ValueError("Expected delays, restrictions or block layouts")
+        if any(not isinstance(v, (list, tuple)) for v in raw.values()):
+            raise ValueError("Each type of intervention must be a list")
         return cls(
             tuple(Delay(**d) for d in raw.get("delays", [])),
             tuple(Restriction(**r) for r in raw.get("restrictions", [])),
+            tuple(BlockChange(**r) for r in raw.get("layouts", [])),
         )
 
     def validate(self, network):
-        if len(self.delays) + len(self.restrictions) > 100:
+        if len(self.delays) + len(self.restrictions) + len(self.layouts) > 100:
             raise ValueError("Maximum 100 interventions per scenario")
         for d in self.delays:
             if d.train not in network.trains:
@@ -184,7 +188,7 @@ def run(net: Network, settings=Settings(), scenario=Scenario(), *, background=No
     for r in scenario.restrictions:
         limits[edge(r.a, r.b)].append(r)
 
-    legs = plan(net, settings.blocks, settings.block_m)
+    legs = plan(net, settings.blocks, settings.block_m, scenario.layouts)
     fixed = settings.signal == "fixed"
     clearances = {}  # directed span -> when the preceding train's rear cleared each post
     queue = []

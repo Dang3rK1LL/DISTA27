@@ -9,7 +9,7 @@ import json
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import accumulate, pairwise
 from math import ceil
 
 
@@ -224,16 +224,64 @@ class Leg:
     last: bool
 
 
-def plan(net, layout, target):
+@dataclass(frozen=True)
+class BlockChange:
+    """Replace the open-line layout in both directions between two named nodes."""
+
+    a: str
+    b: str
+    lengths: tuple[int, ...]
+
+    def __post_init__(self):
+        if not all(isinstance(k, str) and k for k in (self.a, self.b)) or self.a == self.b:
+            raise ValueError("Choose two different signal span ends")
+        if not isinstance(self.lengths, (list, tuple)) or not 1 <= len(self.lengths) <= 200:
+            raise ValueError("Choose between 1 and 200 blocks")
+        if any(type(x) is not int or x <= 0 for x in self.lengths):
+            raise ValueError("Block lengths must be positive whole metres")
+        object.__setattr__(self, "lengths", tuple(self.lengths))
+
+
+def custom_layouts(net, changes):
+    edits = {}
+    for change in changes:
+        ends = {change.a, change.b}
+        matches = [(j, s) for j, s in enumerate(net.spans, 1) if {s.nodes[0], s.nodes[-1]} == ends]
+        if len(matches) != 1:
+            raise ValueError("Choose the two ends of one unambiguous signal span")
+        number, span = matches[0]
+        if number in edits:
+            raise ValueError("Only one edited layout per span is allowed")
+        start, end = (span.forward[0], span.forward[-1]) if span.forward else (0, span.length)
+        if sum(change.lengths) != end - start:
+            raise ValueError(f"Block lengths must add up to {end - start} m")
+        sizes = change.lengths if span.nodes[0] == change.a else change.lengths[::-1]
+        forward = tuple(accumulate(sizes, initial=start))
+        edits[number] = (forward, tuple(span.length - m for m in forward[::-1]))
+    return edits
+
+
+def layouts(net, layout, target, changes=()):
+    """The same ordered layouts are used for dispatch, the map and exports."""
+    edits = custom_layouts(net, changes)
+    for number, span in enumerate(net.spans, 1):
+        if number in edits:
+            yield "custom", edits[number]
+        else:
+            yield span.basis if layout == "network" else "uniform", span.boundaries(layout, target)
+
+
+def plan(net, layout, target, changes=()):
     """Map each direction of each timetable link to its signal checks."""
     if not net.spans:
         net.spans = make_spans(net, {})
-    key = layout, target
+    key = layout, target, changes
     if key in net.plans:
         return net.plans[key]
     legs = {}
-    for number, span in enumerate(net.spans, 1):
-        for direction, bounds in zip((1, -1), span.boundaries(layout, target)):
+    for number, (_, markers) in enumerate(layouts(net, layout, target, changes), 1):
+        span = net.spans[number - 1]
+        for direction, bounds in zip((1, -1), markers):
             nodes, distances = span.nodes, span.distances
             if direction < 0:
                 nodes = nodes[::-1]

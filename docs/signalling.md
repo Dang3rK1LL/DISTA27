@@ -77,8 +77,17 @@ release. This example is exercised by `tests/test_model.py`.
 ```powershell
 python -m dista run --case examples/morning.json --output output/network
 python -m dista run --case examples/long-blocks.json --output output/uniform
+python -m dista run --case examples/keleti.json --output output/keleti
 python -m dista study --factor blocks --case examples/long-blocks.json --runs 30 --seed 42 --output output/layout
 ```
+
+For a local experiment, `examples/keleti.json` replaces **only** the three
+Keleti–Kőbánya intervals with 600, 750 and 887 m. These invented lengths add
+to the same 2,237 m. A layout uses the two end IDs of one span and a list
+of positive integer lengths in travel order. In the other direction the
+same positions apply in reverse. The edit lasts for the service day and
+keeps station limits fixed. It is an intervention, so the control still
+uses the original layout. Moving mode ignores the changed lengths.
 
 Each run writes `blocks.csv` with the direction, block index, offsets, front
 entry and rear release in service seconds, plus the source. It contains only

@@ -6,7 +6,7 @@ from itertools import pairwise
 from math import ceil
 
 from .model import PROFILES
-from .signals import plan
+from .signals import layouts, plan
 
 
 def crossing(points, position, leaving=False):
@@ -20,16 +20,18 @@ def crossing(points, position, leaving=False):
     return u + ceil((position - n) * min(0.12, (u - t) / (n - m)))
 
 
-def blocks(net, trial):
+def blocks(net, trial, selected=None):
     """Yield the physical blocks traversed by each train in travel order."""
     if trial.settings.signal != "fixed":
         return
-    legs = plan(net, trial.settings.blocks, trial.settings.block_m)
+    legs = plan(net, trial.settings.blocks, trial.settings.block_m, trial.scenario.layouts)
     for key, train in net.trains.items():
         events = trial.events[key]
         length = PROFILES[train.profile].length
         for i, (a, b) in enumerate(pairwise(train.calls)):
             part = legs[a.station, b.station]
+            if selected and abs(part.span) != selected:
+                continue
             if not part.start:
                 points = []
                 first = i
@@ -54,6 +56,12 @@ def blocks(net, trial):
 
 def block_rows(net, trial):
     """A portable record of occupation, including where the geometry came from."""
+    sources = [
+        basis
+        for basis, _ in layouts(
+            net, trial.settings.blocks, trial.settings.block_m, trial.scenario.layouts
+        )
+    ]
     for number, j, key, i, start, end, entry, release in blocks(net, trial):
         span = net.spans[abs(number) - 1]
         a, b = span.nodes[0], span.nodes[-1]
@@ -72,36 +80,40 @@ def block_rows(net, trial):
             length_m=end - start,
             entry_s=entry,
             rear_clear_s=release,
-            basis=span.basis if trial.settings.blocks == "network" else "uniform",
+            basis=sources[abs(number) - 1],
             source=span.source,
             document=span.url,
         )
+
+
+def export_blocks(stream, net, trial):
+    columns = [
+        "trip_id",
+        "first_event",
+        "from_id",
+        "to_id",
+        "start",
+        "end",
+        "block",
+        "from_m",
+        "to_m",
+        "length_m",
+        "entry_s",
+        "rear_clear_s",
+        "basis",
+        "source",
+        "document",
+    ]
+    writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(block_rows(net, trial))
 
 
 def write_blocks(path, net, trial):
     # A moving run has an empty ledger. Always replace a previous run in
     # this directory so an old fixed-block export cannot look current.
     with path.open("w", encoding="utf-8-sig", newline="") as stream:
-        columns = [
-            "trip_id",
-            "first_event",
-            "from_id",
-            "to_id",
-            "start",
-            "end",
-            "block",
-            "from_m",
-            "to_m",
-            "length_m",
-            "entry_s",
-            "rear_clear_s",
-            "basis",
-            "source",
-            "document",
-        ]
-        writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(block_rows(net, trial))
+        export_blocks(stream, net, trial)
 
 
 def check_blocks(net, trial):

@@ -1,17 +1,23 @@
 """Check real signal intervals, simple timetables and rear clearance."""
 
+import csv
+import io
+import json
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from itertools import pairwise
 
 from dista.gtfs import DEFAULT_DATA
 from dista.model import Delay, Scenario, Settings, run
 from dista.occupancy import blocks, check_blocks
+from dista.server import Lab
 from dista.signals import (
+    BlockChange,
     Span,
     Survey,
     clearance_times,
     make_spans,
+    plan,
     required_time,
     surveys,
 )
@@ -23,6 +29,77 @@ def lengths(bounds):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_edit_one_span_and_remove_it(self):
+        net = line(
+            [("A", 0), ("B", 600), ("C", 1200)], [("A", 30), ("B", 330), ("C", 630)], tracks=2
+        )
+        original = run(net)
+        edit = Scenario(layouts=(BlockChange("B", "A", [5400, 600]),))
+        self.assertEqual(edit, Scenario.parse(json.loads(json.dumps(asdict(edit)))))
+        trial = run(net, scenario=edit)
+        legs = plan(net, "network", 1500, edit.layouts)
+        self.assertEqual(legs["A", "B"].bounds, (0, 600, 6000))
+        self.assertEqual(legs["B", "A"].bounds, (0, 5400, 6000))
+        self.assertEqual(legs["B", "C"].bounds, (0, 1500, 3000, 4500, 6000))
+        self.assertEqual(trial.events["x"][0].departure, 69)
+        self.assertEqual(check_blocks(net, trial), 12)
+        self.assertEqual(run(net).events, original.events)
+        self.assertEqual(
+            run(net, Settings(signal="moving"), edit).events,
+            run(net, Settings(signal="moving")).events,
+        )
+
+    def test_edit_validation_and_station_limits(self):
+        net = line([("A", 0), ("B", 600)])
+        net.spans = (
+            Span(
+                ("A", "B"),
+                (0, 6000),
+                "posts",
+                "",
+                "",
+                forward=(1500, 4000, 5000),
+                reverse=(1000, 2000, 4500),
+            ),
+        )
+        edit = BlockChange("A", "B", [1000, 2500])
+        self.assertEqual(plan(net, "network", 1500, (edit,))["A", "B"].bounds, (1500, 2500, 5000))
+        for edits in [
+            (edit, edit),
+            (BlockChange("A", "C", [3500]),),
+            (BlockChange("A", "B", [6000]),),
+        ]:
+            with self.assertRaises(ValueError):
+                run(net, scenario=Scenario(layouts=edits))
+        for lengths in ([], [1000, 2500.0], [False, 3500], [0, 3500], [-100, 3600], "3500"):
+            with self.assertRaises(ValueError):
+                BlockChange("A", "B", lengths)
+
+    def test_browser_and_ledger_use_dispatch_layout(self):
+        net = line([("A", 0), ("B", 600), ("C", 1200)], tracks=2)
+        lab = Lab(DEFAULT_DATA)
+        lab.network = lambda day: (net, {"day": day})
+        case = {
+            "day": net.day,
+            "span": 1,
+            "scenario": {"layouts": [{"a": "A", "b": "B", "lengths": [600, 5400]}]},
+        }
+        first, second = lab.simulate(case)["spans"][:2]
+        self.assertEqual(first["basis"], "custom")
+        self.assertEqual(first["forward"], (0, 600, 6000))
+        self.assertEqual(second["basis"], "estimate")
+        self.assertEqual(
+            lab.simulate(case, inspect=True)["movements"],
+            [[1, 1, "w", 0, 69], [1, 2, "w", 60, 609]],
+        )
+        csv_text = lab.simulate(case, "blocks").decode("utf-8-sig")
+        rows = list(csv.DictReader(io.StringIO(csv_text)))
+        self.assertEqual([r["basis"] for r in rows], ["custom"] * 2 + ["estimate"] * 4)
+        case["settings"] = {"signal": "moving"}
+        self.assertFalse(lab.simulate(case, inspect=True)["movements"])
+        with self.assertRaises(ValueError):
+            lab.simulate({**case, "span": -1}, inspect=True)
+
     def test_station_limits_and_open_line(self):
         layouts = surveys(DEFAULT_DATA)
         budapest = layouts["Budapest-Keleti", "Kőbánya felső"]

@@ -1,0 +1,9 @@
+{
+  "day": "2026-04-15",
+  "settings": { "signal": "fixed" },
+  "scenario": {
+    "layouts": [
+      { "a": "267", "b": "272", "lengths": [600, 750, 887] }
+    ]
+  }
+}

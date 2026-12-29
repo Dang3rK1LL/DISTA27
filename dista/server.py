@@ -15,6 +15,8 @@ from .experiment import compare, event_rows, manifest
 from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
 from .model import Scenario, Settings, run
 from .network import build
+from .occupancy import blocks, export_blocks
+from .signals import layouts
 
 WEB = Path(__file__).with_name("web")
 TYPES = {
@@ -83,6 +85,27 @@ def timetable_payload(net, layer=None):
     return data
 
 
+def span_payload(net, settings, scenario):
+    """Send only locations and sources. Load train movements on inspection."""
+    current = layouts(net, settings.blocks, settings.block_m, scenario.layouts)
+    return [
+        dict(
+            nodes=s.nodes,
+            distances=s.distances,
+            basis=basis,
+            original=s.basis,
+            rule=s.rule,
+            source=s.source,
+            url=s.url,
+            mirrored=s.mirrored,
+            references=s.references,
+            forward=forward,
+            reverse=reverse,
+        )
+        for s, (basis, (forward, reverse)) in zip(net.spans, current)
+    ]
+
+
 def changes(trial, baseline, net):
     """Send only events differing from schedule, and changes at the terminus."""
     updates = {}
@@ -122,11 +145,11 @@ class Lab:
         return net, manifest(net, self.folder)
 
     @lru_cache(maxsize=4)
-    def control(self, day, settings):
+    def trial(self, day, settings, scenario=Scenario()):
         net, _ = self.network(day)
-        return run(net, settings)
+        return run(net, settings, scenario)
 
-    def simulate(self, request, export=False):
+    def simulate(self, request, export=False, *, inspect=False):
         if not isinstance(request, dict):
             raise ValueError("Expected scenario object")
         day = request["day"]
@@ -134,8 +157,22 @@ class Lab:
         scenario = Scenario.parse(request.get("scenario", {}))
         net, metadata = self.network(day)
         scenario.validate(net)
-        baseline = self.control(day, settings)
-        trial = run(net, settings, scenario) if scenario != Scenario() else baseline
+        trial = self.trial(day, settings, scenario)
+        if inspect:
+            number = request["span"]
+            if type(number) is not int or not 1 <= number <= len(net.spans):
+                raise ValueError("Choose a signal span on this timetable")
+            return dict(
+                movements=[
+                    [1 if n > 0 else -1, j, k, entry, release]
+                    for n, j, k, _, _, _, entry, release in blocks(net, trial, number)
+                ]
+            )
+        if export == "blocks":
+            buf = io.StringIO(newline="")
+            export_blocks(buf, net, trial)
+            return buf.getvalue().encode("utf-8-sig")
+        baseline = self.trial(day, settings)
         if export:
             buf = io.StringIO(newline="")
             rows = event_rows(net, trial, baseline)
@@ -149,6 +186,7 @@ class Lab:
             **metadata,
             settings=asdict(settings),
             scenario=asdict(scenario),
+            spans=span_payload(net, settings, scenario),
             metrics=compare(baseline, trial),
             **changes(trial, baseline, net),
         )
@@ -156,8 +194,8 @@ class Lab:
             result.update(timetable_payload(net, self.layer))
         if request.get("compare"):
             alt = replace(settings, signal="moving" if settings.signal == "fixed" else "fixed")
-            control = self.control(day, alt)
-            other = run(net, alt, scenario) if scenario != Scenario() else control
+            control = self.trial(day, alt)
+            other = self.trial(day, alt, scenario)
             result["other"] = compare(control, other)
         return result
 
@@ -170,6 +208,8 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
         initial = json.loads((WEB.parents[1] / "examples" / "morning.json").read_text())
     else:
         initial = {"day": day}
+    if not isinstance(initial, dict):
+        raise ValueError("Expected a scenario object")
     initial.setdefault("day", day)
     if Path(folder).resolve() == DEFAULT_DATA:
         initial["calendar"] = ["2025-12-01", "2026-09-27"]
@@ -210,16 +250,16 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
             self.reply(file.read_bytes(), TYPES[file.suffix])
 
         def do_POST(self):
-            if self.path not in ("/api/run", "/api/export"):
+            if self.path not in ("/api/run", "/api/export", "/api/blocks", "/api/span"):
                 return self.reply({"error": "Not found"}, status=404)
             try:
                 size = int(self.headers.get("Content-Length", 0))
                 if not 0 < size <= 65536 or self.headers.get_content_type() != "application/json":
                     raise ValueError("Send a JSON request smaller than 64 KiB")
                 body = json.loads(self.rfile.read(size))
-                export = self.path == "/api/export"
+                export = "blocks" if self.path == "/api/blocks" else self.path == "/api/export"
                 with lab.lock:
-                    answer = lab.simulate(body, export)
+                    answer = lab.simulate(body, export, inspect=self.path == "/api/span")
                 self.reply(answer, "text/csv" if export else "application/json")
             except (KeyError, ValueError, TypeError, RecursionError, OverflowError) as exc:
                 self.reply({"error": str(exc)}, status=400)
