@@ -86,7 +86,28 @@ def variants(settings, factor):
     raise ValueError("Choose signal or dispatch")
 
 
-def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario()):
+def save_progress(path, signature, rows):
+    """Keep the last complete checkpoint if a long study is interrupted."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"signature": signature, "rows": rows}), encoding="utf-8")
+    temporary.replace(path)
+
+
+def study(
+    net,
+    settings,
+    factor,
+    runs,
+    seed,
+    shocks,
+    line="",
+    scenario=Scenario(),
+    *,
+    checkpoint=None,
+    inputs=None,
+    resume=False,
+):
     """Sample trips uniformly, adding the same shocks in each arm."""
     left, right = variants(settings, factor)
     population = sorted(
@@ -98,12 +119,49 @@ def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario(
         raise ValueError(f"Choose 1–100 shocks within the {len(population)} eligible trains")
     if runs < 1:
         raise ValueError("Choose at least one pair")
+    if shocks + len(scenario.delays) + len(scenario.restrictions) > 100:
+        raise ValueError("Choose at most 100 total interventions, including the sampled shocks")
+    scenario.validate(net)
+    plan = [
+        __version__,
+        net.day,
+        inputs,
+        asdict(settings),
+        factor,
+        seed,
+        shocks,
+        line,
+        asdict(scenario),
+    ]
+    signature = sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+    rows = []
+    if resume:
+        if checkpoint is None or not checkpoint.is_file():
+            raise ValueError("No study checkpoint in the requested output directory")
+        previous = json.loads(checkpoint.read_text(encoding="utf-8"))
+        if previous["signature"] != signature or len(previous["rows"]) > runs:
+            raise ValueError(
+                "Checkpoint uses different data, settings or more pairs than requested"
+            )
+        rows = previous["rows"]
+    if checkpoint is not None and not resume:
+        save_progress(checkpoint, signature, rows)
     controls = run(net, left), run(net, right)
     rng = random.Random(seed)
-    rows = []
     for i in range(runs):
         picked = rng.sample(population, shocks)
         doses = [round(60 * min(15, max(1, rng.gauss(5, 3)))) for _ in picked]
+        # Regenerate the original draws in order so resuming consumes
+        # exactly the same random numbers as an uninterrupted study.
+        if i < len(rows):
+            old = rows[i]
+            if (
+                old["pair"] != i + 1
+                or old["trains"] != "|".join(picked)
+                or old["seconds"] != "|".join(map(str, doses))
+            ):
+                raise ValueError("Checkpoint and current random draws differ")
+            continue
         delays = tuple(Delay(k, 0, dose) for k, dose in zip(picked, doses))
         case = replace(scenario, delays=scenario.delays + delays)
         row = dict(pair=i + 1, trains="|".join(picked), seconds="|".join(map(str, doses)))
@@ -112,6 +170,8 @@ def study(net, settings, factor, runs, seed, shocks, line="", scenario=Scenario(
             row.update({tag + "_" + k: v for k, v in result.items()})
         row["a_minus_b_s"] = row["a_net_s"] - row["b_net_s"]
         rows.append(row)
+        if checkpoint is not None and (len(rows) % 10 == 0 or len(rows) == runs):
+            save_progress(checkpoint, signature, rows)
     diff = [r["a_minus_b_s"] for r in rows]
     summary = dict(
         factor=factor,

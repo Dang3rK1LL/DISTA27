@@ -44,6 +44,9 @@ Each study draws the same train and departure shock for both rules in a pair.
 Use `--line S80` for one service label or `--shocks 5` for simultaneous shocks.
 The output contains the raw pairs and a JSON summary with assumptions, seed,
 input checksums, and an interval for the mean paired difference.
+For long studies, the CLI saves `progress.json` every ten pairs and at the end.
+Repeat the same command with `--resume` to continue a run or raise its pair count.
+The resume check verifies the model version, input files, settings and random draws.
 
 This is a timetable simulation for experiments. It cannot certify signalling
 safety or predict delays for a specific passenger. The embedded MÁV feed

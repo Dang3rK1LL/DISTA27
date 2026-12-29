@@ -24,11 +24,16 @@ def main():
     parser.add_argument("--port", type=int, default=8727)
     parser.add_argument("--factor", choices=["signal", "dispatch"], default="signal")
     parser.add_argument("--runs", type=int, default=30, help="Number of pairs in a study")
+    parser.add_argument(
+        "--resume", action="store_true", help="Resume a study in the same output directory"
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--shocks", type=int, default=1, help="Random shocks per pair")
     parser.add_argument("--line", default="", help="Sample only this service label, e.g. S80")
     args = parser.parse_args()
     try:
+        if args.resume and args.command != "study":
+            raise ValueError("--resume applies to study only")
         if args.command == "serve":
             from .server import serve
 
@@ -53,7 +58,17 @@ def main():
             write_results(dest, meta, "events.csv", event_rows(net, trial, control))
         elif args.command == "study":
             summary, rows = study(
-                net, settings, args.factor, args.runs, args.seed, args.shocks, args.line, scenario
+                net,
+                settings,
+                args.factor,
+                args.runs,
+                args.seed,
+                args.shocks,
+                args.line,
+                scenario,
+                checkpoint=dest / "progress.json",
+                inputs=meta["input_sha256_lf"],
+                resume=args.resume,
             )
             meta.update(summary)
             write_results(dest, meta, "pairs.csv", rows)

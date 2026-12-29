@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from dista.experiment import bootstrap, compare, study
 from dista.model import Delay, Scenario, Settings, run
@@ -6,6 +8,18 @@ from tests.test_model import line
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_resume_reproduces_uninterrupted_pairs(self):
+        with TemporaryDirectory() as d:
+            saved = Path(d) / "progress.json"
+            args = (self.net, Settings(), "signal")
+            study(*args, 3, 42, 1, checkpoint=saved)
+            expected = study(*args, 13, 42, 1)
+            self.assertEqual(study(*args, 13, 42, 1, checkpoint=saved, resume=True), expected)
+            with self.assertRaises(ValueError):
+                study(*args, 13, 43, 1, checkpoint=saved, resume=True)
+            with self.assertRaises(ValueError):
+                study(*args, 13, 42, 1, checkpoint=saved, inputs={"new": "feed"}, resume=True)
+
     def setUp(self):
         self.net = line([("A", 0), ("B", 300)], [("B", 90), ("A", 390)])
 
