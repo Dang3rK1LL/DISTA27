@@ -26,6 +26,12 @@ temporary layouts and changes in the rest of the timetable year are possible.
 | `operating_points.csv` | Match by normalized station name, then require stop ID and name when loading. Annex 2.3.6-1 supplies permission for meetings and a hint about station or automatic spacing. Annex 2.3.3 supplies passenger halts. | A station classification cannot identify the exact platform, turnout or block protecting a train. Conflicting matches are left unclassified. |
 | `rail_lines.csv` | Annexes 5.2-4 and 5.2-5 give ordered operating points and tariff kilometres for MÁV and GYSEV. Each source reference is operator, annex and one-based page number. | Tariff distances approximate railway length. The model rejects values shorter than the straight line or above 2.5 times that distance plus 300 m. The two short tram connections use the separate distances in annex 2.2.2-4. |
 
+The two operators can restart the tariff counter at a network boundary.
+The extractor joins matching end and start codes labelled `pvh.` and carries
+the preceding length forward. The original source column identifies each
+operator. This preserves the line into Tapolca even on a day when a seasonal
+express skips all the intermediate stops.
+
 The line tables include operating points without passenger stops. DISTA27 places
 their map symbols between their two GTFS anchors in proportion to the tariff
 distance. A train can pass or wait at these locations without gaining a
@@ -50,8 +56,17 @@ Other route decisions use the following evidence.
 - The [line 2 station plans](https://www.mavcsoport.hu/sites/default/files/upload/page/2_vonal_42223_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben_3_melleklet_vazlatos_helyszinrajzok.pdf#page=5)
   show the two platforms at Újpest and Aquincum and the single track between
   them. A halt can have paired tracks even when it has no independent loop.
+  Annex 2.3.1 p. 1 and the [line 2 instructions, pp. 119–121](https://www.mavcsoport.hu/sites/default/files/upload/page/2_vonal_42223_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf#page=121)
+  support two tracks between Őrhegy A and B. B has no separate tariff row.
+  We estimate its position from A and the 2,514 m difference between the
+  full double-track limits. Available standing length is shorter.
+- The [Dombóvár alsó instructions, p. 8](https://www.mavcsoport.hu/sites/default/files/upload/page/dombovar_also_0.pdf#page=8)
+  and annex 5.2-4 support the connection between lines 41 and 40 over 40M.
+  The Kaposvár–Szentlőrinc leg uses this junction. Similarly the routes
+  from Szeged to Szeged-Rókus and Szentmihálytelek share Szeged-Rendező.
 - The [MÁV account of the Ercsi bypass](https://megallo.mavcsoport.hu/hirvonal/uj-nyomvonalon-epult-vasuti-palyaszakaszt-avattunk)
-  informs the separate non-stop alignment. Iváncsa is the model's merge point.
+  informs the separate non-stop alignment. The local and non-stop routes
+  merge at Ercsi elágazás, code 05852 on lines 40E and 40.
 - On line 135, annex 2.3.1 p. 9 identifies two double-track stretches. See the
   [MÁV tram-train project](https://www.mavcsoport.hu/mav-szemelyszallitas/bemutatkozas/tram-train-jarmubeszerzes-szeged-hodmezovasarhely-viszonylatra)
   and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)

@@ -54,9 +54,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
         self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
         self.assertEqual(a["meeting"], {"halt": 504, "meet": 493, "unknown": 47, "no_meet": 45})
-        self.assertEqual(a["links"], 1168)
-        self.assertEqual(a["extra_points"], 37)
-        self.assertEqual(a["tariff_links"], 827)
+        self.assertEqual(a["links"], 1180)
+        self.assertEqual(a["extra_points"], 49)
+        self.assertEqual(a["tariff_links"], 849)
         self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
@@ -91,6 +91,11 @@ class SnapshotTests(unittest.TestCase):
 
         self.assertEqual(between("Újpest", "Aquincum").tracks, 1)
         self.assertEqual(between("Aquincum", "Óbuda").tracks, 2)
+        self.assertEqual(between("Őrhegy A elágazás", "Őrhegy B elágazás").tracks, 2)
+        self.assertEqual(between("Szabadságliget", "Őrhegy A elágazás").tracks, 1)
+        self.assertEqual(between("Őrhegy B elágazás", "Klotildliget").tracks, 1)
+        self.assertEqual(between("Szeged-Rendező", "Szeged-Rókus").length, 4600)
+        self.assertEqual(between("Ercsi", "Ercsi elágazás").line, "40E")
         self.assertEqual(between("Angyalföld", "Újpest").tracks, 2)
         self.assertEqual(between("Vörs", "Sávoly").length, 6200)
         self.assertEqual(between("Sávoly", "Zalakomár").length, 9800)
@@ -116,6 +121,16 @@ class SnapshotTests(unittest.TestCase):
         }
         self.assertIn("tram-train", on_bridge)
         self.assertGreater(len(on_bridge), 1)
+
+    def test_summer_trains_share_the_regular_line(self):
+        for day, trip, via, avoid in [
+            ("2026-07-18", "28749926_2855.", "Dombóvár elágazás", "Dombóvár"),
+            ("2026-06-01", "28392715_2052.", "Révfülöp", "Keszthely"),
+        ]:
+            net = build(load(day))
+            names = [net.stations[c.station].name for c in net.trains[trip].calls]
+            self.assertIn(via, names)
+            self.assertNotIn(avoid, names)
 
     def test_december_passing_loop_not_in_gtfs(self):
         from dista.model import run

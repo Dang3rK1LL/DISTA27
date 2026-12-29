@@ -50,6 +50,8 @@ class Link:
     following: bool = False
     line: str = ""
     tariff_source: str = ""
+    spacing: str = ""
+    spacing_source: str = ""
 
 
 @dataclass
@@ -178,6 +180,7 @@ def build(table: Timetable):
         record = distances.get((u, v))
         if record:
             link.line = record.line
+            link.spacing, link.spacing_source = record.spacing, record.reference
             chord = metres(pos[u], pos[v])
             # Tariff and physical kilometres can differ. Reject inconsistent
             # marks and retain the independent geometric fallback.
@@ -218,6 +221,7 @@ TRUNKS = (
     # lies between the paired platforms at Újpest and Aquincum.
     "Angyalföld|Újpest",
     "Aquincum|Óbuda",
+    "Őrhegy A elágazás|Őrhegy B elágazás",
     # VPE 2.3.1, p.9. Only these two parts of line 135 have two tracks.
     "Szeged-Rókus|Baktó elágazás",
     "Sártó elágazás|Kopáncs",
@@ -275,7 +279,7 @@ def assign_tracks(network):
             x != y and end - start > 60 for (_, end, x), (start, _, y) in pairwise(sorted(entries))
         )
         # A known single track takes precedence over timetable inference.
-        if overlap >= 2 and network.links[key].line != "135":
+        if overlap >= 2 and network.links[key].line not in {"2", "135"}:
             link = network.links[key]
             link.tracks, link.basis = 2, "overlap"
     network.audit["capacity"] = dict(Counter(x.basis for x in network.links.values()))

@@ -61,11 +61,13 @@ def operating_points(archive, operator):
                 if meet not in ("igen", "nem"):
                     continue
                 spacing = cell(spacing_x, end_x)
-                rule = (
-                    "station"
-                    if spacing == "állomástávolságú"
-                    else ("automatic" if spacing.startswith("önműködő térköz") else "")
-                )
+                rule = ""
+                if spacing == "állomástávolságú":
+                    rule = "station"
+                elif spacing.startswith("önműködő térköz"):
+                    rule = "automatic"
+                elif spacing.startswith("nem önműködő térköz"):
+                    rule = "manual"
                 line = cell(48, 65) if gysev else cell(40, 78)
                 yield line, match[0], name, "meet" if meet == "igen" else "no_meet", rule, page_no
 
@@ -110,28 +112,84 @@ def tariff_points(archive, operator):
                 )
 
 
+def continuous_lines(archive):
+    """Keep the original table references across a change of operator.
+
+    Two tariffs can start at zero on opposite sides of one infrastructure
+    boundary. Join only an exact end/start code explicitly labelled pvh.
+    """
+    groups = defaultdict(list)
+    for operator in ("MÁV", "GYSEV"):
+        for line, code, name, mark, source in tariff_points(archive, operator):
+            groups[operator, line].append((operator, line, code, name, mark, source))
+    starts = {
+        rows[0][2]: key
+        for key, rows in groups.items()
+        if key[0] == "GYSEV" and "pvh" in normalize(rows[0][3])
+    }
+    joined = set()
+    for key, group in groups.items():
+        if key in joined:
+            continue
+        operator, line = key
+        _, _, code, name, offset, _ = group[-1]
+        if operator == "MÁV" and code in starts and "pvh" in normalize(name):
+            other = starts[code]
+            assert line == other[1] or (line, other[1]) == ("1d", "1")
+            continuation = groups[other]
+            assert continuation[0][4] == 0
+            joined.add(other)
+            group = group[:-1] + [
+                (op, nr, k, label, metres + offset, ref)
+                for op, nr, k, label, metres, ref in continuation[1:]
+            ]
+            operator = "MÁV/GYSEV"
+        yield operator, line, group
+
+
 def line_records(archive, meetings):
     """Match only named GTFS locations and documented operating points."""
     stops = {normalize(r["stop_name"]): r for r in rows(DEFAULT_DATA, "stops")}
-    for operator in ["MÁV", "GYSEV"]:
-        groups = defaultdict(list)
-        for line, code, name, mark, source in tariff_points(archive, operator):
+    for operator, line, entries in continuous_lines(archive):
+        group = []
+        for provider, number, code, name, mark, source in entries:
             key = re.sub(r"\s+m(?:r)?h\..*", "", normalize(name))
             stop = stops.get(key)
-            spacing, page = meetings.get((operator, line.casefold(), code, key), ("", ""))
+            spacing, page = meetings.get((provider, number.casefold(), code, key), ("", ""))
             if stop:
                 stop_id, name = stop["stop_id"], stop["stop_name"].strip()
+            elif line == "2" and code == "01440":
+                # The tariff table has only A. Annex 2.3.1 p.1 places
+                # double track from A to B. Line 2 instructions p.121 give
+                # its limits as 186+31 and 211+45. Estimate B from A.
+                for k, label, offset, ref in (
+                    ("01440", "Őrhegy A elágazás", 0, source),
+                    ("01442", "Őrhegy B elágazás", 21145 - 18631, "MÁV/KÖFI-2/121"),
+                ):
+                    group.append(
+                        (
+                            operator,
+                            line,
+                            k,
+                            mark + offset,
+                            "",
+                            label,
+                            ref,
+                            "junction",
+                            "MÁV/2.3.1/1",
+                        )
+                    )
+                continue
             elif line == "135" and code in ("18540", "18552"):
                 # Track count changes at these two junctions (annex 2.3.1 p.9).
                 stop_id, spacing, page = "", "junction", "MÁV/2.3.1/9"
-            elif page and not re.search(r"\bpvh\b|elágazás", key):
+            elif page and (spacing == "junction" or not re.search(r"\bpvh\b|elágazás", key)):
                 stop_id = ""
             else:
                 continue
-            groups[line].append((operator, line, code, mark, stop_id, name, source, spacing, page))
-        for group in groups.values():
-            if sum(bool(r[4]) for r in group) >= 2:
-                yield from group
+            group.append((operator, line, code, mark, stop_id, name, source, spacing, page))
+        if sum(bool(r[4]) for r in group) >= 2 or line == "40M":
+            yield from group
 
 
 def generate(archive_path):
@@ -144,6 +202,19 @@ def generate(archive_path):
                 facts[name].append((kind, rule, source))
                 if kind == "meet":
                     meetings[operator, line, code, name] = rule, source
+                elif code in {
+                    "03153",
+                    "03251",
+                    "05852",
+                    "05867",
+                    "43463",
+                    "11079",
+                    "11151",
+                    "47639",
+                }:
+                    # Reference points in the line instructions. A signal
+                    # boundary does not grant permission to cross trains.
+                    meetings[operator, line, code, name] = "junction", source
             for name, kind, rule, page in halts(archive, operator):
                 facts[name].append((kind, rule, f"{operator}/2.3.3/{page}"))
         lines = list(line_records(archive, meetings))

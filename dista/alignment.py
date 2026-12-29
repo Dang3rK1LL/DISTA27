@@ -12,6 +12,68 @@ class Distance:
     metres: int
     line: str
     source: str
+    spacing: str = ""
+    reference: str = ""
+
+
+def section_rules(records):
+    """Carry the next named point's following rule back across passenger halts.
+
+    The annex gives a station-level hint, not an inventory of signals. Use
+    the line-specific row so different routes through a hub stay distinct.
+    """
+    hint = source = ""
+    for row in reversed(records):
+        if row["meeting_source"] and row["spacing_hint"] != "junction":
+            hint, source = row["spacing_hint"], row["meeting_source"]
+        row["rule"], row["reference"] = hint, source
+
+
+def connect_lines(lines, paths, added, distances):
+    """Resolve particular journeys crossing line numbers at non-public points.
+
+    Each tuple describes a route by tariff line and end codes. Only use
+    a route if the whole chain is present on the selected day. At junctions
+    the two independent kilometre systems meet at exactly the same code.
+    """
+    routes = (
+        (("41", "06288", "06197"), ("40M", "06197", "43463"), ("40", "43463", "07260")),
+        (("40E", "05850", "05852"), ("40", "05852", "05868")),
+        (("140", "17228", "17210"), ("135", "17210", "18531")),
+        (("140", "17228", "17210"), ("136", "17210", "17665")),
+    )
+    by_line = {number: rows for (_, number), rows in lines.items()}
+    for route in routes:
+        nodes, legs = [], {}
+        for line, first, last in route:
+            rows = by_line.get(line, [])
+            index = {r["code"]: i for i, r in enumerate(rows)}
+            if first not in index or last not in index:
+                break
+            i, j = index[first], index[last]
+            part = rows[min(i, j) : max(i, j) + 1]
+            if j < i:
+                part = part[::-1]
+            ids = [r["stop_id"] or "vpe-" + r["code"] for r in part]
+            if any(k.startswith("vpe-") and k not in added for k in ids):
+                break
+            nodes.extend(ids[1:] if nodes else ids)
+            for (u, v), (a, b) in zip(pairwise(ids), pairwise(part)):
+                next_row = b if i < j else a
+                d = Distance(
+                    abs(int(a["tariff_m"]) - int(b["tariff_m"])),
+                    line,
+                    a["tariff_source"],
+                    next_row["rule"],
+                    next_row["reference"],
+                )
+                legs[u, v] = legs[v, u] = d
+        else:
+            u, v = nodes[0], nodes[-1]
+            if (u, v) in paths:
+                paths[u, v], paths[v, u] = tuple(nodes), tuple(reversed(nodes))
+                for pair, distance in legs.items():
+                    distances.setdefault(pair, distance)
 
 
 def connect_tram(stations, paths, distances):
@@ -48,11 +110,12 @@ def refine(table, paths):
                 continue
         elif not row["meeting_source"]:
             continue
-        lines[row["operator"], row["line"]].append(row)
+        lines[row["operator"], row["line"]].append(row.copy())
 
     routes = defaultdict(set)
     spans = defaultdict(list)
     for records in lines.values():
+        section_rules(records)
         anchors = [i for i, r in enumerate(records) if r["stop_id"]]
         ids = [records[i]["stop_id"] for i in anchors]
         for j, b in enumerate(ids):
@@ -104,7 +167,14 @@ def refine(table, paths):
             source = rows[i]["tariff_source"]
             if rows[i + 1]["tariff_source"] != source:
                 source += "|" + rows[i + 1]["tariff_source"]
-            distances[u, v] = Distance(abs(marks[i + 1] - marks[i]), rows[i]["line"], source)
+            next_row = rows[i + 1] if span > 0 else rows[i]
+            distances[u, v] = Distance(
+                abs(marks[i + 1] - marks[i]),
+                rows[i]["line"],
+                source,
+                next_row["rule"],
+                next_row["reference"],
+            )
 
     if table.rail_lines:
         connect_tram(table.stations, paths, distances)
@@ -114,4 +184,5 @@ def refine(table, paths):
             expanded.extend(pieces.get((a, b), (a, b))[1:])
         if len(set(expanded)) == len(expanded):
             paths[pair] = tuple(expanded)
+    connect_lines(lines, paths, added, distances)
     return added, distances
