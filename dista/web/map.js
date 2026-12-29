@@ -55,6 +55,20 @@ class Atlas {
   }
   point(k) { const [,x,y] = this.stops[k]; return this.xy([x,y]); }
   fit() { this.offset = [0,0]; this.zoom = 1; this.redraw(); }
+  fitLinks(links) {
+    if(!links.length) return;
+    if(!this.canvas.clientWidth) {this.pendingFit=links;return;}
+    if(this.w!==this.canvas.clientWidth || this.h!==this.canvas.clientHeight)this.redraw();
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for (const l of links) for (const [x,y] of l.points) {
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    this.scale=this.unit*(this.zoom=Math.min(65,Math.max(1,Math.min(
+      (this.w-110)/(.68*(right-left)*this.unit||1),(this.h-150)/((bottom-top)*this.unit||1)))));
+    this.offset=[(19.43-(left+right)/2)*.68*this.scale,((top+bottom)/2-47.16)*this.scale];
+    this.redraw();
+  }
   focus(k,zoom=4) {
     this.zoom = zoom;
     this.offset = [0,0];
@@ -79,9 +93,15 @@ class Atlas {
   }
   redraw() {
     if (!this.land || !this.canvas.clientWidth) return;
+    const oldUnit=this.unit;
     this.w = this.canvas.clientWidth;
     this.h = this.canvas.clientHeight;
     this.unit = Math.max(1,Math.min((this.w-48)/4.96,(this.h-102)/3.03));
+    if (oldUnit && this.unit!==oldUnit) this.offset=this.offset.map(v=>v*this.unit/oldUnit);
+    if (this.pendingFit) {
+      const links=this.pendingFit;this.pendingFit=null;
+      return this.fitLinks(links);
+    }
     this.scale = this.unit*this.zoom;
     const res = Math.min(2,window.devicePixelRatio || 1);
     for (const el of [this.bg,this.canvas]) {
@@ -113,6 +133,7 @@ class Atlas {
     const width = Math.min(3.2,1.3+Math.log2(this.zoom)*.55);
     for (const l of this.edges.values()) {
       ctx.strokeStyle = capacity ? ({trunk:'#343739',assumed:'#a0a3a5',overlap:'#aa6626'})[l.basis] :
+        this.layer==='blocks' && l.span ? blockColors[l.span.basis] :
         source ? (l.evidence === 'osm' ? '#3d4244' : l.evidence === 'shape' ? '#996322' : '#aaadaf') :
         l.tracks === 2 ? '#686e70' : '#a2a7a9';
       ctx.lineWidth = width*(l.tracks === 2 ? 1.28 : 1);
@@ -156,6 +177,9 @@ class Atlas {
   locate({t,i,part}) {
     const a=t.calls[i][0], b=t.calls[i+1][0];
     const l=this.edges.get(keyFor(a,b));
+    return this.along(l,a,part);
+  }
+  along(l,a,part) {
     const pos = (a === l.a ? part : 1-part)*l.d.at(-1);
     let j=1;
     while (j<l.d.length-1 && l.d[j]<pos) j++;
@@ -168,6 +192,18 @@ class Atlas {
     Object.assign(this,{active,selected,station,rules,section});
     this.draw();
   }
+  drawPosts(ctx,s) {
+    if (this.zoom<4) return;
+    for (const m of s.forward) {
+      const j=s.distances.findIndex(x=>x>=m);
+      const i=Math.max(0,j-1), link=s.links[i];
+      const {x,y,angle}=this.along(link,s.nodes[i],(m-s.distances[i])/link.length);
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+      ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,7);
+      ctx.strokeStyle='white';ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle='#191b1d';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    }
+  }
   draw() {
     if (!this.w) return;
     const ctx=this.ctx;
@@ -175,9 +211,14 @@ class Atlas {
     ctx.lineJoin=ctx.lineCap='round';
     const selected = this.selected;
     if (this.section) {
+      if (this.layer==='blocks') {
+        ctx.strokeStyle='#363a3c';ctx.lineWidth=6;
+        for (const l of this.section.span.links) {this.path(ctx,l.points);ctx.stroke();}
+      }
       this.path(ctx,this.section.points);
       ctx.lineWidth=9;ctx.strokeStyle='#302f2e';ctx.stroke();
       ctx.lineWidth=4;ctx.strokeStyle='#ed6939';ctx.stroke();
+      if (this.layer==='blocks') this.drawPosts(ctx,this.section.span);
     }
     if (selected) {
       for (let i=1;i<selected.calls.length;i++) {

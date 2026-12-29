@@ -1,6 +1,7 @@
 // Dialogs edit a new scenario. Applying an edit reruns both signal rules.
 function modal(title,html) {
   pause();
+  $('modal').classList.remove('wide');
   $('modalName').textContent=title;
   $('content').innerHTML=html;
   if (!$('modal').open) $('modal').showModal();
@@ -71,7 +72,10 @@ function settingsDialog() {
     <div class="grid">${field('Background delays','traffic',choices('traffic',[['quiet','None'],['sample','Sample April data']]))}
     ${num('Traffic seed','traffic_seed',s.traffic_seed,0,2147483647)}</div>
     <div class="note">Sample starting and en-route delays from 1–10 April 2026. A seed repeats the same delays for this day across both signalling modes.</div>
-    <div class="grid">${num('Target block (m)','block_m',s.block_m,250,5000)}
+    <div class="grid">${field('Fixed layout','blocks',choices('blocks',[['network','Network'],['uniform','Uniform grid']]))}
+    ${num('Target block (m)','block_m',s.block_m,250,5000)}</div>
+    <div class="note">Network uses the target only for unknown layouts. Uniform applies a grid between station limits. Try 3,000 m for the thesis assumption. Local edits take priority.</div>
+    <div class="grid">
     ${num('Gap floor (s)','floor_s',s.floor_s,10,300)}
     ${num('Run recovery (%)','recovery_pct',s.recovery_pct,0,20)}
     ${num('Dwell recovery (%)','dwell_pct',s.dwell_pct,0,100)}
@@ -95,11 +99,13 @@ function scenarioDialog() {
       return item(t.name+' → '+dest(t),time(c[2])+' · '+stopName(c[0])+' · '+mins(d.seconds,true),'delays',i);
     }).join('')}
     ${sc.restrictions.map((r,i)=>item(stopName(r.a)+' ↔ '+stopName(r.b),time(r.start)+'–'+time(r.end)+' · '+(r.kmh?r.kmh+' km/h':'Closed'),'restrictions',i)).join('')}
-    ${sc.delays.length+sc.restrictions.length?'<button class="outline" data-action="reset">Remove all interventions</button>':'<p>No interventions added.</p>'}
+    ${sc.layouts.map((r,i)=>item(stopName(r.a)+' ↔ '+stopName(r.b),'Fixed blocks · '+r.lengths.join(' / ')+' m','layouts',i)).join('')}
+    ${sc.delays.length+sc.restrictions.length+sc.layouts.length?'<button class="outline" data-action="reset">Remove all interventions</button>':'<p>No interventions added.</p>'}
     <hr><p>Background delays · ${data.settings.traffic==='sample'?'April sample, seed '+data.settings.traffic_seed:'Off'}</p>
     <button class="text" data-action="settings">Change model settings ${icon('right')}</button>
     <hr><p class="note">Select a service on the map or timetable to add a departure delay or line restriction. Each edit replays the day.</p>
     <div class="menu"><button data-action="board">${icon('list')}Choose a service</button>
+    <button data-action="sections">${icon('tracks')}Inspect or change signal spacing</button>
     <button data-action="load">${icon('switch')}Load a saved JSON case</button>
     <button data-action="demo">${icon('train')}Load the Z72 example</button></div>
     <input id="upload" type="file" accept=".json,application/json" hidden>`);
@@ -108,8 +114,8 @@ function scenarioDialog() {
     try {
       if (f.size>65536) throw Error('File exceeds 64 KiB');
       const raw=JSON.parse(await f.text());
-      if (!raw.day || !raw.scenario) throw Error('Expected day and scenario in JSON');
-      await simulate({day:raw.day,settings:raw.settings||{},scenario:raw.scenario},true);
+      if (!raw.day || !(raw.scenario||raw.settings)) throw Error('Expected a day with scenario or settings in JSON');
+      await simulate({day:raw.day,settings:raw.settings||{},scenario:raw.scenario||{},model:raw.model,input_sha256_lf:raw.input_sha256_lf},true);
     } catch(err){$('modal').close();notify(err.message);}
   };
 }
@@ -127,7 +133,7 @@ function traceDialog() {
     if (e.recovered) parts.push('Recovered '+mins(e.recovered));
     if (!parts.length) return '';
     const blockers=[...new Set([e.blocker,e.ahead].filter(Boolean))];
-    return `<h3>${esc(stopName(t.calls[i][0]))}</h3><div class="note">${parts.map(esc).join('<br>')}</div>
+    return `<h3>${esc(stopName(t.calls[i][0]))}</h3><div class="note">${parts.map(esc).join('<br>')}</div>${signalDetails(e,i)}
       <div class="menu">${blockers.map(k=>rowButton(data.trains[k],'Blocking train')).join('')}</div>`;
   }).join('');
   modal('Delay trace',`<p>${esc(t.name)} · ${esc(dest(t))}</p><p class="note">Trip ${esc(t.id)}. Final delay ${mins(terminal(t))}. Change from control ${mins(delta(t),true)}. Holds show the last reason for waiting. Approach and speed losses refer to the outgoing section.</p>
@@ -139,7 +145,9 @@ function eventDialog(i) {
     <table><thead><tr><th></th><th>Timetable</th><th>Model</th></tr></thead><tbody>
     <tr><td>Arrival</td><td>${i?time(c[1],true):'–'}</td><td>${i?time(e.arrival,true):'–'}</td></tr>
     <tr><td>Departure</td><td>${end?'–':time(c[2],true)}</td><td>${end?'–':time(e.departure,true)}</td></tr></tbody></table>
+    ${signalDetails(e,i)}
     <div class="menu"><button data-action="jump" data-index="${i}">${icon('clock')}Jump to ${time(e.departure,true)}</button>
+    ${!end?`<button data-action="runBlocks" data-index="${i}">${icon('tracks')}Inspect next fixed blocks</button>`:''}
     <button data-action="station" data-index="${i}">${icon('pin')}Open station board</button>
     ${!end && c[3]?`<button data-action="delay" data-index="${i}">${icon('plus')}Add delay here</button>`:''}
     ${!end?`<button data-action="restrict" data-index="${i}">${icon('restrict')}Restrict next section</button>`:''}</div>`);
@@ -161,6 +169,14 @@ function action(d) {
     case 'settings': settingsDialog();break;
     case 'clear': selected=null;station=null;section=null;tick(true);break;
     case 'coverage': coverageDialog();break;
+    case 'sections': $('modal').close();location.hash='sections';break;
+    case 'blocks': inspectBlocks(data.spans[index]); break;
+    case 'runBlocks': {
+      const start=selected.calls[index][0];
+      const l=atlas.edges.get(keyFor(start,selected.calls[index+1][0]));
+      inspectBlocks(l.span,l.leading===start?1:-1,selected.events[index].departure);break;
+    }
+    case 'postJump': $('modal').close();jump(+d.time);atlas.focus(selected.calls[index][0],17); break;
     case 'edge': selectSection(sectionList[index],true);break;
     case 'edgepage': edgePage=index;sectionsPage();window.scrollTo(0,0);break;
     case 'edgezoom': zoomSection();break;
@@ -186,7 +202,8 @@ function action(d) {
     case 'export':
       modal('Export run',`<p class="note">Save the setup to replay this case, or export the full event record to analyse scheduled and simulated times in seconds.</p>
         <div class="menu"><button data-action="json">${icon('download')}Scenario and results · JSON</button>
-        <button data-action="csv">${icon('download')}All stop events · CSV</button></div>`);break;
+        <button data-action="csv">${icon('download')}All stop events · CSV</button>
+        <button data-action="blockCSV" ${data.settings.signal==='moving'?'disabled':''}>${icon('download')}Fixed block occupations · CSV</button></div>`);break;
     case 'json': {
       const {model,feed,input_sha256_lf,audit,metrics,other}=data;
       const result={...currentCase(),model,feed,input_sha256_lf,audit,metrics,alternative_signal_metrics:other};
@@ -196,6 +213,9 @@ function action(d) {
     case 'csv':
       $('modal').close();
       request('/api/export',currentCase()).then(blob=>save(blob,'dista-events-'+data.day+'.csv')).catch(e=>notify(e.message));break;
+    case 'blockCSV':
+      $('modal').close();
+      request('/api/blocks',currentCase()).then(blob=>save(blob,'dista-blocks-'+data.day+'.csv')).catch(e=>notify(e.message));break;
   }
 }
 $('close').onclick=()=>$('modal').close();
@@ -214,6 +234,7 @@ $('help').onclick=()=>modal('Using DISTA27',`<h3>Replay a service day</h3>
   <h3>Inspect a journey</h3><p>Zoom with the wheel or pinch. Select a marker or press / to search. Select a stop for exact times, or open Delay trace for a train’s holds and recovery. The map shows simulated positions.</p>
   <h3>Try a disruption</h3><p>The Z72 example adds ten minutes at Budapest-Nyugati. Clear it under Scenario, then delay any service, close a section or impose a speed limit. Compare uses a separate control for each signalling rule.</p>
   <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Capacity is estimated from main lines and timetable overlaps. Identified single-track sections can span several halts. Map shapes use OpenStreetMap rail paths where available, then GTFS fragments or straight lines.</p>
+  <h3>Inspect fixed blocks</h3><p>In Sections, select the block source for any link. Step between trains or edit lengths in metres. The control keeps the original layout. In the Fixed blocks layer, zoom in on a selected section to see ticks for the first direction.</p>
   <p>Markers can overlap at national scale. Zoom in or use the service list. These results are for research only.</p>
   <small>MÁV GTFS · Made with Natural Earth · DISTA27</small>`);
 async function start() {

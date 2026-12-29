@@ -61,7 +61,7 @@ function notify(msg) {
 async function request(path,payload) {
   const resp=await fetch(path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{});
   if (!resp.ok) throw Error((await resp.json()).error || 'Request failed');
-  return path==='/api/export'?resp.blob():resp.json();
+  return resp.headers.get('Content-Type')?.startsWith('text/csv')?resp.blob():resp.json();
 }
 
 function indexDay() {
@@ -101,9 +101,12 @@ async function simulate(spec, reset=false) {
     } else selected=data.trains[oldKey]||null;
     $('dateLabel').textContent=shortDate(data.day);
     $('modeLabel').textContent=data.settings.signal==='fixed'?'Fixed block':'Moving block';
-    $('scenarioCount').textContent=data.scenario.delays.length+data.scenario.restrictions.length;
+    $('scenarioCount').textContent=Object.values(data.scenario).reduce((n,items)=>n+items.length,0);
     $('busy').textContent='Replaying all services…';
     changePage(); setLayer(atlas.layer);
+    if (spec.model && spec.model!==data.model || spec.input_sha256_lf &&
+        JSON.stringify(Object.entries(spec.input_sha256_lf).sort())!==JSON.stringify(Object.entries(data.input_sha256_lf).sort()))
+      notify('This case used a different model or input files. Showing a new run with the current version.');
   } catch(e) {
     notify(e.message);
     if (!data) {
@@ -114,14 +117,29 @@ async function simulate(spec, reset=false) {
   }
 }
 
-// A hold occupies the departure station. Between events the marker follows
-// cumulative distance along the link, with delay interpolated at the same point.
+// Each pair gives a time and distance fraction. A hold has two times at
+// the same position, exactly as in the Python occupation ledger.
+function movement(t,i) {
+  const e=t.events[i], l=atlas.edges.get(keyFor(t.calls[i][0],t.calls[i+1][0]));
+  const path=[[e.departure,0]];
+  for (const [m,start,end] of e.signal_holds||[]) path.push([start,m/l.length],[end,m/l.length]);
+  path.push([t.events[i+1].arrival,1]);
+  return path;
+}
+function fraction(t,i,s) {
+  const path=movement(t,i);
+  if(s<=path[0][0]) return 0;
+  for(let j=1;j<path.length;j++){
+    const [begin,a]=path[j-1], [end,b]=path[j];
+    if(s<=end) return a+(b-a)*(s-begin)/(end-begin||1);
+  }
+  return 1;
+}
 function position(t) {
   if (now<t.calls[0][2] || now>=t.events.at(-1).arrival) return null;
   let i=0;
   while (t.events[i+1].arrival<=now) i++;
-  const start=t.events[i].departure, end=t.events[i+1].arrival;
-  const part=Math.max(0,(now-start)/(end-start));
+  const part=fraction(t,i,now);
   const scheduled=t.calls[i][2]+part*(t.calls[i+1][1]-t.calls[i][2]);
   return {t,i,part,late:Math.max(0,Math.round(now-scheduled))};
 }
@@ -217,6 +235,7 @@ function setLayer(layer) {
   const legends={
     delay:[['#353a3c','≤ 1 min'],['#d98820','1–5 min'],['#c94432','> 5 min']],
     tracks:[['#343739','Trunk'],['#a0a3a5','Single assumed'],['#aa6626','Overlap']],
+    blocks:Object.keys(blockNames).filter(k=>data.spans.some(s=>s.basis===k)).map(k=>[blockColors[k],blockNames[k]]),
     source:[...(data.mapped?[['#3d4244','OpenStreetMap']]:[]),['#996322','GTFS'],['#aaadaf','Straight']]
   };
   $('layerBtn').querySelector('span').textContent=document.querySelector('[data-layer="'+layer+'"]').textContent;

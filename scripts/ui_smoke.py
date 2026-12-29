@@ -15,7 +15,7 @@ def exercise(page, url):
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
-    page.set_default_timeout(20000)
+    page.set_default_timeout(60000)
     page.goto(url)
 
     def done():
@@ -131,6 +131,50 @@ def exercise(page, url):
     page.locator("[data-action=edgeclose]").wait_for()
     click("[data-ride]")
     page.locator("[data-action=delay]").wait_for()
+    click("#settingsBtn")
+    page.locator("select[name=signal]").select_option("fixed")
+    page.locator("select[name=traffic]").select_option("quiet")
+    click("button[type=submit]")
+    done()
+    click("[data-page=sections]")
+    page.locator("#edgeFilter").fill("Keleti")
+    page.locator("#blockBasis").select_option("posts")
+    click('#edgeRows tr:has-text("Kőbánya felső") .blockLink')
+    page.locator("#nextBlock").wait_for()
+    assert "827 m" in page.locator("#blockRows").inner_text()
+    click("#nextBlock")
+    assert page.locator("#blockRows .occupied").count() > 0
+    click("#reverseSpan")
+    assert "741 m" in page.locator("#blockRows tr").first.inner_text()
+    click("#editSpan")
+    page.locator("#lengths").fill("10 20")
+    click("button[type=submit]")
+    assert "must total" in page.locator("#content [role=alert]").inner_text()
+    page.locator("input[name=count]").fill("5")
+    click("#divide")
+    click("button[type=submit]")
+    done()
+    page.locator("#blockBasis").select_option("custom")
+    click("#edgeRows .blockLink")
+    page.locator("#spanTime").wait_for()
+    assert page.locator("#blockRows tr").count() == 5
+    page.set_viewport_size(dict(width=390, height=800))
+    click("#spanMap")
+    page.locator("#network").wait_for()
+    for w in (390, 1366):
+        page.set_viewport_size(dict(width=w, height=800))
+        page.wait_for_function("""() => atlas.w === document.querySelector('#map').clientWidth &&
+            [section.a,section.b].every(k=>{const [x,y]=atlas.point(k);
+            return x>0 && x<atlas.w && y>0 && y<atlas.h;})""")
+    click("#exportBtn")
+    with page.expect_download() as save:
+        click("[data-action=blockCSV]")
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "blocks.csv"
+        save.value.save_as(path)
+        with path.open(encoding="utf-8-sig", newline="") as src:
+            edits = [row for row in csv.DictReader(src) if row["basis"] == "custom"]
+            assert edits and sum(int(row["length_m"]) for row in edits[:5]) == 2237
     for width in (320, 390, 768, 1024, 1440):
         page.set_viewport_size(dict(width=width, height=800))
         for name in ("services", "compare", "sections", "network"):

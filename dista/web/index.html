@@ -11,6 +11,7 @@
   <script defer src="/app.js"></script>
   <script defer src="/views.js"></script>
   <script defer src="/sections.js"></script>
+  <script defer src="/blocks.js"></script>
   <script defer src="/controls.js"></script>
 </head>
 <body>
@@ -42,6 +43,7 @@
         <div id="layers" hidden>
           <button data-layer="delay">Train delays</button>
           <button data-layer="tracks">Track capacity</button>
+          <button data-layer="blocks">Fixed blocks</button>
           <button data-layer="source">Route evidence</button>
         </div>
       </div>
@@ -100,11 +102,12 @@
   </div>
   <div class="tools">
     <label class="inputIcon"><i data-icon="search"></i><input id="edgeFilter" type="search" placeholder="Station or service" aria-label="Find rail section"></label>
-    <select id="edgeOrder" aria-label="Section sort order"><option value="quiet">Fewest trains first</option><option value="busy">Most trains first</option><option value="wait">Most waiting first</option><option value="length">Longest first</option></select>
+    <select id="edgeOrder" aria-label="Section sort order"><option value="quiet">Fewest trains first</option><option value="busy">Most trains first</option><option value="wait">Most waiting first</option><option value="length">Longest first</option><option value="short">Shortest block first</option></select>
     <select id="edgeType" aria-label="Track type"><option value="all">All sections</option><option value="1">Single track</option><option value="2">Separate directions</option></select>
+    <select id="blockBasis" aria-label="Block source"><option value="all">All block sources</option><option value="posts">MÁV layout</option><option value="station">Station spacing</option><option value="estimate">Estimated blocks</option><option value="uniform">Uniform grid</option><option value="custom">Edited blocks</option></select>
     <span id="edgeCount"></span>
   </div>
-  <div class="scroll"><table><thead><tr><th>Section</th><th>Movements</th><th>Capacity</th><th>Distance</th><th>Geometry</th><th>Waiting</th><th></th></tr></thead><tbody id="edgeRows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Section</th><th>Movements</th><th>Capacity</th><th>Distance</th><th>Fixed blocks</th><th>Geometry</th><th>Waiting</th><th></th></tr></thead><tbody id="edgeRows"></tbody></table></div>
   <div id="edgePages" class="pages"></div>
 </section>
 <section class="page" id="compare" hidden></section>

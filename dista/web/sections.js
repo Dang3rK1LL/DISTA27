@@ -7,6 +7,7 @@ const capacity=l=>data.settings.tracks==='network'?l.tracks:data.settings.tracks
 function indexSections() {
   sectionList=Array.from(atlas.edges.values());
   sectionList.forEach((l,id)=>Object.assign(l,{id,rides:[],wait:0}));
+  indexSpans();
   for (const t of trains) {
     for(let i=0;i<t.calls.length-1;i++) {
       const l=atlas.edges.get(keyFor(t.calls[i][0],t.calls[i+1][0]));
@@ -18,7 +19,7 @@ function indexSections() {
   for(const l of sectionList) {
     l.rides.sort((a,b)=>a.start-b.start);
     l.name=stopName(l.a)+' – '+stopName(l.b);
-    l.search=clean(l.name+' line '+l.line+' '+Array.from(new Set(l.rides.map(r=>r.t.name))).join(' '));
+    l.search=clean(l.name+' '+l.span.nodes.map(stopName).join(' ')+' line '+l.line+' '+Array.from(new Set(l.rides.map(r=>r.t.name))).join(' '));
   }
 }
 function coverageDialog() {
@@ -31,6 +32,9 @@ function coverageDialog() {
     <h3>Station evidence</h3>
     <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
     <p>${a.extra_points} additional operating points mark junctions and places where trains can meet. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
+    <h3>Fixed blocks</h3>
+    <p>Of ${data.spans.length} spans, ${a.block_spans.posts||0} use MÁV signal tables, ${a.block_spans.station||0} use station spacing and ${a.block_spans.estimate||0} use estimated intervals in the network layout. A span may include several halts.</p>
+    <p class="note">Select a section to see the active layout, direction, source and individual movements. Map ticks are approximate positions along the model path.</p>
     <h3>Distance and route</h3>
     <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
     <p>Map paths for ${number(data.mapped)} links follow OpenStreetMap rail geometry. Other links use the timetable feed or a straight line. The drawing has no effect on travel times.</p>
@@ -40,9 +44,10 @@ function coverageDialog() {
 }
 function sectionsPage() {
   const term=clean($('edgeFilter').value), mode=$('edgeType').value;
-  const list=sectionList.filter(l=>l.search.includes(term) && (mode==='all'||capacity(l)===+mode));
+  const source=$('blockBasis').value;
+  const list=sectionList.filter(l=>l.search.includes(term) && (mode==='all'||capacity(l)===+mode) && (source==='all'||l.span.basis===source));
   const order=$('edgeOrder').value;
-  const value=l=>order==='quiet'?l.rides.length:order==='busy'?-l.rides.length:order==='wait'?-l.wait:-l.length;
+  const value=l=>order==='quiet'?l.rides.length:order==='busy'?-l.rides.length:order==='wait'?-l.wait:order==='short'?l.span.shortest:-l.length;
   list.sort((a,b)=>value(a)-value(b)||a.name.localeCompare(b.name,'hu'));
   $('edgeCount').textContent=number(list.length)+' of '+number(sectionList.length)+' links';
   const pages=Math.max(1,Math.ceil(list.length/30));
@@ -50,19 +55,16 @@ function sectionsPage() {
   $('edgeRows').innerHTML=list.slice(edgePage*30,edgePage*30+30).map(l=>`<tr data-action="edge" data-index="${l.id}">
     <td><button class="text">${esc(l.name)}</button></td><td class="mono">${l.rides.length}</td>
     <td>${capacity(l)===1?'Single track':'Separate directions'}</td>
-    <td title="${esc(l.tariff||distanceName(l))}">${(l.length/1000).toFixed(2)} km</td><td>${geometryName(l)}</td>
-    <td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="7">No matching sections.</td></tr>';
+    <td title="${esc(l.tariff||distanceName(l))}">${(l.length/1000).toFixed(2)} km</td>
+    <td><button class="text blockLink" data-action="blocks" data-index="${l.span.id}" title="Inspect whole span · shortest block ${number(l.span.shortest)} m">${blockNames[l.span.basis]} ${icon('right')}</button></td>
+    <td>${geometryName(l)}</td><td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="8">No matching sections.</td></tr>';
   $('edgePages').innerHTML=`<button class="outline" data-action="edgepage" data-index="${edgePage-1}" ${!edgePage?'disabled':''}>Previous</button>
     <span>${edgePage+1} / ${pages}</span>
     <button class="outline" data-action="edgepage" data-index="${edgePage+1}" ${edgePage>=pages-1?'disabled':''}>Next</button>`;
 }
-for (const k of ['edgeFilter','edgeOrder','edgeType']) $(k).oninput=()=>{edgePage=0;sectionsPage();};
+for (const k of ['edgeFilter','edgeOrder','edgeType','blockBasis']) $(k).oninput=()=>{edgePage=0;sectionsPage();};
 function zoomSection() {
-  const l=section;
-  atlas.focus(l.a,Math.min(45,Math.max(4,110000/l.length)));
-  const [x,y]=atlas.point(l.b);
-  atlas.offset[0]-=(x-atlas.w/2)/2;atlas.offset[1]-=(y-atlas.h/2)/2;
-  atlas.redraw();
+  atlas.fitLinks(atlas.layer==='blocks'?section.span.links:[section]);
 }
 function selectSection(l,zoom) {
   section=l;selected=station=null;pause();
@@ -94,6 +96,7 @@ function showSection(full) {
       <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${distanceName(l)} · ${geometryName(l)}</p>
       <div class="routeSummary"><div><p class="eyebrow">Movements</p><strong>${l.rides.length}</strong></div>
         <div><p class="eyebrow">Waiting</p><strong>${mins(l.wait)}</strong></div></div>
+      ${miniBlocks(l.span)}
       <div class="actions"><button class="accent" data-action="edgeclose">${icon('restrict')}Restrict line</button>
         <button class="outline" data-action="edgezoom">${icon('fit')}Zoom in</button></div></div>
     <div class="subhead">Entry time · service · direction <time>${time(now)}</time></div>
