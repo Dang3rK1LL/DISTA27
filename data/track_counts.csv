@@ -1,0 +1,135 @@
+line,from,to,tracks,source
+1,Budapest-Keleti,Hegyeshalom,2,VPE 2.3.1 p. 1
+1AK,Ferencváros,Kőbánya felső,2,VPE 2.3.1 p. 10
+1AL,Ferencváros,Kőbánya-Kispest,2,VPE 2.3.1 p. 10
+1d,Hegyeshalom,Rajka,1,VPE 2.3.1 p. 1
+2,Rákosrendező,Angyalföld,2,VPE 2.3.1 p. 1
+2,Angyalföld,Újpest,2,MÁV line 2 station plans pp. 5–7
+2,Újpest,Aquincum,1,MÁV line 2 station plans pp. 5–7
+2,Aquincum,Óbuda,2,MÁV line 2 station plans pp. 5–7
+2,Óbuda,Pilisvörösvár,2,VPE 2.3.1 p. 1
+2,Pilisvörösvár,Őrhegy A elágazás,1,VPE 2.3.1 p. 1
+2,Őrhegy A elágazás,Őrhegy B elágazás,2,VPE 2.3.1 p. 1
+2,Őrhegy B elágazás,Esztergom,1,VPE 2.3.1 p. 1
+4,Tokod,Almásfüzitő,1,VPE 2.3.1 p. 1
+4K,Esztergom-Kertváros,Tokod,1,VPE 2.3.1 p. 1
+5,Székesfehérvár,Komárom,1,VPE 2.3.1 p. 1
+8,Győr,Sopron,1,VPE 2.3.1 p. 1
+9,Fertőszentmiklós,Fertőszéplak-Fertőd,1,VPE 2.3.1 p. 1
+10,Győr-Rendező,Celldömölk,1,VPE 2.3.1 p. 1
+11,Győrszabadhegy,Veszprém,1,VPE 2.3.1 p. 1
+12,Környe,Oroszlány,1,VPE 2.3.1 p. 1
+13,Tatabánya,Bánhida,1,VPE 2.3.1 p. 1
+14,Pápa,Csorna,1,VPE 2.3.1 p. 1
+15,Harka,Szombathely,1,VPE 2.3.1 p. 1
+16,Hegyeshalom,Porpác,1,VPE 2.3.1 p. 1
+17,Gyöngyöshermán,Nagykanizsa,1,VPE 2.3.1 p. 1
+18,Szombathely,Kőszeg,1,VPE 2.3.1 p. 2
+20,Székesfehérvár,Boba,1,VPE 2.3.1 p. 2
+20,Boba,Celldömölk,2,VPE 2.3.1 p. 2
+20,Celldömölk,Porpác,1,VPE 2.3.1 p. 2
+20,Porpác,Szombathely,2,VPE 2.3.1 p. 2
+21,Szombathely,Szentgotthárd,1,VPE 2.3.1 p. 2
+22,Körmend,Zalalövő,1,VPE 2.3.1 p. 2
+23,Zalaegerszeg,Rédics,1,VPE 2.3.1 p. 2
+25,Boba,Bajánsenye,1,VPE 2.3.1 p. 2
+26,Balatonszentgyörgy,Ukk,1,VPE 2.3.1 p. 2
+27,Lepsény,Hajmáskér,1,VPE 2.3.1 p. 2
+29,Szabadbattyán,Tapolca,1,VPE 2.3.1 p. 2
+30,Budapest-Déli,Szabadbattyán,2,VPE 2.3.1 p. 2
+30,Szabadbattyán,Siófok,1,VPE 2.3.1 p. 2
+30,Siófok,Zamárdi felső,2,VPE 2.3.1 p. 2
+30,Zamárdi felső,Balatonszemes,1,VPE 2.3.1 p. 2
+30,Balatonlelle felső,Murakeresztúr,1,VPE 2.3.1 pp. 3–4
+30M,Érd elágazás,Tárnok,1,VPE 2.3.1 p. 4
+32,Érd alsó elágazás,Érd,1,VPE 2.3.1 p. 4
+35,Kaposvár,Siófok,1,VPE 2.3.1 p. 4
+36,Kaposvár,Fonyód,1,VPE 2.3.1 p. 4
+38,Nagyatád,Somogyszob,1,VPE 2.3.1 p. 4
+40,Budapest-Kelenföld,Pusztaszabolcs,2,VPE 2.3.1 p. 4
+40,Pusztaszabolcs,Pécs,1,VPE 2.3.1 p. 4
+40E,Százhalombatta,Ercsi elágazás,2,VPE 2.3.1 p. 4
+40M,Dombóvár alsó,Dombóvár elágazás,1,VPE 2.3.1 p. 11
+41,Dombóvár,Gyékényes,1,VPE 2.3.1 p. 4
+42,Pusztaszabolcs,Paks,1,VPE 2.3.1 p. 4
+43,Nagykarácsony felső,Rétszilas,1,VPE 2.3.1 p. 4
+44,Pusztaszabolcs,Börgönd,1,VPE 2.3.1 p. 4
+45,Székesfehérvár,Sárbogárd,1,VPE 2.3.1 p. 4
+46,Rétszilas,Bátaszék,1,VPE 2.3.1 p. 4
+47,Godisa,Komló,1,VPE 2.3.1 p. 4
+50,Dombóvár elágazás,Bátaszék,1,VPE 2.3.1 p. 4
+60,Berzence,Gyékényes,1,VPE 2.3.1 p. 4
+61,Szentlőrinc,Sellye,1,VPE 2.3.1 p. 4
+62,Középrigóc,Sellye,1,VPE 2.3.1 p. 5
+64,Pécs,Pécs-Külváros,1,VPE 2.3.1 p. 5
+65,Villány,Mohács,1,VPE 2.3.1 p. 5
+66,Pécs-Külváros,Magyarbóly,1,VPE 2.3.1 p. 5
+70,Budapest-Nyugati,Szob,2,VPE 2.3.1 p. 5
+71,Rákospalota-Újpest,Vác,1,VPE 2.3.1 p. 5
+75,Vác,Drégelypalánk,1,VPE 2.3.1 p. 5
+75A,Drégelypalánk,Balassagyarmat,1,VPE 2.3.1 p. 5
+77,Aszód,Vácrátót,1,VPE 2.3.1 p. 5
+78,Galgamácsa,Ipolytarnóc,1,VPE 2.3.1 p. 5
+80,Budapest-Keleti,Kőbánya felső,3,VPE 2.3.1 p. 5
+80,Kőbánya felső,Mezőzombor,2,VPE 2.3.1 p. 5
+80,Mezőzombor,Nyíregyháza-Északi kitérő,1,VPE 2.3.1 p. 6
+80C,Mezőzombor,Sátoraljaújhely,1,VPE 2.3.1 p. 5
+80V,Nyíregyháza-Északi kitérő,Nyíregyháza,1,VPE 2.3.1 p. 6
+81,Hatvan,Selyp,2,VPE 2.3.1 p. 5
+81,Selyp,Somoskőújfalu,1,VPE 2.3.1 p. 5
+81M,Salgótarján külső,Salgótarján,1,VPE 2.3.1 p. 5
+82,Hatvan,Újszász,1,VPE 2.3.1 p. 5
+84,Kisterenye,Kál-Kápolna,1,VPE 2.3.1 p. 5
+85,Vámosgyörk,Gyöngyös,1,VPE 2.3.1 p. 6
+86,Vámosgyörk,Újszász,1,VPE 2.3.1 p. 6
+87,Eger,Putnok,1,VPE 2.3.1 p. 6
+87A,Füzesabony,Eger,1,VPE 2.3.1 p. 6
+88,Hejőkeresztúr,Nyékládháza,1,VPE 2.3.1 p. 6
+89,Tiszapalkonya-Erőmű,Hejőkeresztúr,1,VPE 2.3.1 p. 6
+90,Felsőzsolca,Hidasnémeti,1,VPE 2.3.1 p. 6
+92,Miskolc-Gömöri,Sajószentpéter,2,VPE 2.3.1 p. 6
+92,Sajószentpéter,Bánréve,1,VPE 2.3.1 p. 6
+92A,Bánréve,Ózd,1,VPE 2.3.1 p. 6
+94,Sajóecseg,Tornanádaska,1,VPE 2.3.1 p. 6
+98,Szerencs,Hidasnémeti,1,VPE 2.3.1 p. 6
+100,Budapest-Nyugati,Tuzsér,2,VPE 2.3.1 p. 6
+100,Tuzsér,Záhony,1,VPE 2.3.1 p. 6
+101,Püspökladány,Biharkeresztes,1,VPE 2.3.1 p. 7
+102,Kál-Kápolna,Kisújszállás,1,VPE 2.3.1 p. 7
+103,Karcag,Tiszafüred,1,VPE 2.3.1 p. 7
+105,Debrecen,Nyírábrány,1,VPE 2.3.1 p. 7
+108,Debrecen,Tócóvölgy,2,VPE 2.3.1 p. 7
+108,Tócóvölgy,Füzesabony,1,VPE 2.3.1 p. 7
+109,Tócóvölgy,Tiszalök,1,VPE 2.3.1 p. 7
+110,Apafa,Nyírbátor,1,VPE 2.3.1 p. 7
+111,Mátészalka,Záhony,1,VPE 2.3.1 p. 7
+113,Nyíregyháza,Zajta,1,VPE 2.3.1 p. 7
+114,Kocsord alsó,Csenger,1,VPE 2.3.1 p. 7
+115,Tiborszállás,Mátészalka,1,VPE 2.3.1 p. 7
+116,Nyíregyháza,Vásárosnamény,1,VPE 2.3.1 p. 7
+117,Ohat-Pusztakócs,Görögszállás,1,VPE 2.3.1 p. 8
+120,Szajol,Lőkösháza,2,VPE 2.3.1 p. 8
+120A,Rákos,Szolnok,2,VPE 2.3.1 p. 8
+121,Kétegyháza,Újszeged,1,VPE 2.3.1 p. 8
+125,Mezőtúr,Battonya,1,VPE 2.3.1 p. 8
+127,Vésztő,Dévaványa,1,VPE 2.3.1 p. 8
+127B,Dévaványa,Gyoma,1,VPE 2.3.1 p. 8
+128,Kötegyán,Vésztő,1,VPE 2.3.1 p. 8
+128B,Szeghalom,Püspökladány,1,VPE 2.3.1 p. 8
+130,Tiszatenyő,Hódmezővásárhelyi Népkert,1,VPE 2.3.1 p. 8
+135,Szeged-Rendező,Szeged-Rókus,1,VPE 2.3.1 p. 9
+135,Szeged-Rókus,Baktó elágazás,2,VPE 2.3.1 p. 9
+135,Baktó elágazás,Sártó elágazás,1,VPE 2.3.1 p. 9
+135,Sártó elágazás,Kopáncs,2,VPE 2.3.1 p. 9
+135,Kopáncs,Kötegyán,1,VPE 2.3.1 p. 9
+136,Szeged-Rendező,Röszke,1,VPE 2.3.1 p. 9
+140,Cegléd,Városföld,1,VPE 2.3.1 p. 9
+140,Városföld,Kiskunfélegyháza,2,VPE 2.3.1 p. 9
+140,Kiskunfélegyháza,Szeged,1,VPE 2.3.1 p. 9
+142,Kőbánya-Kispest,Kecskemét,1,VPE 2.3.1 p. 9
+145,Kecskemét,Szolnok,1,VPE 2.3.1 p. 9
+146,Kiskunfélegyháza,Kunszentmárton,1,VPE 2.3.1 p. 9
+147,Kiskunfélegyháza,Orosháza,1,VPE 2.3.1 p. 9
+150,Ferencváros,Kelebia,2,VPE 2.3.1 p. 10
+154,Bátaszék,Kunfehértó,1,VPE 2.3.1 p. 10
+155,Kiskunhalas,Kiskunfélegyháza,1,VPE 2.3.1 p. 10

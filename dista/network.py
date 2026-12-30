@@ -1,5 +1,6 @@
 """Infer a common graph from a day's published stopping patterns."""
 
+import csv
 import heapq
 import math
 from collections import Counter, defaultdict
@@ -54,6 +55,8 @@ class Link:
     tariff_source: str = ""
     spacing: str = ""
     spacing_source: str = ""
+    documented_tracks: int = 0
+    track_source: str = ""
 
 
 @dataclass
@@ -215,7 +218,7 @@ def build(table: Timetable):
         extra_points=len(points), tariff_links=sum(bool(x.tariff_source) for x in links.values())
     )
     network = Network(table.day, table.version, {**table.stations, **points}, trains, links, audit)
-    assign_tracks(network)
+    assign_tracks(network, table)
     passing_sections(network)
     network.spans = make_spans(network, table.block_posts)
     if table.folder:
@@ -260,8 +263,53 @@ TRUNKS = (
 )
 
 
-def assign_tracks(network):
-    """Approximate passing capacity without treating GTFS as a track register."""
+def registered_tracks(network, table):
+    """Apply published counts only along consecutive, identified railway points.
+
+    The line number is that of the tariff table. A link may skip inactive
+    halts, but both ends must be inside one range of constant track count.
+    """
+    if not table.folder or not (table.folder / "track_counts.csv").is_file():
+        return
+    lines = defaultdict(list)
+    for row in table.rail_lines:
+        lines[row["line"]].append(row)
+    candidates = defaultdict(set)
+    with (table.folder / "track_counts.csv").open(encoding="utf-8-sig", newline="") as src:
+        for r in csv.DictReader(src):
+            route = lines[r["line"]]
+            names = [v["name"] for v in route]
+            if names.count(r["from"]) != 1 or names.count(r["to"]) != 1:
+                continue
+            start, end = names.index(r["from"]), names.index(r["to"])
+            if start >= end or r["tracks"] not in ("1", "2", "3") or not r["source"]:
+                raise ValueError(f"Invalid track register row {r}")
+            active = [
+                v
+                for v in route[start : end + 1]
+                if not v["stop_id"] or v["stop_id"] in network.stations
+            ]
+            for a, b in pairwise(active):
+                u, v = (c["stop_id"] or "vpe-" + c["code"] for c in (a, b))
+                key = edge(u, v)
+                link = network.links.get(key)
+                if not link or (link.line and link.line != r["line"]):
+                    continue
+                if network.stations[u].name != a["name"] or network.stations[v].name != b["name"]:
+                    continue
+                candidates[key].add((int(r["tracks"]), r["source"]))
+    for key, records in candidates.items():
+        if len({count for count, _ in records}) != 1:
+            continue
+        link = network.links[key]
+        link.documented_tracks = next(iter(records))[0]
+        link.track_source = " · ".join(sorted(source for _, source in records))
+        # Two directions are modelled even on the three-track Keleti approach.
+        link.tracks, link.basis = min(2, link.documented_tracks), "register"
+
+
+def assign_tracks(network, table=None):
+    """Use the track register before falling back to diagram and timetable hints."""
     graph = defaultdict(dict)
     ids = {s.name: k for k, s in network.stations.items()}
     for (u, v), link in network.links.items():
@@ -282,13 +330,16 @@ def assign_tracks(network):
         if link.line == "40" and {u, v} == {"3640", "824"}:
             link.tracks, link.basis = 2, "trunk"
 
+    if table is not None:
+        registered_tracks(network, table)
+
     # Repeated opposing occupancy can also mean an unobserved passing loop.
     # For such links relax the constraint, but label the inference separately.
     occupancy = defaultdict(list)
     for train in network.trains.values():
         for a, b in pairwise(train.calls):
             key = edge(a.station, b.station)
-            if network.links[key].tracks == 1:
+            if network.links[key].tracks == 1 and not network.links[key].documented_tracks:
                 occupancy[key].append((a.departure, b.arrival, a.station))
     for key, entries in occupancy.items():
         overlap = sum(

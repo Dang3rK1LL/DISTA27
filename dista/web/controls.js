@@ -57,7 +57,7 @@ function restrictionDialog(at) {
   function describe() {
     const j=+el.index.value;
     const link=atlas.edges.get(keyFor(t.calls[j][0],t.calls[j+1][0]));
-    $('linkInfo').textContent=`${(link.length/1000).toFixed(2)} km · ${distanceName(link)} · ${link.basis==='assumed'?'single track assumed':link.basis==='overlap'?'inferred passing capacity':'main line assumption'}`;
+    $('linkInfo').textContent=`${(link.length/1000).toFixed(2)} km · ${distanceName(link)} · ${trackEvidence(link)}`;
     el.start.value=time(t.events[j].departure);
   }
   describe();el.index.onchange=describe;
@@ -68,7 +68,7 @@ function settingsDialog() {
   form('Model settings',`
     <div class="grid">${field('Signalling','signal',choices('signal',[['fixed','Fixed block'],['moving','Moving block']]))}
     ${field('Dispatch','dispatch',choices('dispatch',[['planned','Planned passes'],['ready','First ready']]))}</div>
-    ${field('Track assumptions','tracks',choices('tracks',[['network','Network estimates'],['single','All single · stress test'],['double','All separate directions']]))}
+    ${field('Track layout','tracks',choices('tracks',[['network','Published counts with estimates'],['single','All single · stress test'],['double','All separate directions']]))}
     ${field('Running times','running',choices('running',[['timetable','Timetable · distance shares'],['profile','Route profile · experimental']]))}
     <div class="note">Route profile uses train performance, available line speeds, estimated bends and published gradients to place inferred passes and limit recovery. Published times stay fixed.</div>
     <div class="grid">${field('Background delays','traffic',choices('traffic',[['quiet','None'],['sample','Sample April data']]))}
@@ -235,7 +235,7 @@ $('help').onclick=()=>modal('Using DISTA27',`<h3>Replay a service day</h3>
   <p>Press space to play or pause, drag the time slider, or click the clock. The histogram shows train activity. Red marks show your interventions. Times above 24:00 belong to the same service day.</p>
   <h3>Inspect a journey</h3><p>Zoom with the wheel or pinch. Select a marker or press / to search. Select a stop for exact times, or open Delay trace for a train’s holds and recovery. The map shows simulated positions.</p>
   <h3>Try a disruption</h3><p>The Z72 example adds ten minutes at Budapest-Nyugati. Clear it under Scenario, then delay any service, close a section or impose a speed limit. Compare uses a separate control for each signalling rule.</p>
-  <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Capacity is estimated from main lines and timetable overlaps. Identified single-track sections can span several halts. Map shapes use OpenStreetMap rail paths where available, then GTFS fragments or straight lines.</p>
+  <h3>Read the map</h3><p>Select a link or open Sections to find low-frequency routes. Track counts come from the network statement and station plans where available. Estimated links are marked on the Tracks layer. A single-track reservation can span several halts. Map shapes use OpenStreetMap rail paths, then GTFS fragments or straight lines.</p>
   <h3>Inspect fixed blocks</h3><p>In Sections, select the block source for any link. Step between trains or edit lengths in metres. The control keeps the original layout. In the Fixed blocks layer, zoom in on a selected section to see ticks for the first direction.</p>
   <p>Markers can overlap at national scale. Zoom in or use the service list. These results are for research only.</p>
   <small>MÁV GTFS · Made with Natural Earth · DISTA27</small>`);

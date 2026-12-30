@@ -10,6 +10,7 @@ from statistics import mean, stdev
 
 from . import __version__
 from .model import Delay, Scenario, run
+from .network import edge
 from .traffic import PROFILE_FILE
 
 
@@ -33,6 +34,7 @@ def manifest(net, folder):
     for name in (
         "operating_points.csv",
         "rail_lines.csv",
+        "track_counts.csv",
         "block_posts.csv",
         "block_limits.csv",
         "block_sources.json",
@@ -216,6 +218,8 @@ def event_rows(net, trial, baseline):
         events = trial.events[k]
         for i, (call, e) in enumerate(zip(train.calls, events)):
             last = i == len(events) - 1
+            link = None if last else net.links[edge(call.station, train.calls[i + 1].station)]
+            setting = trial.settings.tracks
             yield dict(
                 trip_id=k,
                 service=train.name,
@@ -225,6 +229,17 @@ def event_rows(net, trial, baseline):
                 stop_id=call.station,
                 station=net.stations[call.station].name,
                 published=call.published,
+                next_line=link.line if link else "",
+                next_tracks=(
+                    link.tracks if setting == "network" else (1 if setting == "single" else 2)
+                )
+                if link
+                else "",
+                next_tracks_basis=(link.basis if setting == "network" else "override")
+                if link
+                else "",
+                registered_tracks=(link.documented_tracks or "") if link else "",
+                track_source=link.track_source if link else "",
                 scheduled_arr_s=call.arrival,
                 scheduled_dep_s="" if last else call.departure,
                 profile_min_s=net.minimums[k][i]

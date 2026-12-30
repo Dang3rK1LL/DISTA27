@@ -92,6 +92,7 @@ def check(day, expected, folder, active, sample=False, inventory=None, profiles=
         stops=net.audit["stations"],
         extra_points=net.audit["extra_points"],
         tariff_links=net.audit["tariff_links"],
+        registered_tracks=net.audit["capacity"].get("register", 0),
         links=len(used),
         links_under_10=sum(i < 10 for i in used.values()),
         min_movements=min(used.values()),

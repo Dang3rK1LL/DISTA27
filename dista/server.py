@@ -48,6 +48,8 @@ def timetable_payload(net, layer=None, trial=None):
                 x.tariff_source,
                 x.evidence,
                 asdict(net.roads[a, b]) if (a, b) in net.roads else None,
+                x.documented_tracks,
+                x.track_source,
             ]
             for (a, b), x in net.links.items()
         ],

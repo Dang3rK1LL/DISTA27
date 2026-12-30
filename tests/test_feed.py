@@ -93,6 +93,27 @@ class SnapshotTests(unittest.TestCase):
         self.assertLess(net.roads["3642", "3643"].heights[-1], net.roads["3642", "3643"].heights[0])
         self.assertTrue(any(net.roads["3642", "3643"].radii))
 
+    def test_published_counts_beat_diagram_and_timetable_inference(self):
+        counts = {
+            frozenset((self.network.stations[a].name, self.network.stations[b].name)): link
+            for (a, b), link in self.network.links.items()
+        }
+        cases = [
+            ("Sárosd", "Nagylók", 1, 4),
+            ("Vásárosdombó", "Sásd", 1, 4),
+            ("Szerencs", "Mezőzombor", 2, 5),
+            ("Sóstó", "Sóstóhegy", 2, 6),
+            ("Budapest-Keleti", "Kőbánya felső", 3, 5),
+        ]
+        for a, b, tracks, page in cases:
+            with self.subTest(a=a, b=b):
+                link = counts[frozenset((a, b))]
+                self.assertEqual(link.basis, "register")
+                self.assertEqual(link.track_source, f"VPE 2.3.1 p. {page}")
+                self.assertEqual(link.documented_tracks, tracks)
+                self.assertEqual(link.tracks, min(tracks, 2))
+        self.assertGreater(self.network.audit["capacity"]["register"], 1100)
+
     def test_separate_approaches_at_shared_passenger_halt(self):
         n = self.network
         approaches = [s for s in n.spans if "824" in s.nodes]

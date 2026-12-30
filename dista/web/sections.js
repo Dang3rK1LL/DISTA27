@@ -4,6 +4,10 @@ const geometryName=l=>l.evidence==='osm'?'OpenStreetMap':l.evidence==='shape'?'G
 const distanceName=l=>l.tariff?'VPE tariff distance':l.raw==='shape'?'GTFS shape estimate':'Straight-line estimate';
 const pointLabel=k=>({meet:'Meeting point',no_meet:'No crossing',halt:'Passenger halt',unknown:'Unclassified'})[data.stops[k][3]];
 const capacity=l=>data.settings.tracks==='network'?l.tracks:data.settings.tracks==='single'?1:2;
+function trackEvidence(l) {
+  if (l.documented) return `${l.documented} ${l.documented===1?'track':'tracks'} · ${l.trackSource}`;
+  return ({trunk:'Main line assumption',overlap:'Opposing timetable overlaps',assumed:'Single track assumed'})[l.basis];
+}
 function indexSections() {
   sectionList=Array.from(atlas.edges.values());
   sectionList.forEach((l,id)=>Object.assign(l,{id,rides:[],wait:0}));
@@ -32,6 +36,8 @@ function coverageDialog() {
     <h3>Station evidence</h3>
     <p>Of ${number(a.stations)} locations, ${number(a.meeting.meet||0)} match meeting points, ${number((a.meeting.halt||0)+(a.meeting.no_meet||0))} match halts or non-meeting points and ${a.meeting.unknown||0} remain unclassified.</p>
     <p>${a.extra_points} additional operating points mark junctions and places where trains can meet. Their map positions and passing times are approximate. ${a.through_halts} intermediate stops are inside shared reservations.</p>
+    <h3>Tracks</h3>
+    <p>${number(a.capacity.register||0)} of ${number(a.links)} links have a published track count. Other links use the line diagram or timetable, then a single-track assumption. Three-track approaches use one path in each direction.</p>
     <h3>Fixed blocks</h3>
     <p>Of ${data.spans.length} spans, ${a.block_spans.posts||0} use MÁV signal tables, ${a.block_spans.station||0} use station spacing and ${a.block_spans.estimate||0} use estimated intervals in the network layout. A span may include several halts.</p>
     <p>Both station limits are documented on ${a.limited_spans} spans. ${a.mirrored_spans} spans mirror a one-way record. In ${a.documented_directions} of ${number(2*data.spans.length)} directions, every boundary has a published chainage. Map positions are approximate.</p>
@@ -57,7 +63,7 @@ function sectionsPage() {
   edgePage=Math.min(edgePage,pages-1);
   $('edgeRows').innerHTML=list.slice(edgePage*30,edgePage*30+30).map(l=>`<tr data-action="edge" data-index="${l.id}">
     <td><button class="text">${esc(l.name)}</button></td><td class="mono">${l.rides.length}</td>
-    <td>${capacity(l)===1?'Single track':'Separate directions'}</td>
+    <td title="${esc(trackEvidence(l))}">${capacity(l)===1?'Single track':'Separate directions'}${l.documented?'':' · est.'}</td>
     <td title="${esc(l.tariff||distanceName(l))}">${(l.length/1000).toFixed(2)} km</td>
     <td><button class="text blockLink" data-action="blocks" data-index="${l.span.id}" title="Inspect whole span · shortest block ${number(l.span.shortest)} m">${blockNames[l.span.basis]} ${icon('right')}</button></td>
     <td>${geometryName(l)}</td><td>${mins(l.wait)}</td><td>${icon('right')}</td></tr>`).join('')||'<tr><td colspan="8">No matching sections.</td></tr>';
@@ -82,8 +88,7 @@ function showSection(full) {
   const l=section, key=l.id+'-'+Math.floor(now/60);
   if (!full && key===sectionKey) return;
   sectionKey=key;
-  const capacityText=data.settings.tracks!=='network'?'Global track override':
-    ({trunk:'Main line assumption',overlap:'Opposing timetable overlaps',assumed:'Single track assumed'})[l.basis];
+  const capacityText=(data.settings.tracks!=='network'?'Global override · ':'')+esc(trackEvidence(l));
   const reservation=capacity(l)===1 && l.section ?
     (l.following?'Directional lock with following trains':'One train per shared section') :
     (capacity(l)===1?'Opposing traffic must clear the link':'Separate directions');

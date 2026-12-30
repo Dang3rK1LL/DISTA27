@@ -84,6 +84,38 @@ Other route decisions use the following evidence.
   and the [feasibility study, p. 112](https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf#page=112)
   for the urban connection. Other city tram traffic is outside the GTFS sample.
 
+## Number of tracks
+
+The [track table](../data/track_counts.csv) uses the **Vágányok száma**
+column in [2025/26 amendment 10B](https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip),
+annex 2.3.1. The table records the first and last model points within a
+constant-count stretch, the count and the PDF page. The line key follows
+`rail_lines.csv`. Some numbering systems differ. For example, the tariff
+line 80 continues from Mezőzombor towards Nyíregyháza (annex p. 6, 100c)
+while tariff line 80C continues to Sátoraljaújhely (annex p. 5).
+Line 30M follows the line 31 connector, 40M follows 267, and the shared
+Székesfehérvár–Börgönd stretch of tariff line 45 is listed under 44.
+
+Use the tariff order and require both IDs and both names on each link.
+A missing stop on one date can be skipped inside a single count range.
+Never propagate a count across a change of range or use conflicting counts
+on an unidentified route. The more detailed line 2 station plans above
+resolve the short sections on either side of the Danube bridge.
+
+For example, annex p. 6 lists two tracks from Nyíregyháza to Tuzsér and
+one towards Záhony. On line 40, p. 4 lists single track south of
+Pusztaszabolcs. Overlapping inferred passes on that line can delay a train.
+They cannot create an extra track. On the Keleti approach, p. 5 reports
+three tracks. Without track assignments, the model uses two paths, one per
+direction. The event CSV distinguishes the published count
+(`registered_tracks`), its reference (`track_source`), and the capacity
+in the experiment (`next_tracks`, `next_tracks_basis`).
+
+On remaining links, the model first uses the network diagram, then looks
+for repeated opposing movements in the timetable, then assumes single
+track. These are estimates. Track objects in the ERA speed data may refer
+to different limits or station tracks. They are kept for comparison only.
+
 ## Fixed blocks
 
 The [signalling notes](signalling.md) describe the station limits, directional

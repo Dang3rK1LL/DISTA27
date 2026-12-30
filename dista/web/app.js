@@ -239,7 +239,7 @@ function changePage() {
 function setLayer(layer) {
   const legends={
     delay:[['#353a3c','≤ 1 min'],['#d98820','1–5 min'],['#c94432','> 5 min']],
-    tracks:[['#343739','Trunk'],['#a0a3a5','Single assumed'],['#aa6626','Overlap']],
+    tracks:[['#25282a','Two or more'],['#8a8f92','Single track'],['#aa6626','Inferred']],
     blocks:Object.keys(blockNames).filter(k=>data.spans.some(s=>s.basis===k)).map(k=>[blockColors[k],blockNames[k]]),
     source:[...(data.mapped?[['#3d4244','OpenStreetMap']]:[]),['#996322','GTFS'],['#aaadaf','Straight']]
   };

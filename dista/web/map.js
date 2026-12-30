@@ -30,11 +30,11 @@ class Atlas {
     this.stops = data.stops;
     this.edges = new Map();
     this.rank = {};
-    for (const [a,b,length,tracks,basis,evidence,points,section,following,line,tariff,raw,road] of data.links) {
+    for (const [a,b,length,tracks,basis,evidence,points,section,following,line,tariff,raw,road,documented,trackSource] of data.links) {
       let d = [0];
       points.slice(1).forEach(([x,y],i) =>
         d.push(d[i]+Math.hypot((x-points[i][0])*.68,y-points[i][1])));
-      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d,section,following,line,tariff,raw,road});
+      this.edges.set(keyFor(a,b), {a,b,length,tracks,basis,evidence,points,d,section,following,line,tariff,raw,road,documented,trackSource});
       for (const k of [a,b]) this.rank[k] = (this.rank[k] || 0) + 1;
     }
     const priority = k => {
@@ -132,7 +132,7 @@ class Atlas {
     ctx.lineJoin = ctx.lineCap = 'round';
     const width = Math.min(3.2,1.3+Math.log2(this.zoom)*.55);
     for (const l of this.edges.values()) {
-      ctx.strokeStyle = capacity ? ({trunk:'#343739',assumed:'#a0a3a5',overlap:'#aa6626'})[l.basis] :
+      ctx.strokeStyle = capacity ? (l.documented?(l.documented===1?'#8a8f92':'#25282a'):'#aa6626') :
         this.layer==='blocks' && l.span ? blockColors[l.span.basis] :
         source ? (l.evidence === 'osm' ? '#3d4244' : l.evidence === 'shape' ? '#996322' : '#aaadaf') :
         l.tracks === 2 ? '#686e70' : '#a2a7a9';
