@@ -59,6 +59,14 @@
     "sha256": "a6bb21c0214f0862f2eeb5c106849a2a847ea314616e7ce1a1522c81ed772d0e",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/hajduhadhaz_1.pdf"
   },
+  "100-kk": {
+    "sha256": "9dd9100226e029604a94e0f88db2603ddd42a69dd5700a06eca2014754311920",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/kobanya-kispest_1.pdf"
+  },
+  "100-kt": {
+    "sha256": "47949cb353185a9734f0ce8bbe26b11d6e87fc0407ab13c746fd27d04822cb7a",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/kobanya-teher.pdf"
+  },
   "100-miller": {
     "sha256": "84a666ceef644780d9fb143a4a11d079a47c7bde076dae971653fe11e2fa0b00",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/100_miller_tavkezelt_vu_31687_2022_mav.pdf"
@@ -71,9 +79,21 @@
     "sha256": "aa5f6f8c9aea7af6de15dfe8f7b638d82831786872b16332d43dfa42055be7d5",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/puspokladany_2.pdf"
   },
+  "100-pst": {
+    "sha256": "f8df0f4fd0ef9ed1802bd88b42f74bed25358551af71d97d70111f34af51b885",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/pestszentlorinc_1.pdf"
+  },
+  "100-szo": {
+    "sha256": "5ea6291b24ec02a03775aa36e91022362368794cf02fb4a0f5bba12e230a1096",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/szolnok_3.pdf"
+  },
   "100-uj": {
     "sha256": "4b0b357540aba08c6bfb3bce54d45a15c01e05f2ef246ea7b29424626c86e27e",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/ujfeherto_1.pdf"
+  },
+  "100-vec": {
+    "sha256": "213bc01ff741216e29b6918aab30524d59f5b55ced81263b970bfbf6a4e8e05d",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/vecses_1.pdf"
   },
   "100c": {
     "sha256": "35db0574dd59717c0ffc7e14a998fd922ee6927d877801cb1c0a4704d75d9ff6",

@@ -138,6 +138,10 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(published, (1863, 2578, 3520))
         self.assertEqual(back, published[::-1])
         self.assertEqual(lengths(a), [715, 942])
+        blocks, marks = records["Pestszentlőrinc", "Vecsés"].layout(4000)
+        self.assertEqual(marks[0], (17082, 18674, 19994))
+        self.assertEqual(lengths(blocks[0]), [1592, 1320])
+        self.assertEqual(lengths(blocks[1]), [1320, 1592])
         self.assertEqual(lengths(b), [942, 715])
         for record in records.values():
             directions, posts = record.layout(100000)

@@ -114,15 +114,15 @@ Budapest-Déli,Budapest-Kelenföld,2578,same,0,deli,14
 Dombóvár,Dombóvár elágazás,none,same,,40,72
 Hort-Csány,Hatvan,75237 73510 71800 70223 68620,estimate,,80-hort,10
 Hort-Csány,Vámosgyörk,79440 81302 83085 84930,same,,80-hort,11
-Vámosgyörk,Ludas,89604 91333 93038 94690 96417 98090,98090 96413 94690 93038 91333 89604,,80-vam,13-14
+Vámosgyörk,Ludas,89604 91333 93038 94690 96417 98090,98090 96413 94690 93038 91333 89604,,80-ludas,12
 Kál-Kápolna,Füzesabony,115015 116889 118830 120629 122340,122340 120629 118830 116889 115016,,80-fuz,13-15
 Füzesabony,Mezőkövesd,126819 128904 130949 133054 135048,135048 133055 130946 128906 126819,,80-mezo,9-10
 Mezőkövesd,Mezőkeresztes-Mezőnyárád,139442 141107 142526 144503,144503 142526 141108 139447,,80-mezo,9
 Mezőkeresztes-Mezőnyárád,Emőd,148778 150548 152340 154073 155876 157735 159433,159433 157735 155876 154073 152341 150549 148778,,80-mk,10-11
 Szajol,Törökszentmiklós,114797 116950,same,,100-ml,43
 Kisújszállás,Karcag,148957 151103 153249 155385 157520 159655,same,,100-ml,45
-Apafa,Hajdúhadház,231900 233700 235470 237270 239000,estimate,,100-hd,1280
-Hajdúhadház,Újfehértó,243380 245410 247470 249555 251530 253530,estimate,,100-hd,1280-1291
+Apafa,Hajdúhadház,231900 233700 235470 237270 239000,estimate,,100-hd,13
+Hajdúhadház,Újfehértó,243380 245410 247470 249555 251530 253530,estimate,,100-hd,13-14
 Dunai Finomító,Ercsi,30100 31400,same,,40-fin,15
 Ercsi,Ercsi elágazás,none,same,,40-erc,14
 Szabadbattyán,Kiscséripuszta,79159 80573 82230,82254 80598 79184,,30,62
@@ -145,3 +145,7 @@ Zalakomár,Zalaszentjakab,202125 203910,203936 202148,,30,63
 Zalaszentjakab,Nagyrécse,208134 210248 212352,212572 210272 208159,,30,64
 Nagyrécse,Nagykanizsa,216464 218568,218592 216488,,30,64
 Bajcsa forgalmi kitérő,Murakeresztúr,230610,same,,30-mur,12
+Kőbánya-Teher,Kőbánya-Kispest,none,none,,100-kk,15
+Kőbánya-Kispest,Pestszentlőrinc,none,none,,100-pst,12
+Pestszentlőrinc,Vecsés,18674,same,,100-pst,14
+Szolnok,Millér,none,none,,100-miller,15

@@ -1,5 +1,30 @@
 # Input data and evidence
 
+## Local research archive
+
+The original files are stored under `evidence/` in this working copy,
+independently of the temporary extraction files. The [file list](source-files.csv)
+records each byte count, SHA-256, source URL or archive member, local path
+and PDF page count. It includes the full documents, the GTFS edition,
+the original results, the VPE archive, the European register, map and
+terrain files, and both months of observations. Some saved documents are
+background reading. Only the references on a model record support it.
+
+The Git repository carries the file list and the model inputs. The raw
+research collection stays local. Back up the entire `evidence/` folder
+with the project. A fresh clone runs the simulator without the archive.
+An online file with the same name can be a different edition.
+
+```powershell
+python -m scripts.verify_sources evidence
+python -m scripts.verify_sources evidence --pages
+```
+
+The optional second check requires `pypdfium2`. It locates chainages on
+the cited PDF pages (including the cover) and regenerates the signed
+gradients. It cannot decide which track a mark governs. Read the heading,
+direction and any adjacent table rows in the archived PDF for that.
+
 ## Published service
 
 The eight original text files in `data/` are the MÁV GTFS snapshot supplied

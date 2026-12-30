@@ -4,6 +4,8 @@ __pycache__/
 .ruff_cache/
 *.py[cod]
 /tmp/
+# Original source publications and raw data stay on the research machine.
+/evidence/
 /output/
 .coverage
 node_modules/

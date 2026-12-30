@@ -175,6 +175,15 @@ the two stations. The third local track is not represented separately.
   direction is now supported. Around Hajdúhadház only one direction
   is listed in full. At 2495+55 the parallel entries differ in precision
   (one has three digits after the plus). Use the two-digit record.
+* On Vámosgyörk–Ludas, read the even-numbered posts from Vámosgyörk
+  p. 14 (the start reference), and the reverse list from Ludas p. 12.
+  At 964+13 use 965a heading back. The two outward posts are at 964+17.
+* On Pestszentlőrinc–Vecsés, the station limits at 170+82 and 199+94
+  enclose the posts at 186+74. They split the line into 1,592 m and
+  1,320 m. Pestszentlőrinc pp. 12 and 14 and Vecsés p. 12 give
+  the entries and the post. On Kőbánya-Kispest–Pestszentlőrinc
+  the adjacent station supplies the advance indication. No intermediate
+  open-line signal was added.
 
 GTFS supplies no track or platform assignments for this model. Parallel
 tracks are aggregated into representative directions. No signal aspects,

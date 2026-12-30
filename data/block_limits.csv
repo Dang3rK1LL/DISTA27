@@ -98,15 +98,15 @@ Mezőkövesd,Mezőkeresztes-Mezőnyárád,138090,145896,80-mezo,9,80-mk,10
 Mezőkeresztes-Mezőnyárád,Emőd,147536,160781,80-mk,11,80-emod,10
 Kisújszállás,Karcag,147160,161455,100-ml,74,100-ml,88
 Püspökladány,Kaba,179178,187748,100-pl,18,100-east,50
-Apafa,Hajdúhadház,230550,240350,100-ap,91,100-hd,1285
-Hajdúhadház,Újfehértó,241992,254995,100-hd,1290,100-uj,22
+Apafa,Hajdúhadház,230550,240350,100-ap,11,100-hd,13
+Hajdúhadház,Újfehértó,241992,254995,100-hd,13,100-uj,10
 Százhalombatta,Dunai Finomító,25133,27240,40-fin,9,40-fin,14
 Százhalombatta,Ercsi elágazás,25182,34987,40a,100,40a,60
 Dunai Finomító,Ercsi,28770,32700,40-fin,9,40-erc,15
 Ercsi,Ercsi elágazás,34300,35098,40-erc,14,40-erc,9
 Sásd,Godisa,173312,175542,40,192,40-god,5
 Godisa,Abaliget,177500,185872,40-aba,2,40,201
-Ebes,Debrecen,210029,219232,100-eb,9,100-deb,80
+Ebes,Debrecen,210029,219232,100-eb,9,100-deb,20
 Szabadbattyán,Kiscséripuszta,77890,83498,30-bat,17,30,76
 Kiscséripuszta,Lepsény,84997,94037,30,76,30-lep,2
 Lepsény,Balatonaliga,95805,100902,30-lep,2,30,83
@@ -131,3 +131,8 @@ Bajcsa forgalmi kitérő,Murakeresztúr,229118,232444,30-baj,11,30-mur,12
 Kál-Kápolna,Füzesabony,113789,123578,80-kal,15,80-fuz,13
 Füzesabony,Mezőkövesd,125453,136363,80-fuz,14,80-mezo,9
 Tápiógyörgye,Újszász,66722,74639,120a,155,120-uj,12
+Ferencváros,Kőbánya-Kispest,275,2253,ferencvaros,26,100-kk,15
+Kőbánya-Teher,Kőbánya-Kispest,7693,8882,100-kt,12,100-kk,15
+Kőbánya-Kispest,Pestszentlőrinc,11682,12427,100-kk,16,100-pst,12
+Pestszentlőrinc,Vecsés,17082,19994,100-pst,12,100-vec,12
+Szolnok,Millér,103286,104138,100-szo,35,100-szo,41
