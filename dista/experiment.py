@@ -35,6 +35,8 @@ def manifest(net, folder):
         "operating_points.csv",
         "rail_lines.csv",
         "track_counts.csv",
+        "line_speeds.csv",
+        "local_speeds.csv",
         "block_posts.csv",
         "block_limits.csv",
         "station_signals.csv",
@@ -221,7 +223,9 @@ def event_rows(net, trial, baseline):
         events = trial.events[k]
         for i, (call, e) in enumerate(zip(train.calls, events)):
             last = i == len(events) - 1
-            link = None if last else net.links[edge(call.station, train.calls[i + 1].station)]
+            pair = None if last else edge(call.station, train.calls[i + 1].station)
+            link = net.links.get(pair)
+            road = net.roads.get(pair)
             setting = trial.settings.tracks
             yield dict(
                 trip_id=k,
@@ -243,6 +247,23 @@ def event_rows(net, trial, baseline):
                 else "",
                 registered_tracks=(link.documented_tracks or "") if link else "",
                 track_source=link.track_source if link else "",
+                section_max_kmh=road.rinf_speed if road and road.rinf_speed else "",
+                section_id=road.reference if road else "",
+                line_max_kmh=road.line_speed if road and road.line_speed else "",
+                motor_coach_kmh=road.motor_speed if road and road.motor_speed else "",
+                speed_source=road.speed_source if road else "",
+                speed_url=road.speed_url if road else "",
+                model_line_ceiling_kmh=road.speed if road and road.speed else "",
+                speed_selection=(
+                    "estimated lower value"
+                    if road.motor_speed
+                    or (road.rinf_speed and road.line_speed and road.line_speed != road.rinf_speed)
+                    else "published maximum"
+                    if road.speed
+                    else "estimated class only"
+                )
+                if road
+                else "",
                 scheduled_arr_s=call.arrival,
                 scheduled_dep_s="" if last else call.departure,
                 profile_min_s=net.minimums[k][i]

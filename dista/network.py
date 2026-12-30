@@ -229,7 +229,7 @@ def build(table: Timetable):
         sources[pair] = record
     network.spans = make_spans(network, sources)
     if table.folder:
-        collect(network, table.folder)
+        collect(network, table.folder, match_ranges(network, table, "line_speeds.csv"))
     return network
 
 
@@ -270,27 +270,26 @@ TRUNKS = (
 )
 
 
-def registered_tracks(network, table):
-    """Apply published counts only along consecutive, identified railway points.
-
-    The line number is that of the tariff table. A link may skip inactive
-    halts, but both ends must be inside one range of constant track count.
-    """
-    if not table.folder or not (table.folder / "track_counts.csv").is_file():
+def match_ranges(network, table, filename):
+    """Match both ends of a link inside one published interval on one line."""
+    if not table.folder or not (table.folder / filename).is_file():
         return
     lines = defaultdict(list)
     for row in table.rail_lines:
         lines[row["line"]].append(row)
-    candidates = defaultdict(set)
-    with (table.folder / "track_counts.csv").open(encoding="utf-8-sig", newline="") as src:
+    with (table.folder / filename).open(encoding="utf-8-sig", newline="") as src:
         for r in csv.DictReader(src):
+            if r.get("valid_from") and network.day < r["valid_from"]:
+                continue
+            if r.get("valid_until") and network.day >= r["valid_until"]:
+                continue
             route = lines[r["line"]]
             names = [v["name"] for v in route]
             if names.count(r["from"]) != 1 or names.count(r["to"]) != 1:
                 continue
             start, end = names.index(r["from"]), names.index(r["to"])
-            if start >= end or r["tracks"] not in ("1", "2", "3") or not r["source"]:
-                raise ValueError(f"Invalid track register row {r}")
+            if start >= end:
+                raise ValueError(f"Reversed or empty range in {filename}: {r}")
             active = [
                 v
                 for v in route[start : end + 1]
@@ -304,7 +303,16 @@ def registered_tracks(network, table):
                     continue
                 if network.stations[u].name != a["name"] or network.stations[v].name != b["name"]:
                     continue
-                candidates[key].add((int(r["tracks"]), r["source"]))
+                yield key, r
+
+
+def registered_tracks(network, table):
+    """Apply counts only when the matching records agree."""
+    candidates = defaultdict(set)
+    for key, r in match_ranges(network, table, "track_counts.csv"):
+        if r["tracks"] not in ("1", "2", "3") or not r["source"]:
+            raise ValueError(f"Invalid track register row {r}")
+        candidates[key].add((int(r["tracks"]), r["source"]))
     for key, records in candidates.items():
         if len({count for count, _ in records}) != 1:
             continue

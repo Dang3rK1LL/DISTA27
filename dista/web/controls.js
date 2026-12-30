@@ -182,6 +182,7 @@ function action(d) {
     case 'edge': selectSection(sectionList[index],true);break;
     case 'edgepage': edgePage=index;sectionsPage();window.scrollTo(0,0);break;
     case 'edgezoom': zoomSection();break;
+    case 'speeds': speedInfo(section);break;
     case 'edgeclose': {
       const {t,i}=section.rides.find(r=>r.end>now)||section.rides[0];
       selected=t;section=null;tick(true);restrictionDialog(i);break;

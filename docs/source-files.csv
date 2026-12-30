@@ -622,10 +622,19 @@ observations/RawData202605.feather,29294850,13b209d5e4038e42468f0416f59a8311d9ce
 references/Tram-train_megvalosithatosagi_tan.pdf,23655783,4b526b52652c292cdf43e5ddf5e26f7fc764951dfe68f175b3f319c9f432e8d1,344,Original PDF,https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf
 references/era-rinf-guide.pdf,9095063,e1f11355806f0f6bfbd5390f57291194ad561532be087399816a213ddfb6cbd2,479,Reference,https://rinf.data.era.europa.eu/vocabulary/rinf-appGuide/documentation.pdf
 references/gtfs-schedule.html,301983,26256641d2f6d6c4c7c9c1e183c392e36c261cc79fb4ddb0100fbcb99558cae0,,Reference,https://gtfs.org/documentation/schedule/reference/
+references/gyermekvasutas-tankonyv-2025.pdf,57634067,e34ce52e6fdf5cd7e8ab4a53a780e2cbd0daa84aa04ab35421917ed3a2c9f6f7,300,Reference,https://sihuhu.com/konyv/Gyermekvasutas_Tankonyv_2025_kicsi.pdf
 references/husz-2025-2026-10b-sz-modositas-valtozasi-jegyzek-2.pdf,275536,4bccdd0c91f6e639948e97c7e5fd21db8c58f3f8f5defb98327f7b3360dd7720,4,Original PDF,https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-valtozasi-jegyzek-2.pdf
+references/mav-1111-balatonfenyves.pdf,1672746,382fc5c149636cccb5d45805d4e72077bc86f305c7bceb1091f572e90f506863,5,Reference,https://www.mavcsoport.hu/printpdf/1111
+references/mav-136885-tram.pdf,1500864,3fd36cb0b70d5f39c1ac37fb1678c3f582abce41e192741b3576bffa560294af,2,Reference,https://www.mavcsoport.hu/printpdf/136885
+references/mav-55887-tram.pdf,1678175,614cbc3db4022dc5cc6a1f323a462f3ec0f856b38b5ca8002db7da0ddb05d8b3,5,Reference,https://www.mavcsoport.hu/printpdf/55887
+references/mav-88231-csisztafurdo.pdf,1860614,8f8df1104593d816d0a14a8b24a353bfb4892ab9a0f086c103def114c3bce1db,5,Reference,https://www.mavcsoport.hu/printpdf/88231
+references/mav-balatonfenyves-2019.pdf,3334917,862b66208463efc6fbf29f4a66ea919909083f334346466fd68341dca5617d18,10,Reference,https://www.mavcsoport.hu/sites/default/files/upload/brochure/balatonfenyves_gv_01-5_2019-02-18_web.pdf
+references/mav-csisztafurdo.html,65070,e7442489ea5bfe85c5e4bd56bdc771a39e015141752d5f4db7f11ec70a8470a0,,Reference,https://www.mavcsoport.hu/mav-szemelyszallitas/ujraindult-forgalom-csisztapusztai-vonalon
+references/mav-technical-tables.pdf,2803150,55225a34c0dab38a8a1c7d8fa2f4d842bbba750f0bba3136e6fd7c3b422a0e3a,154,Reference,https://www.mavcsoport.hu/sites/default/files/upload/page/muszaki_tablazatok_2_vpe_070708_v1_00.pdf
 references/rinf-20260503.html,87701,9e9854abf61256580407470788b3eecca656a3cc57f94bf72262109e6790e919,,Reference,https://zenodo.org/records/20012690
 terrain/N45E017.hgt.gz,8486379,8a1b7333ecc203001b3e2befac643d935c01e7e9a073413c6651d3615afd9c8f,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E017.hgt.gz
 terrain/N45E018.hgt.gz,5515016,1d00c480fbcaf1d134aa5404bb3c37f6945059f501736eda2a1e5b68988acc07,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E018.hgt.gz
+terrain/N45E019.hgt.gz,4671523,842807ec905760b838c84472ef0360bf05cefe0feed12c01ad53a1efbe66342c,,Reference,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E019.hgt.gz
 terrain/N46E016.hgt.gz,7994555,6f879e564bb442029f32ab1fbd18418ea9b6e053650cd681c0841422f46e2e2b,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N46/N46E016.hgt.gz
 terrain/N46E017.hgt.gz,6855659,796bc34bbf10e486fbe9873e0cb97ca54cc7dde0cfa4fd38d5b621b142e48bc7,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N46/N46E017.hgt.gz
 terrain/N46E018.hgt.gz,7079857,9d8a1f4ed42e8b3dd60262438321e893a77bb19238440e2c40c59fb5dab5611e,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N46/N46E018.hgt.gz
@@ -639,6 +648,8 @@ terrain/N47E019.hgt.gz,6664825,77c3512d4b13a0a4ed720e283d2ebdcf9351eff1829787424
 terrain/N47E020.hgt.gz,4656911,a55d4770723ca5b89ce2363777199f61a1b1ae7e2c2a9274ce77b4d6e17af2d3,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N47/N47E020.hgt.gz
 terrain/N47E021.hgt.gz,4408557,655506ec905303249a296da20ff20cb78bb281e7af04194c2ea34814c140ddb6,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N47/N47E021.hgt.gz
 terrain/N47E022.hgt.gz,6740010,cd18bc93df4b7f7b12435e5ca77672ea02e8054588c231b0661a5076262aaec7,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N47/N47E022.hgt.gz
+terrain/N48E017.hgt.gz,7736254,a28d1c66f38824297809934b00b092588dd7b7605a8c6672ff3dbcce5143997e,,Reference,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N48/N48E017.hgt.gz
+terrain/N48E018.hgt.gz,10226761,cb4aca8a37e1442dcfb2e93e1254b7b79fcc8239974ccebd9649dc7944da288d,,Reference,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N48/N48E018.hgt.gz
 terrain/N48E019.hgt.gz,11771423,fc344b1296ae4953ca84426ae3b3ce7cd933717913acfb928aa6b2a0818457d6,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N48/N48E019.hgt.gz
 terrain/N48E020.hgt.gz,11039313,82963cc65af496f73e5afd55ed33dee193fa00a2b54bd9cb5ff222d1d7e4ab59,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N48/N48E020.hgt.gz
 terrain/N48E021.hgt.gz,8163038,eca665219775544433f832584a2e7a58bf92b38350d4af0514dca755b372b24b,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N48/N48E021.hgt.gz

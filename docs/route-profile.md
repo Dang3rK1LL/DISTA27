@@ -19,7 +19,35 @@ register. A positive maximum permitted speed must agree across the listed
 tracks. The line identifier before a slash must agree with the VPE line.
 For instance a matching pair on line 347 does not supply a speed for line 1.
 The active model checks both stop IDs, names and the line again. Missing
-speed data leave the train-class ceiling in place.
+register data prompt a second check against the Hungarian line tables.
+
+The register's [parameter 1.1.1.1.2.5, PDF p. 77](https://rinf.data.era.europa.eu/vocabulary/rinf-appGuide/documentation.pdf#page=77)
+is a nominal maximum in km/h. The [Hungarian network statement, 10B](https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip)
+also lists a line maximum in annex 2.3.1. Each row of
+`line_speeds.csv` records the tariff line, endpoints, annex line and PDF
+pages. Some boundaries only cover part of the passenger route. A different
+line number is accepted only for the corresponding named stretch. For
+example tariff 30M connects Érd elágazás and Tárnok, listed under 31 on
+page 4. No range extends across a change of speed at an unidentified junction.
+Rows marked # on 108 and B on 150 change on 2 and 10 May 2026 respectively
+(p. 12). Dates include the start and exclude the end.
+
+On Gárdony–Agárd the 160 km/h line maximum and the 120 km/h register
+section differ. The profile uses 120. A split value such as 40/50 means
+locomotive/motor coach (p. 12). GTFS lacks vehicle assignments, so we
+retain both and use the lower as an estimate. If the register and the line
+table differ we take their lower figure as well. Ambiguous line ranges
+leave the register in place. If neither source matches, only the train
+profile remains. The event CSV includes both figures and their references.
+
+`local_speeds.csv` uses exact stop IDs and names for three special systems.
+The [urban tram-train sections](https://www.mavcsoport.hu/printpdf/136885#page=1)
+have a 50 km/h limit. We leave both transitions to national tracks unstated.
+The [Gyermekvasút, 2025 edition p. 73](https://sihuhu.com/konyv/Gyermekvasutas_Tankonyv_2025_kicsi.pdf#page=73)
+specifies 20 km/h. Operator publications support 25 km/h to
+[Somogyszentpál](https://www.mavcsoport.hu/printpdf/1111#page=3)
+and [Csisztafürdő](https://www.mavcsoport.hu/printpdf/88231#page=1).
+These documents do not establish later temporary restrictions.
 
 A reported top speed does not describe every metre between platforms. A
 short registered open line may exclude much of the station areas at either

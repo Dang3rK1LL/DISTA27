@@ -27,6 +27,11 @@ class Road:
     heights: tuple = ()
     radii: tuple = ()
     slopes: tuple = ()  # from m, to m, grade in per mille, document page, URL
+    rinf_speed: int = 0  # register section maximum in km/h
+    line_speed: int = 0  # VPE line maximum, locomotive where values differ
+    motor_speed: int = 0  # separate motor coach value if specified
+    speed_source: str = ""
+    speed_url: str = ""
 
 
 def read_rows(path):
@@ -71,7 +76,7 @@ def slope_segments(net, folder):
                     yield (v, u), (y - right, y - left, -slope, ref, url)
 
 
-def collect(net, folder):
+def collect(net, folder, ranges=()):
     """Attach evidence only to the same named link on the same line."""
     evidence = {}
     for row in read_rows(folder / "line_evidence.csv"):
@@ -85,6 +90,21 @@ def collect(net, folder):
         ):
             continue
         evidence[pair] = row
+    speeds = defaultdict(set)
+    for pair, row in ranges:
+        # A tariff line and the annex may number the same railway differently.
+        source = (
+            f"VPE 10B 2.3.1 p. {row['pages']} · {row['annex_line']} · {row['from']} – {row['to']}"
+        )
+        speeds[pair].add((int(row["kmh"]), int(row["motor_kmh"] or 0), source, ""))
+    for row in read_rows(folder / "local_speeds.csv"):
+        a, b = row["a"], row["b"]
+        pair = tuple(sorted((a, b)))
+        if pair in net.links and (net.stations[a].name, net.stations[b].name) == (
+            row["from"],
+            row["to"],
+        ):
+            speeds[pair].add((int(row["kmh"]), 0, row["source"], row["url"]))
     paths = folder / "cartography" / "profiles.json"
     mapped = json.loads(paths.read_text(encoding="utf-8"))["profiles"] if paths.is_file() else {}
     slopes = defaultdict(list)
@@ -103,8 +123,17 @@ def collect(net, folder):
             if pair[0] != row["a"]:
                 up, down = down, up
             interval = row["grade_from"] + " – " + row["grade_to"]
+        rinf = int(row.get("kmh") or 0)
+        line, motor, source, url = 0, 0, "", ""
+        matches = speeds[pair]
+        if len({(line, motor) for line, motor, *_ in matches}) == 1:
+            line, motor, _, url = min(matches)
+            source = " · ".join(sorted(r[2] for r in matches))
+        # GTFS lacks formations. Keep both line values, use the lower
+        # applicable ceiling, and retain every source for inspection.
+        speed = min((v for v in (rinf, line, motor) if v), default=0)
         net.roads[pair] = Road(
-            int(row.get("kmh") or 0),
+            speed,
             row.get("rinf_id", ""),
             int(row.get("reported_tracks") or 0),
             interval,
@@ -115,10 +144,22 @@ def collect(net, folder):
             tuple(profile.get("heights", ())),
             tuple(profile.get("radii", ())),
             tuple(sorted(slopes[pair])),
+            rinf,
+            line,
+            motor,
+            source,
+            url,
         )
     roads = net.roads.values()
     net.audit.update(
         speed_links=sum(bool(x.speed) for x in roads),
+        rinf_links=sum(bool(x.rinf_speed) for x in roads),
+        line_speed_links=sum(bool(x.line_speed) for x in roads),
+        local_speed_links=sum(bool(x.speed_url) for x in roads),
+        split_speed_links=sum(bool(x.motor_speed) for x in roads),
+        differing_speeds=sum(
+            bool(x.rinf_speed and x.line_speed and x.line_speed != x.rinf_speed) for x in roads
+        ),
         peak_links=sum(bool(x.interval) for x in roads),
         relief_links=sum(bool(x.heights) for x in roads),
         bend_links=sum(any(x.radii) for x in roads),

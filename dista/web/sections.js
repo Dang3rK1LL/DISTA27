@@ -42,7 +42,8 @@ function coverageDialog() {
     <p>Of ${data.spans.length} spans, ${a.block_spans.posts||0} use MÁV signal tables, ${a.block_spans.station||0} use station spacing and ${a.block_spans.estimate||0} use estimated intervals in the network layout. A span may include several halts.</p>
     <p>Both station limits are documented on ${a.limited_spans} spans. ${a.mirrored_spans} spans mirror a one-way record. In ${a.documented_directions} of ${number(2*data.spans.length)} directions, every boundary has a published chainage. Map positions are approximate.</p>
     <h3>Route profile</h3>
-    <p>${number(a.speed_links)} links have a registered speed, ${number(a.bend_links)} have estimated bends and ${number(a.grade_links)} include published grades covering ${(a.grade_metres/1000).toFixed(1)} km. Surface elevations on ${number(a.relief_links)} links are for display only.</p>
+    <p>${number(a.speed_links)} links have a published maximum. ${number(a.rinf_links)} match the European register. ${number(a.line_speed_links)} have a national or local source. Those counts overlap.</p>
+    <p>${number(a.bend_links)} links have estimated bends and ${number(a.grade_links)} include published grades covering ${(a.grade_metres/1000).toFixed(1)} km. Surface elevations on ${number(a.relief_links)} links are for display only.</p>
     <p class="note">Select a section to see the active layout, direction, source and individual movements. Map ticks are approximate positions along the model path.</p>
     <h3>Distance and route</h3>
     <p>${a.tariff_links} distances use VPE tariff kilometres. The rest use GTFS shape fragments or straight lines. Distances and map geometry are separate estimates.</p>
@@ -83,6 +84,17 @@ function selectSection(l,zoom) {
   else tick(true);
   if (zoom) requestAnimationFrame(()=>{if(section===l)zoomSection();});
 }
+function speedInfo(l) {
+  const r=l.road||{};
+  const sources=[
+    r.rinf_speed && `<h3>Section · ${r.rinf_speed} km/h</h3><p>ERA RINF · ${esc(r.reference)} · 3 May 2026</p>`,
+    r.line_speed && `<h3>Line · ${r.line_speed} km/h${r.motor_speed?' locomotive · '+r.motor_speed+' km/h motor coach':''}</h3><p>${esc(r.speed_source)}</p>`
+  ].filter(Boolean);
+  modal('Published speeds',`<p>${esc(l.name)}</p>${sources.join('')}
+    <h3>${r.speed?'Route profile · '+r.speed+' km/h':'No matching speed record'}</h3>
+    <p>${r.speed?'These are maxima for an infrastructure section. Lower local limits can apply. Where values differ, the lower one is an estimate. GTFS does not supply the train formation.':'The route profile uses the assumed train class maximum.'}</p>
+    <p class="note">${data.settings.running==='profile'?'The profile estimates timing at intermediate points and limits recovery.':'Timetable mode uses the published clock.'} GTFS times can conflict with the calculated minimum.</p>`);
+}
 let sectionKey='';
 function showSection(full) {
   const l=section, key=l.id+'-'+Math.floor(now/60);
@@ -101,7 +113,8 @@ function showSection(full) {
       <div class="spread"><p class="eyebrow">${l.line?'Line '+esc(l.line):'Rail section'} · ${(l.length/1000).toFixed(2)} km est.</p>
         <button class="square" data-action="clear" aria-label="Close section">${icon('close')}</button></div>
       <h2>${esc(l.name)}</h2>
-      <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${distanceName(l)} · ${geometryName(l)}</p>
+      <p class="note" title="${esc(l.tariff)}">${esc(pointLabel(l.a))} · ${esc(pointLabel(l.b))}<br>${distanceName(l)} · ${geometryName(l)}<br>
+        <button class="text" data-action="speeds">${l.road?.speed?'Profile ceiling · '+l.road.speed+' km/h'+(l.road.motor_speed||(l.road.rinf_speed&&l.road.line_speed&&l.road.rinf_speed!==l.road.line_speed)?' est.':''):'Class speed assumed'} ${icon('right')}</button></p>
       <div class="routeSummary"><div><p class="eyebrow">Movements</p><strong>${l.rides.length}</strong></div>
         <div><p class="eyebrow">Waiting</p><strong>${mins(l.wait)}</strong></div></div>
       ${miniBlocks(l.span)}

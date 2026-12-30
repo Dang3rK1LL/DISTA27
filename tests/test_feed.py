@@ -88,7 +88,16 @@ class SnapshotTests(unittest.TestCase):
     def test_real_route_evidence(self):
         net = self.network
         self.assertEqual(net.roads["3644", "3645"].speed, 140)
-        self.assertEqual(net.roads["3653", "3654"].speed, 0)  # code pair on another line
+        other = net.roads["3653", "3654"]
+        self.assertEqual(other.rinf_speed, 0)  # code pair on another line
+        self.assertEqual(other.speed, 160)  # VPE 10B 2.3.1 p. 1, Tata–Hegyeshalom
+        self.assertIn("Tata", other.speed_source)
+        gardony = net.roads["835", "836"]
+        self.assertEqual((gardony.line_speed, gardony.rinf_speed, gardony.speed), (160, 120, 120))
+        self.assertEqual(net.roads["152451", "152455"].speed, 50)
+        self.assertEqual(net.roads["2002", "2003"].speed, 20)
+        self.assertEqual(net.roads["988", "990"].speed, 25)
+        self.assertEqual(net.roads["1823", "945"].speed, 40)
         one = [s for s in net.spans if s.nodes[0] == "3644" and s.nodes[-1] == "3646"][0]
         self.assertEqual(one.basis, "posts")
         self.assertIn(
