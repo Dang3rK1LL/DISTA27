@@ -22,6 +22,33 @@ def normalize(s):
     return " ".join(unicodedata.normalize("NFC", s).strip().casefold().split())
 
 
+# Two spellings in the 10B passenger annex and tariff table. Each location
+# is unique between the same two named neighbours in the timetable.
+TARIFF_NAMES = {
+    ("50", "07013", "csikóstöttös"): "csikóstőttős",
+    ("87", "12484", "bélapátfalvai cementgyár"): "bélapátfalvi cementgyár",
+}
+
+# Cross-checks for missing 'mh.' abbreviations and conditional permissions.
+# See docs/stations.md for the precise service point and edition.
+REVIEWED = {
+    ("3614", "Máriahullámtelep"): ("halt", "", "MÁV/KÖFI-30/8"),
+    ("2532", "Újkér"): ("halt", "", "GYSEV/FIR-I/8"),
+    ("2480", "Nemesgulács-Kisapáti"): ("halt", "", "GYSEV/Tapolca/10"),
+    ("65392", "Szombathely-Szőlős"): ("halt", "", "GYSEV/Szombathely/11"),
+    ("65425", "Csánig"): ("halt", "", "GYSEV/2.3.3/9"),
+    ("886", "Abaújszántói fürdő"): ("halt", "", "MÁV/2.3.3/80"),
+    ("3874", "Csikóstőttős"): ("halt", "", "MÁV/2.3.3/43"),
+    ("1811", "Bélapátfalvi Cementgyár"): ("halt", "", "MÁV/2.3.3/74"),
+    # 100FK on p. 23 uses a different rule. The GTFS passenger path is 100.
+    ("1723", "Komoró"): ("meet", "automatic", "MÁV/2.3.6-1/13"),
+    ("426", "Ligettanya"): ("no_meet", "station", "MÁV/2.3.6-1/16"),
+    ("452", "Tiborszállás"): ("no_meet", "station", "MÁV/2.3.6-1/16"),
+    ("1812", "Szilvásvárad"): ("no_meet", "station", "MÁV/2.3.6-1/11"),
+    ("2499", "Balatonederics"): ("no_meet", "station", "GYSEV/2.3.6-1/1"),
+}
+
+
 def annex(archive, prefix, operator):
     matches = [
         p
@@ -154,10 +181,13 @@ def line_records(archive, meetings):
         group = []
         for provider, number, code, name, mark, source in entries:
             key = re.sub(r"\s+m(?:r)?h\..*", "", normalize(name))
+            key = TARIFF_NAMES.get((line, code, key), key)
             stop = stops.get(key)
             spacing, page = meetings.get((provider, number.casefold(), code, key), ("", ""))
             if stop:
                 stop_id, name = stop["stop_id"], stop["stop_name"].strip()
+                if (stop_id, name) in REVIEWED and REVIEWED[stop_id, name][0] == "no_meet":
+                    _, spacing, page = REVIEWED[stop_id, name]
             elif line == "2" and code == "01440":
                 # The tariff table has only A. Annex 2.3.1 p.1 places
                 # double track from A to B. Line 2 instructions p.121 give
@@ -228,6 +258,9 @@ def generate(archive_path):
     result = []
     for stop in sorted(rows(DEFAULT_DATA, "stops"), key=lambda s: s["stop_id"]):
         matches = facts.get(normalize(stop["stop_name"]), [])
+        place = stop["stop_id"], stop["stop_name"].strip()
+        if place in REVIEWED:
+            matches = [REVIEWED[place]]
         kinds = {m[0] for m in matches}
         if not matches or ("meet" in kinds and len(kinds) > 1):
             continue

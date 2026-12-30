@@ -107,3 +107,27 @@ Ercsi,Ercsi elágazás,34300,35098,40-erc,14,40-erc,9
 Sásd,Godisa,173312,175542,40,192,40-god,5
 Godisa,Abaliget,177500,185872,40-aba,2,40,201
 Ebes,Debrecen,210029,219232,100-eb,9,100-deb,80
+Szabadbattyán,Kiscséripuszta,77890,83498,30-bat,17,30,76
+Kiscséripuszta,Lepsény,84997,94037,30,76,30-lep,2
+Lepsény,Balatonaliga,95805,100902,30-lep,2,30,83
+Balatonaliga,Szabadisóstó,102565,107654,30,83,30,90
+Szabadisóstó,Siófok,109402,110450,30,90,30-sio,16
+Siófok,Zamárdi felső,116350,120031,30-sio,20,30,97
+Zamárdi felső,Szántód,121990,126597,30,97,30,104
+Szántód,Balatonszárszó,128518,132430,30,105,30,113
+Balatonszárszó,Balatonszemes,134340,137259,30,113,30,120
+Balatonszemes,Balatonlelle felső,139252,140686,30,120,30,128
+Balatonlelle felső,Balatonboglár,144070,148200,30,128,30,136
+Balatonboglár,Fonyód,150306,155127,30,136,30-fon,6
+Fonyód,Balatonfenyves,157550,162582,30-fon,7,30,146
+Balatonfenyves,Balatonmáriafürdő,164690,171098,30,146,30,155
+Balatonszentgyörgy,Sávoly,181078,189355,30-sgy,12,30,163
+Sávoly,Zalakomár,191087,199125,30,163,30,170
+Zalakomár,Zalaszentjakab,200848,205232,30,170,30,179
+Zalaszentjakab,Nagyrécse,206737,213790,30-zj,4,30,186
+Nagyrécse,Nagykanizsa,215225,219926,30,186,30-nk,14
+Bajcsa forgalmi kitérő,Murakeresztúr,229118,232444,30-baj,11,30-mur,12
+Őrhegy A elágazás,Őrhegy B elágazás,19052,20824,2,119,2,119
+Kál-Kápolna,Füzesabony,113789,123578,80-kal,15,80-fuz,13
+Füzesabony,Mezőkövesd,125453,136363,80-fuz,14,80-mezo,9
+Tápiógyörgye,Újszász,66722,74639,120a,155,120-uj,12

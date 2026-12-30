@@ -105,7 +105,8 @@ def surveys(folder):
             if extent:
                 for side in ("start", "end"):
                     doc, page = extent[side + "_doc"], extent[side + "_page"]
-                    ref = f"MÁV {doc} · p. {page}", docs[doc]["url"] + "#page=" + page
+                    operator = docs[doc].get("operator", "MÁV")
+                    ref = f"{operator} {doc} · p. {page}", docs[doc]["url"] + "#page=" + page
                     if ref not in references:
                         references.append(ref)
             result[names] = Survey(
@@ -113,7 +114,7 @@ def surveys(folder):
                 forward,
                 reverse,
                 int(row["origin_m"]) if row["origin_m"] else None,
-                f"MÁV {source} · p. {pages}",
+                f"{docs[source].get('operator', 'MÁV')} {source} · p. {pages}",
                 docs[source]["url"] + "#page=" + pages.split("-")[0],
                 other == "estimate",
                 (int(extent["start_m"]), int(extent["end_m"])) if extent else None,

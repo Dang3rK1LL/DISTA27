@@ -5,6 +5,9 @@ where every signal stands. A train may stop twice within one block or pass
 several signals between successive stops. The simulation treats those
 situations differently.
 
+See [station instructions](stations.md) for how we handle a mast side,
+parallel tracks and overlapping editions.
+
 ## Two examples from the same timetable
 
 | Section | Successive distances in the source | Treatment |

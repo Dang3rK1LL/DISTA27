@@ -590,7 +590,7 @@ MÁV/GYSEV,26,04762,13500,2495,Gyenesdiás,GYSEV/5.2-5/3,,
 MÁV/GYSEV,26,04770,15800,2496,Vonyarcvashegy,GYSEV/5.2-5/3,station,GYSEV/2.3.6-1/1
 MÁV/GYSEV,26,04788,19600,2497,Balatongyörök,GYSEV/5.2-5/3,,
 MÁV/GYSEV,26,04796,22200,2498,Becehegy,GYSEV/5.2-5/3,,
-MÁV/GYSEV,26,04804,25200,2499,Balatonederics,GYSEV/5.2-5/3,,
+MÁV/GYSEV,26,04804,25200,2499,Balatonederics,GYSEV/5.2-5/3,station,GYSEV/2.3.6-1/1
 MÁV/GYSEV,26,46193,31300,1833,Raposka,GYSEV/5.2-5/3,,
 MÁV/GYSEV,26,04598,34700,2481,Tapolca,GYSEV/5.2-5/3,automatic,GYSEV/2.3.6-1/1
 MÁV/GYSEV,26,04614,38800,,Lesencetomaj,GYSEV/5.2-5/3,station,GYSEV/2.3.6-1/1
@@ -860,6 +860,7 @@ MÁV,47,07518,12000,4967,Mecsekpölöske,MÁV/5.2-4/18,,
 MÁV,47,07526,15000,4968,Mecsekjánosi,MÁV/5.2-4/18,,
 MÁV,47,07542,18700,4969,Komló,MÁV/5.2-4/18,station,MÁV/2.3.6-1/6
 MÁV,50,43463,0,,Dombóvár elágazás,MÁV/5.2-4/18,junction,MÁV/2.3.6-1/7
+MÁV,50,07013,2400,3874,Csikóstőttős,MÁV/5.2-4/18,,
 MÁV,50,07021,10700,3875,Mágocs-Alsómocsolád,MÁV/5.2-4/18,station,MÁV/2.3.6-1/7
 MÁV,50,07039,19700,3876,Szalatnak,MÁV/5.2-4/18,,
 MÁV,50,45476,27100,2743,Szászvár,MÁV/5.2-4/18,,
@@ -1132,8 +1133,9 @@ MÁV,87,46060,11100,1191,Almár,MÁV/5.2-4/24,,
 MÁV,87,12443,16100,1808,Szarvaskő,MÁV/5.2-4/24,,
 MÁV,87,12450,22100,1809,Mónosbél,MÁV/5.2-4/24,,
 MÁV,87,12476,25200,1810,Bélapátfalva,MÁV/5.2-4/24,station,MÁV/2.3.6-1/11
+MÁV,87,12484,26200,1811,Bélapátfalvi Cementgyár,MÁV/5.2-4/24,,
 MÁV,87,42507,31500,1031,Szilvásvárad-Szalajkavölgy,MÁV/5.2-4/24,,
-MÁV,87,12492,33700,1812,Szilvásvárad,MÁV/5.2-4/24,,
+MÁV,87,12492,33700,1812,Szilvásvárad,MÁV/5.2-4/24,station,MÁV/2.3.6-1/11
 MÁV,87,12823,68300,700,Putnok,MÁV/5.2-4/24,station,MÁV/2.3.6-1/11
 MÁV,84,11858,0,983,Kisterenye,MÁV/5.2-4/24,,MÁV/2.3.6-1/10
 MÁV,84,11288,54300,935,Kál-Kápolna,MÁV/5.2-4/25,station,MÁV/2.3.6-1/10
@@ -1264,7 +1266,7 @@ MÁV,114,15537,4300,2610,Győrtelek alsó,MÁV/5.2-4/28,,
 MÁV,114,15545,8400,2611,Ököritófülpös,MÁV/5.2-4/28,,
 MÁV,114,15552,16500,2612,Porcsalma-Tyukod,MÁV/5.2-4/28,,
 MÁV,114,15578,25200,2614,Csenger,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
-MÁV,115,15990,8400,452,Tiborszállás,MÁV/5.2-4/28,,
+MÁV,115,15990,8400,452,Tiborszállás,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
 MÁV,115,15982,14500,451,Nagyecsed,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
 MÁV,115,15974,20100,450,Nyírcsaholy,MÁV/5.2-4/28,,
 MÁV,115,15495,25900,2606,Mátészalka,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
@@ -1275,7 +1277,7 @@ MÁV,116,15651,13500,422,Napkor,MÁV/5.2-4/28,,
 MÁV,116,15669,18500,423,Apagy,MÁV/5.2-4/28,,
 MÁV,116,15677,22700,424,Levelek-Magy,MÁV/5.2-4/28,,
 MÁV,116,15685,26500,425,Ófehértó,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
-MÁV,116,15693,29200,426,Ligettanya,MÁV/5.2-4/28,,
+MÁV,116,15693,29200,426,Ligettanya,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
 MÁV,116,15701,33800,427,Baktalórántháza,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
 MÁV,116,15719,40300,428,Vaja-Rohod,MÁV/5.2-4/28,station,MÁV/2.3.6-1/16
 MÁV,116,15727,42400,429,Rákóczitanya,MÁV/5.2-4/28,,

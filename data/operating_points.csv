@@ -166,6 +166,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 1720,Kisvárda,meet,automatic,MÁV/2.3.6-1/13
 1721,Kisvárda-Hármasút,halt,,MÁV/2.3.3/95
 1722,Fényeslitke,meet,automatic,MÁV/2.3.6-1/13|MÁV/2.3.6-1/24
+1723,Komoró,meet,automatic,MÁV/2.3.6-1/13
 1724,Tuzsér,meet,,MÁV/2.3.6-1/13|MÁV/2.3.6-1/23
 1725,Tiszabezdéd,halt,,MÁV/2.3.3/96
 1726,Záhony,meet,station,MÁV/2.3.6-1/13|MÁV/2.3.6-1/15
@@ -231,6 +232,8 @@ stop_id,name,meeting,spacing_hint,source_pages
 1808,Szarvaskő,halt,,MÁV/2.3.3/74
 1809,Mónosbél,no_meet,,MÁV/2.3.6-1/11
 1810,Bélapátfalva,meet,station,MÁV/2.3.6-1/11
+1811,Bélapátfalvi Cementgyár,halt,,MÁV/2.3.3/74
+1812,Szilvásvárad,no_meet,station,MÁV/2.3.6-1/11
 1817,Hejőkeresztúr,meet,,MÁV/2.3.6-1/11
 1818,Tiszaújváros,meet,automatic,MÁV/2.3.6-1/11
 1823,Miskolc-Gömöri,meet,station,MÁV/2.3.6-1/12
@@ -351,6 +354,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 2478,Badacsonylábdihegy,halt,,MÁV/2.3.3/18
 2479,Badacsonytördemic-Szigliget,meet,automatic,MÁV/2.3.6-1/3
 248,Pusztaszabolcs,meet,,MÁV/2.3.6-1/5|MÁV/2.3.6-1/6
+2480,Nemesgulács-Kisapáti,halt,,GYSEV/Tapolca/10
 2481,Tapolca,meet,,GYSEV/2.3.6-1/1
 2483,Uzsabánya alsó,halt,,GYSEV/2.3.3/25
 2484,Uzsa,meet,station,GYSEV/2.3.6-1/1
@@ -367,6 +371,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 2496,Vonyarcvashegy,meet,station,GYSEV/2.3.6-1/1
 2497,Balatongyörök,halt,,GYSEV/2.3.3/29
 2498,Becehegy,halt,,GYSEV/2.3.3/29
+2499,Balatonederics,no_meet,station,GYSEV/2.3.6-1/1
 250,Sárosd,meet,automatic,MÁV/2.3.6-1/5
 2500,Dabronc,halt,,GYSEV/2.3.3/21
 2502,Türje,halt,,GYSEV/2.3.3/21
@@ -397,6 +402,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 2529,Sopronkövesd,halt,,GYSEV/2.3.3/7
 253,Rétszilas,meet,,MÁV/2.3.6-1/5|MÁV/2.3.6-1/6
 2530,Lövő,meet,station,GYSEV/2.3.6-1/1
+2532,Újkér,halt,,GYSEV/FIR-I/8
 2533,Bük,meet,station,GYSEV/2.3.6-1/1
 2534,Acsád,meet,station,GYSEV/2.3.6-1/1
 2535,Salköveskút-Vassurány,halt,,GYSEV/2.3.3/7
@@ -594,6 +600,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 3611,Bélatelep,halt,,MÁV/2.3.3/25
 3612,Alsóbélatelep,halt,,MÁV/2.3.3/25
 3613,Balatonfenyves,meet,automatic,MÁV/2.3.6-1/4
+3614,Máriahullámtelep,halt,,MÁV/KÖFI-30/8
 3615,Balatonmáriafürdő,meet,automatic,MÁV/2.3.6-1/4
 3616,Balatonberény,halt,,MÁV/2.3.3/25
 3617,Balatonszentgyörgy,meet,,MÁV/2.3.6-1/3|MÁV/2.3.6-1/4
@@ -680,6 +687,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 3863,Szekszárd,meet,station,MÁV/2.3.6-1/6
 3864,Őcsény,halt,,MÁV/2.3.3/43
 3865,Decs,meet,station,MÁV/2.3.6-1/6
+3874,Csikóstőttős,halt,,MÁV/2.3.3/43
 3875,Mágocs-Alsómocsolád,meet,station,MÁV/2.3.6-1/7
 3876,Szalatnak,halt,,MÁV/2.3.3/43
 3878,Máza-Szászvár,meet,station,MÁV/2.3.6-1/7
@@ -731,6 +739,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 423,Apagy,no_meet,station,MÁV/2.3.6-1/16
 424,Levelek-Magy,halt,,MÁV/2.3.3/111
 425,Ófehértó,meet,station,MÁV/2.3.6-1/16
+426,Ligettanya,no_meet,station,MÁV/2.3.6-1/16
 427,Baktalórántháza,meet,station,MÁV/2.3.6-1/16
 428,Vaja-Rohod,meet,station,MÁV/2.3.6-1/16
 429,Rákóczitanya,halt,,MÁV/2.3.3/112
@@ -756,6 +765,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 449,Ópályi,halt,,MÁV/2.3.3/109
 450,Nyírcsaholy,halt,,MÁV/2.3.3/111
 451,Nagyecsed,meet,station,MÁV/2.3.6-1/16
+452,Tiborszállás,no_meet,station,MÁV/2.3.6-1/16
 471,Kiskunhalas,meet,automatic,MÁV/2.3.6-1/21|MÁV/2.3.6-1/22
 4729,Baja-Dunafürdő,halt,,MÁV/2.3.3/151
 4730,Kaposszekcső,halt,,MÁV/2.3.3/34
@@ -869,6 +879,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 65389,Haris,halt,,GYSEV/2.3.3/18
 65390,Egyházasrádóc,meet,station,GYSEV/2.3.6-1/1
 65391,Alsórönök,meet,station,GYSEV/2.3.6-1/1
+65392,Szombathely-Szőlős,halt,,GYSEV/Szombathely/11
 65393,Rátót,halt,,GYSEV/2.3.3/18
 65394,Ják-Balogunyom,meet,station,GYSEV/2.3.6-1/1
 65395,Vasvár,meet,automatic,GYSEV/2.3.6-1/1
@@ -888,6 +899,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 65422,Páli-Vadosfa,halt,,GYSEV/2.3.3/8
 65423,Beled,meet,automatic,GYSEV/2.3.6-1/1
 65424,Dénesfa,halt,,GYSEV/2.3.3/9
+65425,Csánig,halt,,GYSEV/2.3.3/9
 65426,Vámoscsalád,halt,,GYSEV/2.3.3/9
 65427,Vasegerszeg,halt,,GYSEV/2.3.3/9
 65428,Hegyfalu,meet,automatic,GYSEV/2.3.6-1/1
@@ -1051,6 +1063,7 @@ stop_id,name,meeting,spacing_hint,source_pages
 883,Tállya,meet,station,MÁV/2.3.6-1/12
 884,Golop,halt,,MÁV/2.3.3/80
 885,Abaújszántó,meet,station,MÁV/2.3.6-1/12
+886,Abaújszántói fürdő,halt,,MÁV/2.3.3/80
 887,Abaújkér,halt,,MÁV/2.3.3/81
 888,Boldogkőváralja,halt,,MÁV/2.3.3/81
 889,Korlát-Vizsoly,halt,,MÁV/2.3.3/81

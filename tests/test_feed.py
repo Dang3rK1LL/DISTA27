@@ -53,10 +53,10 @@ class SnapshotTests(unittest.TestCase):
         a = self.network.audit
         self.assertEqual((a["trains"], a["stations"], a["calls"]), (3517, 1089, 42341))
         self.assertEqual(a["operators"], {"MÁV": 3178, "GYSEV": 324, "Gyermekvasút": 15})
-        self.assertEqual(a["meeting"], {"halt": 504, "meet": 493, "unknown": 47, "no_meet": 45})
+        self.assertEqual(a["meeting"], {"halt": 512, "meet": 494, "unknown": 34, "no_meet": 49})
         self.assertEqual(a["links"], 1182)
         self.assertEqual(a["extra_points"], 51)
-        self.assertEqual(a["tariff_links"], 853)
+        self.assertEqual(a["tariff_links"], 855)
         self.assertEqual(sum(a["one_call"].values()), 51)
         self.assertEqual(a["excluded"]["fewer_than_two_calls"], 51)
         self.assertEqual(a["after_midnight"], 55)
@@ -78,6 +78,12 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(stops["Alagimajor"].meeting, "halt")
         self.assertEqual(stops["Őrbottyán"].spacing, "station")
         self.assertEqual(stops["Győr"].meeting, "meet")
+        self.assertEqual(stops["Komoró"].meeting, "meet")
+        self.assertEqual(stops["Ligettanya"].meeting, "no_meet")
+        self.assertEqual(stops["Máriahullámtelep"].meeting, "halt")
+        section = next(s for s in self.network.spans if "3614" in s.nodes)
+        self.assertEqual((section.nodes[0], section.nodes[-1]), ("3613", "3615"))
+        self.assertEqual(section.chainages[0], (164690, 166005, 167953, 169772, 171098))
 
     def test_real_route_evidence(self):
         net = self.network

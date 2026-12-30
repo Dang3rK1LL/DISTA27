@@ -118,6 +118,20 @@ class LayoutTests(unittest.TestCase):
         self.assertGreater(min(lengths(forward) + lengths(reverse)), 1000)
         self.assertIsNone(record.offsets(1000))
 
+    def test_balaton_table_excludes_repeaters_and_uses_both_columns(self):
+        records = surveys(DEFAULT_DATA)
+        edge = records["Szabadbattyán", "Kiscséripuszta"]
+        (out, back), marks = edge.layout(7000)
+        self.assertEqual(marks[0], (77890, 79159, 80573, 82230, 83498))
+        self.assertEqual(marks[1], (83498, 82254, 80598, 79184, 77890))
+        self.assertEqual(lengths(out), [1269, 1414, 1657, 1268])
+        self.assertEqual(lengths(back), [1244, 1656, 1414, 1294])
+        # AIsm at 1102+50 repeats the signal at Siófok. It is not a block.
+        pair = records["Szabadisóstó", "Siófok"]
+        self.assertEqual(lengths(pair.offsets(5973)[0]), [1048])
+        self.assertFalse(records["Kál-Kápolna", "Füzesabony"].mirrored)
+        self.assertIn("GYSEV", records["Bajcsa forgalmi kitérő", "Murakeresztúr"].document)
+
     def test_published_positions_are_separate_from_map_offsets(self):
         records = surveys(DEFAULT_DATA)
         ((a, b), (published, back)) = records["Budapest-Déli", "Budapest-Kelenföld"].layout(4100)

@@ -87,6 +87,10 @@
     "sha256": "1f6b5d10050850c86942d480bae1df1cbc232149a4b4fddab0d2c5614f6bc74a",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/120_szajol_mezotur_tavvezerelt_vu_31689_2022_mav.pdf"
   },
+  "120-uj": {
+    "sha256": "76e8e90d09577b4e71beff430d6bbf4fb9cda2d5abee9ecb7a1dcf7910775900",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/ujszasz_1.pdf"
+  },
   "120a": {
     "sha256": "bb7812c0db305c4386eb1968f65ea0b0a69f0daaa48194a045c083ad521c56f9",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/120a_vonal_42896_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf"
@@ -98,6 +102,49 @@
   "2": {
     "sha256": "f552ea5696fb30bc6634e715b53a4b5576f4b6907afdbeeede2e09b0b81678a5",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/2_vonal_42223_2022_mav_kofi_vu_1_sz_modositassal_egyseges_szerkezetben.pdf"
+  },
+  "30": {
+    "sha256": "d356cb3609fafdac0fc7153f369b8484fb524d01984aaa397f3b65b97c1f18c5",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/30._sz._vonal_szabadbattyan_-_nagykanizsa_vegrehajtasi_utasitas.pdf"
+  },
+  "30-baj": {
+    "operator": "GYSEV",
+    "sha256": "33b07dcec2218c8fa02480782f1b63a281ef23517b8365cee91ce0c25308faff",
+    "url": "https://palyavasut-info.gysev.hu/pvi/pvi.letolt_fajl?v_filename=F-2069332905/%C1llom%E1si%20V%E9grehajt%E1si%20Utas%EDt%E1s%20Bajcsa%202026.01.01..pdf"
+  },
+  "30-bat": {
+    "sha256": "d5473054b74fb3a81161d91d7010d92c7ffac31df74e35aaa455c8bac6fc15e2",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/szabadbattyan_1.pdf"
+  },
+  "30-fon": {
+    "sha256": "d31f7e470070b6b9a7a3042de7ae1f7a080bdb6a14c81beb6d6b547726a0bee1",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/fonyod.pdf"
+  },
+  "30-lep": {
+    "sha256": "b805eed7b76532b364e32c8d69476da4a320beb29ddbc5c180ea65d61266fc55",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/lepseny.pdf"
+  },
+  "30-mur": {
+    "operator": "GYSEV",
+    "sha256": "8349e2221405f9739fd0d3a5293267043119c54d856354ba7a9d117810beb18f",
+    "url": "https://palyavasut-info.gysev.hu/pvi/pvi.letolt_fajl?v_filename=F-290980463/%C1llom%E1si%20V%E9grehajt%E1si%20Utas%EDt%E1s%20Murakereszt%FAr%202026.01.01..pdf"
+  },
+  "30-nk": {
+    "operator": "GYSEV",
+    "sha256": "e0b66044d8b407da4ab80fcf90b5761b5815e976f051df0685892d8258416a6a",
+    "url": "https://palyavasut-info.gysev.hu/pvi/pvi.letolt_fajl?v_filename=F1265492447/%C1llom%E1si%20V%E9grehajt%E1si%20Utas%EDt%E1s%20Nagykanizsa%202026.01.01..pdf"
+  },
+  "30-sgy": {
+    "sha256": "b4cfc03efe47857bfcecbd66becd6aba74b0ada6c2d697b2463358b8bb2d2cc3",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/balatonszentgyorgy_0.pdf"
+  },
+  "30-sio": {
+    "sha256": "a103d62d61671a79d324de33a96f5601263441424d43909855cafa04a29ff7dc",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/siofok_0.pdf"
+  },
+  "30-zj": {
+    "sha256": "85127c9e3c51f0f4347c5c7a5f45909fafa4e99f454d1d4a7953bc21184aca27",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/zalaszentjakab.pdf"
   },
   "30a": {
     "sha256": "4280363b9ed4fe41cb438c635c499ed12d3034e117b46be42b7cf50905b22232",
@@ -154,6 +201,10 @@
   "80-emod": {
     "sha256": "547daddace80c54b9a9d8fdc835ec73326293da46bfdb74cb43b02d39660acdb",
     "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/emod_1.pdf"
+  },
+  "80-fuz": {
+    "sha256": "99e9e58d12bdf0539c53e6f3d91e65ca1d78dd7e2e40a305354c1f499ac21ecb",
+    "url": "https://www.mavcsoport.hu/sites/default/files/upload/page/fuzesabony_1.pdf"
   },
   "80-hat": {
     "sha256": "80c4199d1e8ec69e50f247804df3766cc6c5be8161c5831e225f2064ff6c1e40",
