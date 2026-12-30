@@ -56,3 +56,36 @@ list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 Only the separate, optional [route profile calculation](../../docs/route-profile.md)
 uses the radius estimates. The surface heights are strictly a visual aid.
+
+## Separate 3D atlas layers
+
+The `atlas/` folder holds drawing data, with no route-setting authority.
+`rail.json.gz`, `towns.json.gz`, `water.json.gz` and `land.png` are derived
+from the same dated Hungary extract under ODbL 1.0, © OpenStreetMap
+contributors. The two relief files use the Mapzen data credited above,
+including the additional tiles N45E019, N48E017 and N48E018. The
+[archive file list](../../docs/source-files.csv) records their hashes.
+
+The rendering plane uses a local approximation in metres. Its origin is
+19.5° E, 47.2° N. One degree east adds 75,800 to x. One degree south adds
+111,100 to z. Detailed rail coordinates are stored in decimetres and
+surrounding outlines as whole-metre deltas. The surface grid is sampled at
+1/450° intervals. Relief is exaggerated in overview views. Streets, roofs,
+trees and platforms give context around stations. Coverage varies and
+the wider urban detail is concentrated at selected locations. The code
+uses the source footprints when available, with stylised heights, façades,
+fixtures, ballast and vegetation.
+
+Rebuild with Python 3.11, osmium, NumPy, SciPy, Pillow and Shapely from the
+repository root. The input files are read from the local research archive.
+
+```powershell
+python -m scripts.atlas_data
+python -m scripts.scenery
+```
+
+Mapped signal nodes include lines and equipment outside the passenger
+timetable. The source node ID and tags identify the mapped object. An
+illustrated mast is offset for visibility according to the mapped side
+where known. Its exact position and appearance are illustrative. No live
+aspect or movement authority is represented.

@@ -1,0 +1,196 @@
+"""Offline geometry for the presentation map. No simulation or timetable edits.
+
+Run .venv/Scripts/python -m scripts.atlas_data after scripts.verify_sources.
+The viewer needs only the finished layers, not these build dependencies.
+"""
+
+import argparse
+import csv
+import gzip
+import json
+from collections import Counter, defaultdict
+from hashlib import file_digest
+from math import atan2, degrees
+from pathlib import Path
+
+from dista.gtfs import DEFAULT_DATA
+
+MAP = DEFAULT_DATA / "cartography"
+DEST = MAP / "atlas"
+PBF = "infrastructure/hungary-260101.osm.pbf"
+# Fixed local drawing plane in metres, north at negative Z. The viewer
+# projects GTFS coordinates with the same constants. Never use as chainage.
+LON, LAT, EAST, NORTH = 19.5, 47.2, 75800, 111100
+
+
+def project(lon, lat):
+    return (lon - LON) * EAST, (LAT - lat) * NORTH
+
+
+def source(folder, name):
+    with (DEFAULT_DATA.parent / "docs/source-files.csv").open(encoding="utf-8-sig") as src:
+        expected = next(row["sha256"] for row in csv.DictReader(src) if row["path"] == name)
+    path = folder / name
+    with path.open("rb") as src:
+        if file_digest(src, "sha256").hexdigest() != expected:
+            raise ValueError(f"Different edition of {name}")
+    return path
+
+
+def save(name, value):
+    DEST.mkdir(parents=True, exist_ok=True)
+    raw = (
+        value
+        if isinstance(value, bytes)
+        else json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
+    )
+    file = DEST / (name + ".gz")
+    file.write_bytes(gzip.compress(raw, compresslevel=6, mtime=0))
+    print(f"{name}: {len(raw):,} bytes, {file.stat().st_size:,} compressed", flush=True)
+
+
+def relief(folder):
+    """Sample a regular grid, smoothing roofs and tree crowns at map scale."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter
+
+    samples = 450
+    grid = np.zeros((4 * samples + 1, 7 * samples + 1), dtype="<u2")
+    names = []
+    for lat in range(45, 49):
+        for lon in range(16, 23):
+            part = f"terrain/N{lat}E{lon:03}.hgt.gz"
+            if not (folder / part).exists():
+                continue
+            with gzip.open(source(folder, part)) as tile:
+                raw = np.frombuffer(tile.read(), dtype=">i2").reshape(3601, 3601)
+            if raw.min() < 0:
+                raise ValueError(f"Void in {part}")
+            block = gaussian_filter(raw.astype("f"), sigma=3)[::8, ::8]
+            i, j = (48 - lat) * samples, (lon - 16) * samples
+            grid[i : i + samples + 1, j : j + samples + 1] = block.round()
+            names.append(part)
+    if len(names) != 22:
+        raise ValueError("Missing or unexpected terrain tiles")
+    # Keep a small margin around the Hungarian boundary.
+    region = grid[135:1531, :]
+    save("relief.bin", region.tobytes())
+    save(
+        "grid.json",
+        dict(
+            width=region.shape[1],
+            height=len(region),
+            north=48.7,
+            west=16,
+            samples=samples,
+            tiles=names,
+        ),
+    )
+
+
+def signal_type(tags):
+    for category in (
+        "main",
+        "combined",
+        "shunting",
+        "distant",
+        "main_repeated",
+        "speed_limit",
+        "electricity",
+        "crossing",
+        "whistle",
+    ):
+        label = "railway:signal:" + category
+        if label in tags or any(k.startswith(label + ":") for k in tags):
+            return tags.get(label + ":function", category), tags.get(label + ":form", "")
+    return "unspecified", ""
+
+
+def railway(folder):
+    """Keep mapped tracks, including yard roads, separate from GTFS paths."""
+    import osmium
+
+    ways, platforms, signals = [], [], {}
+    headings = defaultdict(list)
+    reader = (
+        osmium.FileProcessor(source(folder, PBF))
+        .with_locations("sparse_mem_array")
+        .with_filter(osmium.filter.KeyFilter("railway"))
+    )
+    for feature in reader:
+        tags = feature.tags
+        kind = tags["railway"]
+        if feature.is_node() and kind == "signal":
+            loc = feature.location
+            category, form = signal_type(dict(tags))
+            signals[feature.id] = [
+                feature.id,
+                round(loc.lon, 7),
+                round(loc.lat, 7),
+                category,
+                form,
+                tags.get("ref", ""),
+                tags.get("railway:position:exact", ""),
+                tags.get("railway:signal:position", ""),
+                tags.get("railway:signal:direction", ""),
+            ]
+        if not feature.is_way() or kind not in {
+            "rail",
+            "narrow_gauge",
+            "light_rail",
+            "tram",
+            "platform",
+            "platform_edge",
+        }:
+            continue
+        nodes = [(n.ref, *project(n.lon, n.lat)) for n in feature.nodes if n.location.valid()]
+        if len(nodes) < 2:
+            continue
+        # Decimetres keep the two rails and turnout geometry visible up close.
+        coords = [round(10 * c) for node in nodes for c in node[1:]]
+        if kind in {"platform", "platform_edge"}:
+            if tags.get("level", "").startswith("-") or tags.get("subway") == "yes":
+                continue
+            platforms.append([feature.id, tags.get("ref", ""), coords, kind == "platform_edge"])
+            continue
+        for j, (ref, *_rest) in enumerate(nodes):
+            if ref in signals:
+                _, x0, z0 = nodes[max(0, j - 1)]
+                _, x1, z1 = nodes[min(j + 1, len(nodes) - 1)]
+                headings[ref].append(round(degrees(atan2(z1 - z0, x1 - x0)), 1))
+        ways.append(
+            [
+                feature.id,
+                kind,
+                tags.get("service", ""),
+                tags.get("ref", ""),
+                tags.get("gauge", ""),
+                tags.get("electrified", ""),
+                tags.get("bridge", "no") != "no",
+                tags.get("tunnel", "no") != "no",
+                tags.get("maxspeed", ""),
+                coords,
+            ]
+        )
+    for key, record in signals.items():
+        # A point at a junction may have several incompatible bearings.
+        angles = headings[key]
+        angle = (
+            angles[0]
+            if angles and all(abs((a - angles[0] + 180) % 360 - 180) < 12 for a in angles)
+            else None
+        )
+        record.append(angle)
+    print("Mapped signals:", Counter(r[3] for r in signals.values()), flush=True)
+    save("rail.json", dict(ways=ways, platforms=platforms, signals=list(signals.values())))
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path, default=Path("evidence"), nargs="?")
+    cli.add_argument("--only", choices=["rail", "relief"])
+    args = cli.parse_args()
+    if args.only != "rail":
+        relief(args.folder)
+    if args.only != "relief":
+        railway(args.folder)
