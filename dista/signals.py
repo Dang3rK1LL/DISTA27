@@ -24,6 +24,10 @@ class Survey:
     mirrored: bool = False
     limits: tuple[int, int] | None = None
     references: tuple = ()
+    # A line and IDs are required on pairs sourced only from station tables.
+    # These pairs document the endpoints, never the number of blocks between.
+    line: str = ""
+    end_ids: tuple[str, str] | None = None
 
     def offsets(self, length):
         layout = self.layout(length)
@@ -148,17 +152,17 @@ class Span:
         return (points[0], *((None,) * (len(bounds) - 2)), points[-1])
 
     def boundaries(self, layout, target):
-        if layout == "network" and self.basis == "posts":
+        if layout == "network" and self.basis in {"station", "posts"} and self.forward:
             return self.forward, self.reverse
         if layout == "network" and self.basis == "station":
             return (0, self.length), (0, self.length)
+        a, b = (self.forward[0], self.forward[-1]) if self.forward else (0, self.length)
         if layout == "uniform":
             # Keep station limits identical. The end block may be shorter.
-            a, b = (self.forward[0], self.forward[-1]) if self.forward else (0, self.length)
             forward = (*range(a, b, target), b)
         else:
-            count = max(1, round(self.length / target))
-            forward = tuple(round(self.length * i / count) for i in range(count + 1))
+            count = max(1, round((b - a) / target))
+            forward = tuple(a + round((b - a) * i / count) for i in range(count + 1))
         return forward, tuple(self.length - x for x in forward[::-1])
 
 
@@ -225,25 +229,33 @@ def make_spans(net, records):
                 record = records[names[::-1]]
                 nodes.reverse()
             distance = [0]
-            rules, sources = set(), set()
+            rules, sources, lines = set(), set(), set()
             for u, v in pairwise(nodes):
                 visited.update(((u, v), (v, u)))
                 part = link(u, v)
+                lines.add(part.line)
                 distance.append(distance[-1] + part.length)
                 if part.spacing:
                     rules.add(part.spacing)
                     sources.add(part.spacing_source)
             rule = next(iter(rules)) if len(rules) == 1 else "unknown"
             source = " · ".join(sorted(sources))
+            if (
+                record
+                and record.end_ids
+                and (record.end_ids != (nodes[0], nodes[-1]) or lines != {record.line})
+            ):
+                record = None
             layout = record.layout(distance[-1]) if record else None
+            basis = "station" if rule == "station" else "estimate"
             if layout is not None:
                 points, chainages = layout
                 span = Span(
                     tuple(nodes),
                     tuple(distance),
-                    "posts",
+                    basis if record.end_ids else "posts",
                     rule,
-                    record.document,
+                    record.document or source,
                     record.url,
                     *points,
                     record.mirrored,
@@ -251,7 +263,6 @@ def make_spans(net, records):
                     chainages,
                 )
             else:
-                basis = "station" if rule == "station" else "estimate"
                 span = Span(tuple(nodes), tuple(distance), basis, rule, source)
             spans.append(span)
     if len(visited) != 2 * len(net.links):
@@ -262,7 +273,10 @@ def make_spans(net, records):
     )
     net.audit["mirrored_spans"] = sum(s.mirrored for s in spans)
     net.audit["documented_directions"] = sum(
-        None not in points for s in spans for points in s.chainages
+        None not in points for s in spans if s.basis != "estimate" for points in s.chainages
+    )
+    net.audit["limits_by_basis"] = dict(
+        Counter(s.basis for s in spans if s.chainages and s.chainages[0][0] is not None)
     )
     return tuple(spans)
 

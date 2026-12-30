@@ -11,6 +11,7 @@ from .alignment import refine
 from .gtfs import Call, Station, Timetable, Train
 from .running import Road, collect
 from .signals import Span, make_spans
+from .stations import Signal, station_limits
 
 
 def edge(a, b):
@@ -73,6 +74,8 @@ class Network:
     envelopes: dict = field(default_factory=dict, repr=False)
     minimums: dict = field(default_factory=dict, repr=False)
     profile_trains: dict = field(default_factory=dict, repr=False)
+    signals: dict[str, list[Signal]] = field(default_factory=dict, repr=False)
+    signal_sources: dict = field(default_factory=dict, repr=False)
 
 
 def infer_paths(table, positions):
@@ -220,7 +223,11 @@ def build(table: Timetable):
     network = Network(table.day, table.version, {**table.stations, **points}, trains, links, audit)
     assign_tracks(network, table)
     passing_sections(network)
-    network.spans = make_spans(network, table.block_posts)
+    sources = station_limits(network, table.folder) if table.folder else {}
+    for pair, record in table.block_posts.items():
+        sources.pop(pair[::-1], None)
+        sources[pair] = record
+    network.spans = make_spans(network, sources)
     if table.folder:
         collect(network, table.folder)
     return network

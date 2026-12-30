@@ -11,6 +11,7 @@ from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
 from .model import Scenario, Settings, run
 from .network import build
 from .occupancy import write_blocks
+from .stations import export_signals
 
 
 def main():
@@ -62,6 +63,8 @@ def main():
             )
             write_results(dest, meta, "events.csv", event_rows(net, trial, control))
             write_blocks(dest / "blocks.csv", net, trial)
+            with (dest / "signals.csv").open("w", encoding="utf-8-sig", newline="") as file:
+                export_signals(file, net)
         elif args.command == "study":
             summary, rows = study(
                 net,

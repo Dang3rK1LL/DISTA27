@@ -33,6 +33,8 @@ def timetable_payload(net, layer=None, trial=None):
     """Make a browser copy. Optional cartography must never mutate the simulator."""
     data = dict(
         stops={k: [s.name, s.lon, s.lat, s.meeting, s.source] for k, s in net.stations.items()},
+        signals={k: [asdict(r) for r in group] for k, group in net.signals.items()},
+        signalSources=net.signal_sources,
         links=[
             [
                 a,
