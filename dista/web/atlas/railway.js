@@ -1,0 +1,216 @@
+import {Parts} from './shapes.js';
+import {along,clamp,closest,delta,mix} from './geography.js';
+
+const steel='#525c61', metal='#879194', concrete='#b9bdbb';
+
+// Subdivide long chords only for drawing on the relief surface.
+function detailed(points,spacing){
+  const result=[points[0]];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    const n=Math.ceil(delta(a,b)/spacing);
+    for(let j=1;j<=n;j++)result.push([mix(a[0],b[0],j/n),mix(a[1],b[1],j/n)]);
+  }
+  return result;
+}
+
+function platformShape(parts,opt,platform){
+  if(platform.length<2)return;
+  const {pts}=platform;
+  const height=(x,z)=>opt.alt(x,z)+.93;
+  const top=(x,z)=>height(x,z)+.055;
+  const points=detailed(pts,18);
+  if(!platform.edge&&delta(pts[0],pts.at(-1))<.2&&pts.length>3){
+    parts.solid(points,(x,z)=>opt.alt(x,z)-.3,height,'#868c8a','#d2d3cb');
+    parts.ribbon(points,.38,top,'#f3dd9f');
+  }else{
+    // One mapped edge does not establish a polygon or a platform width.
+    const w=platform.edge?1.15:2.6;
+    parts.ribbon(points,w,height,'#d7d9d4');
+    parts.ribbon(points,.24,top,'#efd487');
+  }
+  if(platform.edge||opt.range>1050||platform.length<60)return;
+  // Illustrative benches and light columns along the platform's long axis.
+  let axis=0,l=0;
+  for(let i=1;i<pts.length;i++){
+    const d=delta(pts[i-1],pts[i]);
+    if(d>l){l=d;axis=Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0]);}
+  }
+  const u=Math.cos(axis),v=Math.sin(axis);
+  const a=pts.map(([x,z])=>u*x+v*z),b=pts.map(([x,z])=>-v*x+u*z);
+  const low=Math.min(...a),high=Math.max(...a),w=Math.max(...b)-Math.min(...b);
+  if(w>13||w<2.8||high-low<50)return;
+  const x0=-v*(Math.min(...b)+w/2),z0=u*(Math.min(...b)+w/2);
+  for(let i=low+16;i<=high-8;i+=34){
+    const x=x0+u*i,z=z0+v*i,y=height(x,z);
+    parts.block(x,y+2.7,z,.14,5.4,.14,steel,axis);
+    parts.block(x,y+5.46,z,.42,.14,2.1,'#e4e6e5',axis);
+    if(i>high-15)continue;
+    parts.block(x+u*5,y+.36,z+v*5,2.9,.65,.82,metal,axis);
+    parts.block(x+u*5,y+.7,z+v*5,3,.13,.84,'#a7815c',axis);
+  }
+}
+
+function signalModel(parts,opt,signal){
+  const {p:[u,v],bearing,form,direction,side}=signal;
+  const angle=(bearing||0)*Math.PI/180+(direction==='backward'?Math.PI:0);
+  const offset=bearing==null||!['left','right'].includes(side)?0:side==='right'?2.45:-2.45;
+  const x=u-Math.sin(angle)*offset,z=v+Math.cos(angle)*offset;
+  const y=opt.alt(x,z)+.18;
+  const short=signal.kind==='shunting',h=short?1.8:5.1;
+  signal.draw=[x,z,h+1];
+  if(form==='sign'){
+    parts.block(x,y+1.6,z,.11,3.2,.11,metal,angle);
+    parts.block(x,y+3.1,z,.1,.79,.64,'#e9dfbc',angle);
+    signal.draw[2]=3.65;return;
+  }
+  if(!form)return;
+  parts.block(x,y+.28,z,.62,.56,.62,'#929790',angle);
+  parts.block(x,y+h/2,z,.2,h,.21,'#eee9dc',angle);
+  for(let i=.72;i<h-.4;i+=1.1)parts.block(x,y+i,z,.21,.53,.22,'#bb492c',angle);
+  if(form==='semaphore'){
+    parts.block(x,y+h,z,.17,.23,2.45,'#b13c2a',angle);
+  }else{
+    const lamps=short?2:3;
+    parts.block(x,y+h,z,.44,.47*lamps+.28,.62,'#222c32',angle);
+    for(let i=0;i<lamps;i++){
+      const level=y+h+(i-(lamps-1)*.5)*.45;
+      parts.rod(x,level,z,x-Math.cos(angle)*.42,level,z-Math.sin(angle)*.42,.16,'#3f4a50');
+    }
+  }
+}
+
+function electrification(parts,opt,rail,lo,hi) {
+  const size=rail.kind==='tram'?28:56;
+  if(rail.service||rail.tunnel||rail.power!=='contact_line'||rail.length<size-.5)return;
+  let previous=null;
+  for(let d=Math.floor(lo/size)*size;d<=hi;d+=size){
+    const [x,z,a]=along(rail,d);
+    const y=opt.alt(x,z)+.4;
+    const dx=-Math.sin(a),dz=Math.cos(a);
+    const s=rail.kind==='tram'?2.6:3.25;
+    if(d>2){
+      parts.block(x+dx*s,y+3.9,z+dz*s,.23,7.8,.26,metal,a);
+      parts.block(x+dx*(s-.27)/2,y+7,z+dz*(s-.27)/2,.17,.14,s+.45,steel,a);
+      parts.rod(x+dx*s,y+5.6,z+dz*s,x+dx*1.1,y+7,z+dz*1.1,.07,metal);
+      parts.rod(x,y+5.7,z,x,y+7,z,.055,metal);
+    }
+    if(previous&&opt.range<720){
+      parts.rod(...previous,x,y+5.7,z,.026,steel);
+    }
+    previous=[x,y+5.7,z];
+  }
+}
+
+export function railModel(geo,opt){
+  const parts=new Parts(),base=new Parts();
+  const near=opt.range<1800;
+  const local=opt.tracks.map(w=>closest(w,opt.x,opt.z)).filter(hit=>hit.dist<opt.detail+40);
+  local.sort((a,b)=>a.dist-b.dist);
+  let sleepers=0;
+  for(const {line,m,dist} of local){
+    if(line.tunnel||line.length<.05)continue;
+    const half=Math.sqrt(Math.max(0,(opt.detail+40)**2-dist**2));
+    const lo=Math.max(0,m-half),hi=Math.min(line.length,m+half);
+    const pts=[along(line,lo).slice(0,2)];
+    for(let j=1;j<line.pts.length-1;j++)
+      if(line.at[j]>lo&&line.at[j]<hi)pts.push(line.pts[j]);
+    pts.push(along(line,hi).slice(0,2));
+    const track=detailed(pts,near?15:35);
+    const gauge=(+line.gauge|| (line.kind==='narrow_gauge'?760:1435))/1000;
+    const halfGauge=clamp(gauge/2,.27,1);
+    const tram=line.kind==='tram',bed=tram?'#a6a8a6':line.service?'#aaa8a1':'#9e9c96';
+    const raised=line.bridge?1:.0;
+    const y=(x,z)=>opt.alt(x,z)+raised;
+    const band=(width,h,shade,offset=0)=>base.ribbon(track,width,(x,z)=>y(x,z)+h,shade,offset);
+    if(line.bridge)band(5.2,.12,steel);
+    band(2*halfGauge+2.25,.18,bed);
+    band(2*halfGauge+1.46,.21,tram?'#b9bbb8':'#898781');
+    const ties=opt.range<780&&dist<opt.range*.92&&sleepers<18000&&!tram;
+    if(ties){
+      for(let d=Math.ceil(lo/.72)*.72;d<hi;d+=.72){
+        const [x,z,a]=along(line,d);
+        base.block(x,y(x,z)+.27,z,.258,.115,2*halfGauge+1.06,line.service?'#736f68':concrete,a);
+        sleepers++;
+      }
+    }
+    for(const s of [-1,1]){
+      band(near?.23:.42,.365,'#384248',s*halfGauge);
+      if(near)band(.103,.395,'#e6e8df',s*halfGauge);
+    }
+    if(near)electrification(parts,opt,line,lo,hi);
+  }
+  for(const p of geo.platforms.near(opt.x,opt.z,opt.detail))
+    if(p.pts.length>1)platformShape(parts,opt,p);
+  if(opt.signals)for(const s of geo.signals.near(opt.x,opt.z,opt.detail))signalModel(parts,opt,s);
+  const group=parts.finish();
+  group.add(base.finish(false));
+  return group;
+}
+
+// A parked scale model for visual reference. It has no trip ID or live state.
+// Place it only where there is enough continuous mapped track at the station.
+export function displayTrack(geo,station){
+  if(!station?.board.length)return;
+  const choices=geo.tracks.near(...station.p,90)
+    .filter(t=>t.kind==='rail'&&!t.tunnel&&!t.bridge&&t.length>=76&&(!t.gauge||t.gauge==='1435'))
+    .map(t=>closest(t,...station.p))
+    .filter(r=>r.dist<65);
+  const score=r=>r.dist+(r.line.service?12:0)+Math.max(0,38-Math.min(r.m,r.line.length-r.m));
+  choices.sort((a,b)=>score(a)-score(b));
+  if(!choices.length)return;
+  const {line,m}=choices[0];
+  const mark=clamp(m,37,line.length-37);
+  return {line,m:mark,p:along(line,mark).slice(0,2)};
+}
+
+export function trainModel(opt,token) {
+  const parts=new Parts();
+  const body='#e7e9e9',blue='#235376',glass='#1a2e3b',gold='#e3ac38',red='#c65034';
+  for(let i=-1;i<=1;i++){
+    const mid=token.m+i*22.2;
+    const a=along(token.line,mid-10.9),b=along(token.line,mid+10.9);
+    const [x,z]=along(token.line,mid),y=opt.alt(x,z)+.4;
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const pitch=Math.atan2(opt.alt(b[0],b[1])-opt.alt(a[0],a[1]),21.8);
+    const u=Math.cos(angle),v=Math.sin(angle);
+    const box=(s,h,o,w,t,d,c)=>parts.block(x+u*s-v*o,y+h+s*Math.sin(pitch),z+v*s+u*o,w,t,d,c,angle,pitch);
+    box(0,.66,0,21.4,.72,2.42,'#263039');
+    box(0,1.31,0,21.72,1,2.9,blue);
+    box(0,2.56,0,21.75,1.93,2.86,body);
+    box(0,2.57,0,21.8,1.05,2.91,blue);
+    box(0,3.63,0,21.73,.32,2.77,'#bfc9cd');
+    box(0,3.83,0,21.32,.19,2.31,'#eef0ee');
+    if(i<1)box(11.04,2,0,.49,2.85,2.25,'#232a30');
+    for(const s of [-7.35,7.35])box(s,.51,0,3.22,.84,2.65,'#212a32');
+    for(const side of [-1,1]){
+      for(let j=-4;j<=4;j++){
+        if(Math.abs(j)===3)continue;
+        box(j*2.15,2.57,side*1.465,1.88,.8,.046,glass);
+        box(j*2.15,2.87,side*1.492,1.85,.092,.03,'#718b9b');
+      }
+      for(const s of [-6.45,6.45]){
+        box(s,2.07,side*1.468,1.6,2.48,.078,red);
+        for(const leaf of [-.38,.38])box(s+leaf,2.47,side*1.52,.53,.91,.044,glass);
+        box(s,2.07,side*1.53,.042,2.48,.04,'#6c372d');
+      }
+      box(side*5.2,3.99,0,4,.32,1.75,'#87949a');
+      for(let n=0;n<6;n++)box(side*5.2-1.6+n*.6,4.18,0,.25,.06,1.44,'#606f78');
+    }
+    if(i){
+      box(i*10.8,1.87,0,.59,2.37,2.77,gold);
+      box(i*10.73,2.89,0,.56,1.31,2.58,glass);
+      box(i*10.8,.8,0,.8,.41,2.62,'#3c4650');
+      box(i*11.1,1.92,0,.1,.18,2.8,blue);
+      for(const side of [-.88,.88])box(i*11.13,1.52,side,.13,.32,.49,'#fcf3ce');
+    }else{
+      box(0,4.02,0,3.7,.26,2.05,'#666f78');
+      for(const side of [-.55,.55]){
+        const wire=(s,h,t,k)=>parts.rod(x+s*u-side*v,y+h,z+s*v+side*u,x+t*u-side*v,y+k,z+t*v+side*u,.069,red);
+        wire(-1,4.15,1.03,4.95);wire(1.03,4.95,-.22,5.65);
+      }
+      box(-.22,5.65,0,.16,.13,2.64,steel);
+    }
+  }
+  return parts.finish();
+}

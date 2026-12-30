@@ -267,12 +267,50 @@ def ground(folder):
     save("water.json", dict(west=WEST, north=NORTH, pitch=RES, rings=water))
 
 
+def roads(folder):
+    """Keep the wider street network legible between the station and national scales."""
+    import osmium
+
+    classes = {
+        "motorway": 13,
+        "trunk": 11,
+        "primary": 9,
+        "secondary": 8,
+        "tertiary": 6,
+        "unclassified": 5,
+        "residential": 4,
+    }
+    water = {"river": 12, "canal": 6}
+    tags = [("highway", value) for value in classes] + [("waterway", value) for value in water]
+    reader = (
+        osmium.FileProcessor(source(folder, PBF))
+        .with_locations("sparse_mem_array")
+        .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+        .with_filter(osmium.filter.TagFilter(*tags))
+    )
+    cells = defaultdict(list)
+    for way in reader:
+        if way.tags.get("tunnel") == "yes":
+            continue
+        pts = [project(n.lon, n.lat) for n in way.nodes if n.location.valid()]
+        if len(pts) < 2:
+            continue
+        width = classes.get(way.tags.get("highway")) or -water[way.tags["waterway"]]
+        line = compress(pts, 5 if abs(width) > 5 else 8)
+        if len(line) < 4:
+            continue
+        cells[f"{line[0] // 5000},{line[1] // 5000}"].append([width, line])
+    save("roads.json", cells)
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path, default=Path("evidence"), nargs="?")
-    cli.add_argument("--only", choices=["town", "ground"])
+    cli.add_argument("--only", choices=["town", "ground", "roads"])
     options = cli.parse_args()
-    if options.only != "ground":
+    if options.only in (None, "town"):
         town(options.folder)
-    if options.only != "town":
+    if options.only in (None, "ground"):
         ground(options.folder)
+    if options.only in (None, "roads"):
+        roads(options.folder)

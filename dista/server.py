@@ -9,7 +9,7 @@ from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .experiment import compare, event_rows, manifest
 from .gtfs import DEFAULT_DATA, DEFAULT_DAY, load
@@ -26,6 +26,9 @@ TYPES = {
     ".json": "application/json",
     ".woff2": "font/woff2",
     ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".gz": "application/gzip",
+    ".txt": "text/plain; charset=utf-8",
 }
 
 
@@ -113,6 +116,36 @@ def span_payload(net, settings, scenario):
     ]
 
 
+def atlas_payload(net, layer=None):
+    """Only geography and the published clock. No simulated events or train positions."""
+    data = timetable_payload(net, layer)
+    for train in data["trains"].values():
+        del train["floors"]
+        for call in train["calls"]:
+            if not call[3]:
+                call[1:3] = [None, None]  # Route geometry, no inferred passing time.
+    # Keep only documented geometry. Do not invent signals at an assumed spacing.
+    data["spans"] = [
+        dict(
+            nodes=s.nodes,
+            distances=s.distances,
+            basis=s.basis,
+            source=s.source,
+            url=s.url,
+            references=s.references,
+            chainages=s.chainages,
+            forward=s.forward,
+            reverse=s.reverse,
+            mirrored=s.mirrored,
+        )
+        for s in net.spans
+    ]
+    for k, s in net.stations.items():
+        data["stops"][k].extend((s.lon, s.lat))
+    data.update(day=net.day, feed=net.version, audit=net.audit)
+    return data
+
+
 def changes(trial, baseline, net):
     """Send only events differing from schedule, and changes at the terminus."""
     updates = {}
@@ -150,6 +183,11 @@ class Lab:
     def network(self, day):
         net = build(load(day, self.folder))
         return net, manifest(net, self.folder)
+
+    @lru_cache(maxsize=2)
+    def atlas(self, day):
+        net, _ = self.network(day)
+        return atlas_payload(net, self.layer)
 
     @lru_cache(maxsize=4)
     def trial(self, day, settings, scenario=Scenario()):
@@ -207,11 +245,11 @@ class Lab:
         return result
 
 
-def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
+def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None, *, atlas=False):
     lab = Lab(folder)
     if case:
         initial = json.loads(case.read_text(encoding="utf-8-sig"))
-    elif day == DEFAULT_DAY and Path(folder).resolve() == DEFAULT_DATA:
+    elif not atlas and day == DEFAULT_DAY and Path(folder).resolve() == DEFAULT_DATA:
         initial = json.loads((WEB.parents[1] / "examples" / "morning.json").read_text())
     else:
         initial = {"day": day}
@@ -230,6 +268,7 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
                 len(body) > 1024
                 and "gzip" in self.headers.get("Accept-Encoding", "")
                 and "font" not in mime
+                and mime not in ("application/gzip", "image/png")
             ):
                 body = gzip.compress(body, compresslevel=2)
                 self.send_header("Content-Encoding", "gzip")
@@ -248,16 +287,33 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
                 pass
 
         def do_GET(self):
-            path = urlsplit(self.path).path
+            url = urlsplit(self.path)
+            path = url.path
             if path == "/api/initial":
                 return self.reply(initial)
+            if path == "/api/atlas":
+                date = parse_qs(url.query).get("day", [initial["day"]])[0]
+                try:
+                    with lab.lock:
+                        result = lab.atlas(date)
+                    return self.reply(result)
+                except (KeyError, ValueError, TypeError) as exc:
+                    return self.reply({"error": str(exc)}, status=400)
+            if path in ("/atlas", "/atlas/") or (atlas and path == "/"):
+                return self.reply((WEB / "atlas/index.html").read_bytes(), TYPES[".html"])
+            if path.startswith("/atlas/layers/"):
+                base = (DEFAULT_DATA / "cartography/atlas").resolve()
+                file = (base / path.removeprefix("/atlas/layers/")).resolve()
+                if file.parent != base or file.suffix not in (".gz", ".png") or not file.is_file():
+                    return self.reply({"error": "Layer unavailable"}, status=404)
+                return self.reply(file.read_bytes(), TYPES[file.suffix])
             file = (WEB / (path.lstrip("/") or "index.html")).resolve()
             if WEB not in file.parents or file.suffix not in TYPES or not file.is_file():
                 return self.reply({"error": "Not found"}, status=404)
             self.reply(file.read_bytes(), TYPES[file.suffix])
 
         def do_POST(self):
-            if self.path not in ("/api/run", "/api/export", "/api/blocks", "/api/span"):
+            if atlas or self.path not in ("/api/run", "/api/export", "/api/blocks", "/api/span"):
                 return self.reply({"error": "Not found"}, status=404)
             try:
                 size = int(self.headers.get("Content-Length", 0))
@@ -274,8 +330,8 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
-def serve(folder, port, day, case):
-    with make_server(folder, port, day, case) as server:
+def serve(folder, port, day, case, *, atlas=False):
+    with make_server(folder, port, day, case, atlas=atlas) as server:
         print(f"DISTA27   http://127.0.0.1:{server.server_port}   (Ctrl+C to stop)", flush=True)
         try:
             server.serve_forever()

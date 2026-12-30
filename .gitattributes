@@ -1,0 +1,3 @@
+# Generated module. Keep upstream shader strings byte-for-byte.
+dista/web/atlas/three.js -text -diff linguist-vendored
+data/cartography/atlas/*.gz binary

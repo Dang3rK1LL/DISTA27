@@ -17,7 +17,7 @@ from .stations import export_signals
 def main():
     parser = argparse.ArgumentParser(description="DISTA27 • Hungarian railway simulation")
     parser.add_argument(
-        "command", nargs="?", choices=["serve", "inspect", "run", "study"], default="serve"
+        "command", nargs="?", choices=["serve", "atlas", "inspect", "run", "study"], default="serve"
     )
     parser.add_argument("--date", help="GTFS service date, YYYY-MM-DD")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
@@ -38,10 +38,18 @@ def main():
     try:
         if args.resume and args.command != "study":
             raise ValueError("--resume applies to study only")
-        if args.command == "serve":
+        if args.command == "atlas" and args.case:
+            raise ValueError("The atlas uses --date only. Scenarios belong to the simulation.")
+        if args.command in ("serve", "atlas"):
             from .server import serve
 
-            serve(args.data, args.port, args.date or DEFAULT_DAY, args.case)
+            serve(
+                args.data,
+                args.port,
+                args.date or DEFAULT_DAY,
+                args.case,
+                atlas=args.command == "atlas",
+            )
             return
         raw = json.loads(args.case.read_text(encoding="utf-8-sig")) if args.case else {}
         if not isinstance(raw, dict):
