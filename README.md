@@ -1,5 +1,32 @@
 # DISTA27
 
+## Explore the 3D rail atlas
+
+The [rail atlas](docs/atlas.md) opens at Budapest-Déli. View a departure
+board, follow the route of a scheduled service or inspect individual tracks,
+signal positions and gradients. This viewer runs without the simulation.
+
+From the repository root with Python 3.11 or newer, run
+
+```powershell
+python -m dista atlas
+```
+
+Open [the local atlas](http://127.0.0.1:8727/atlas/) in Chrome or Edge.
+Select **?** for a short demonstration. Use **Ctrl+C** to stop the server.
+
+For a meeting without a server or internet connection, run
+
+```powershell
+python -m scripts.export_atlas
+```
+
+Double-click `output/DISTA27-atlas.html`. This single file includes the
+map, local fonts and one service day. You can copy it to another computer.
+Both commands accept `--date YYYY-MM-DD` and default to 15 April 2026.
+
+## Simulation
+
 Explore how a late departure, a temporary speed limit or a closed link changes
 the rest of a Hungarian passenger timetable. Trains share one network. A line
 with a single movement gets the same simulation rules as a busy main line.

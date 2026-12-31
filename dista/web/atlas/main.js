@@ -500,7 +500,8 @@ function bindUI(){
 
 async function start(){
   symbols();
-  const [geo,data]=await Promise.all([geography(),schedule()]);
+  const day=new URLSearchParams(location.search).get('day');
+  const [geo,data]=await Promise.all([geography(),schedule(day)]);
   net=network(data);$('date').textContent=dayText(data.day);
   $('caption').textContent='Building the station view…';
   v=new MapView($('scene'),$('overlay'),geo,net);

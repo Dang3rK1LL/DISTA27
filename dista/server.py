@@ -299,8 +299,8 @@ def make_server(folder=DEFAULT_DATA, port=8727, day=DEFAULT_DAY, case=None, *, a
                     return self.reply(result)
                 except (KeyError, ValueError, TypeError) as exc:
                     return self.reply({"error": str(exc)}, status=400)
-            if path in ("/atlas", "/atlas/") or (atlas and path == "/"):
-                return self.reply((WEB / "atlas/index.html").read_bytes(), TYPES[".html"])
+            if path in ("/atlas", "/atlas/", "/atlas/index.html") or (atlas and path == "/"):
+                return self.reply((WEB / "atlas/viewer.html").read_bytes(), TYPES[".html"])
             if path.startswith("/atlas/layers/"):
                 base = (DEFAULT_DATA / "cartography/atlas").resolve()
                 file = (base / path.removeprefix("/atlas/layers/")).resolve()

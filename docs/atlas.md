@@ -1,0 +1,104 @@
+# DISTA27 rail atlas
+
+This is a static 3D presentation of the Hungarian rail network. A GTFS
+time appears only at a published call. Nothing moves on a timetable, no
+delays are generated, and the signal heads have no operational aspects.
+The three-car model shows scale and has no assigned trip or platform.
+
+## Two ways to open it
+
+* **Service-day browser**. Run `python -m dista atlas` in the repository,
+  then open [the atlas](http://127.0.0.1:8727/atlas/). The date button
+  switches to other days within the saved feed. This server accepts no
+  simulation requests. The regular simulator also links to the atlas from
+  its **3D** control.
+* **Meeting copy**. Run `python -m scripts.export_atlas` and double-click
+  `output/DISTA27-atlas.html`. This file works offline. Take it alone to
+  the meeting. It contains the fonts, WebGL code, map and one timetable.
+  After the first export the source folder's `index.html` opens this
+  copy as well. Regenerate it after changes. Keep the HTML and raw
+  publications local until you have checked their redistribution terms.
+
+Both commands use Python 3.11+ and accept `--date 2026-04-15`. In a
+current Chrome or Edge browser use WebGL 2 with graphics acceleration.
+All layers load locally. Only following an external citation needs the
+internet. On a smaller laptop use full screen.
+
+## A short demonstration
+
+1. Start at **Déli**. The tab marked Departures shows scheduled times.
+   The time button scrolls to the first departure at or after a chosen
+   time. Select a row to show that train's stops and scheduled dwell.
+   Search also accepts a name without accents, for example `EC 149`.
+2. Select **?** and **Déli → Kelenföld**. The published chainages give
+   open-line intervals of 715 and 942 metres. Select **Reverse** and
+   the order changes. These are distances, independent of any speed.
+3. Choose **Bicske**. **Track view** moves to the distance cursor.
+   Drag the profile to inspect a point on the route. The surface curve
+   is an estimate. Coloured strips mark the signed rail gradients we
+   could document. Gaps mean unknown grade.
+4. Use **Escape** to return. **Hungary** frames the national network.
+   Drag to pan, right-drag to turn and tilt, scroll to zoom, or use
+   two fingers to zoom and turn. The compass resets north. **H**
+   hides or restores the controls. **?** lists the keyboard controls.
+
+## What the layers mean
+
+* The date is a service day of the saved MÁV GTFS, version
+  `20260331.M2ChangeID`. On 15 April 2026 the atlas retains all 42,341
+  published calls on the 3,517 rail journeys with at least two timed
+  calls. Another 51 records have one local call and no drawable leg.
+  Intermediate route points have null times. The chosen journey line
+  represents a possible alignment through the network. The timetable
+  supplies no lane-by-lane route.
+* The [Hungary extract](https://download.geofabrik.de/europe/hungary.html)
+  from 1 January 2026 supplies physical tracks, platforms and mapped
+  equipment. © OpenStreetMap contributors,
+  [Open Database Licence 1.0](https://www.openstreetmap.org/copyright).
+  The network drawing and scenery are separate from train routing.
+  Missing centre lines use dashed estimates. The station detail shows
+  both timetable and cartographic marker positions.
+* Shape, colour, height and position of trackside furniture, wire supports,
+  buildings and trees are simplified. Building outlines and more detailed
+  local streets are concentrated near stations. A mapped signal node and
+  an [instruction's chainage](stations.md) are separate evidence. A
+  projection of a published chainage is approximate. No assumed block
+  spacing generates signal markers in the atlas.
+* [Mapzen elevation](https://registry.opendata.aws/terrain-tiles/) is a
+  coarse surface, including buildings and tree cover. Vertical relief is
+  exaggerated in wide views. It cannot establish the height of a rail.
+  See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+  and the in-app source panel. The separate [line profile](route-profile.md)
+  provides speed references, grades and estimated curvature.
+* These sources have different editions. A selected service date changes
+  the timetable only. The infrastructure layers are a research snapshot.
+  No track shown here should be used for navigation or operations.
+
+## Rebuilding the layers
+
+The finished files are checked into `data/cartography/atlas`. The
+archive and [SHA-256 inventory](source-files.csv) identify each input.
+To reproduce the layers, use the matching `evidence` folder, osmium,
+Shapely, NumPy, SciPy and Pillow. No credentials or map key are required
+to open the viewer.
+
+```powershell
+python -m scripts.verify_sources --pages
+python -m scripts.atlas_data
+python -m scripts.scenery
+```
+
+The viewer imports a local, MIT-licensed subset of Three.js. To rebuild
+it in PowerShell, from the project root, run
+
+```powershell
+npm.cmd install --prefix tmp/atlas-build --no-fund --no-audit --ignore-scripts --save-exact three@0.188.0 esbuild@0.28.2
+Copy-Item scripts/atlas-three.mjs tmp/atlas-build/three.mjs
+Copy-Item tmp/atlas-build/node_modules/three/LICENSE dista/web/atlas/three-license.txt
+tmp/atlas-build/node_modules/.bin/esbuild.cmd tmp/atlas-build/three.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=dista/web/atlas/three.js
+```
+
+The local and portable viewers share the same source modules.
+`dista/server.py` supplies the static timetable to both. The atlas never
+calls the event simulator. Future animation can consume positions in a
+separate layer without changing any published call or physical map feature.

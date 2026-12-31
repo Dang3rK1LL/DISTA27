@@ -69,6 +69,8 @@ kbd{font:12px var(--mono);color:var(--sub);padding:2px 6px;border-radius:4px;bor
 #layerBtn i:last-child{margin-left:auto}
 #zoom{display:grid;bottom:40px;right:20px;overflow:hidden}
 #zoom button{border-radius:0;padding:11px}
+#openAtlas{display:grid;place-items:center;min-height:37px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+#openAtlas:hover{background:#edf0ef}
 #zoom button+button{border-top:1px solid var(--line)}
 #legend{bottom:22px;left:20px;padding:10px 14px;display:flex;gap:15px;align-items:center;font-size:12px;font-weight:600}
 #legend span{display:inline-flex;align-items:center;gap:6px}

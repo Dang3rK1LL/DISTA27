@@ -105,6 +105,7 @@ async function simulate(spec, reset=false) {
       if(refresh && oldSection) section=atlas.edges.get(oldSection);
     }
     $('dateLabel').textContent=shortDate(data.day);
+    $('openAtlas').href='/atlas/?day='+encodeURIComponent(data.day);
     $('modeLabel').textContent=data.settings.signal==='fixed'?'Fixed block':'Moving block';
     $('scenarioCount').textContent=Object.values(data.scenario).reduce((n,items)=>n+items.length,0);
     $('busy').textContent='Replaying all services…';
