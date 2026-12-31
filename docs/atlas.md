@@ -70,6 +70,9 @@ internet. On a smaller laptop use full screen.
   See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
   and the in-app source panel. The separate [line profile](route-profile.md)
   provides speed references, grades and estimated curvature.
+* [ERA Knowledge Graph v12.0](https://zenodo.org/records/24899606)
+  supplies section speed references and an independent check of tunnel
+  endpoints. See the [edition comparison](sources.md#speed-and-grade-observations).
 * These sources have different editions. A selected service date changes
   the timetable only. The infrastructure layers are a research snapshot.
   No track shown here should be used for navigation or operations.

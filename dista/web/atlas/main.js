@@ -1,4 +1,4 @@
-import {network,geography,schedule,offline,degrees,delta,along,atDistance,tripPath,clamp,pair} from './geography.js';
+import {network,geography,schedule,offline,degrees,delta,along,closest,tripPath,clamp,pair} from './geography.js';
 import {MapView} from './view.js';
 import {icon,symbols} from './icons.js';
 import {signalTitle,chainage} from './overlay.js';
@@ -13,7 +13,7 @@ const time=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor((t%3600)/60));
 const dayText=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const place=id=>net.stations.get(id).name;
 const dateRange=['2025-12-01','2026-09-27'];
-const layers={tracks:'Tracks',stations:'Station names',signals:'Mapped signals',posts:'Published chainages',relief:'Terrain relief',buildings:'Buildings & trees',train:'Stationary scale train'};
+const layers={tracks:'Tracks',tunnels:'Tunnel traces & markers',stations:'Station names',signals:'Mapped signals',posts:'Published chainages',relief:'Terrain relief',buildings:'Buildings & trees',train:'Stationary scale train'};
 let net,v,active,tab='departures',clock=7*3600+30*60,bookmark='',profile,reverse=false;
 const historyStack=[];
 const panel=$('panel');
@@ -104,6 +104,8 @@ function select(item,callIndex){
     profile.show(path,path.total*.5);
   }else if(item.type==='signal')panel.innerHTML=signalCard(item);
   else if(item.type==='post')panel.innerHTML=postCard(item);
+  else if(item.type==='tunnel')panel.innerHTML=tunnelCard(item);
+  else if(item.type==='rail'||item.type==='platform')panel.innerHTML=trackCard(item);
   v.layout();
 }
 const km=m=>(m/1000).toFixed(m>100000?1:2)+' km';
@@ -127,6 +129,7 @@ function limitLabel(r){
 }
 function placeName(l,side){return place(side?l.b:l.a);}
 function stationTracks(s){
+  const tunnels=[...new Set(s.links.flatMap(alongLink))];
   const t=s.links.map(l=>{
     const next=l.a===s.id?l.b:l.a;
     return listRow('link',l.id,place(next),lineName(l)+' · '+trackName(l)+' · '+km(l.metres),l.road?.speed?limitLabel(l.road):'');
@@ -140,6 +143,7 @@ function stationTracks(s){
   });
   return `<div class="scroll details"><h3>Adjacent links</h3>${t}
     <p class="caption">Choose a link for speeds, block lengths and the distance profile.</p>
+    ${tunnels.length?'<h3>Tunnels along these links</h3>'+tunnels.map(tunnelRow).join(''):''}
     ${rows.length?'<h3>Station instructions</h3><div class="refs">'+rows.join('')+'</div>':''}
     <h3>Mapped equipment nearby</h3>
     <p class="caption">Identified signal types within 750 m. Neighbouring lines can share this area.</p>
@@ -180,6 +184,7 @@ function spanFacts(span,backward){
 }
 
 function linkCard(l,path){
+  const tunnels=alongLink(l);
   const [a,b]=path.calls.map(q=>q.s);
   const r=l.road||{},grades=r.slopes||[],radii=(r.radii||[]).filter(n=>n>0);
   const open=heading(lineName(l)+' · '+trackName(l),a.name+' → '+b.name,
@@ -204,7 +209,8 @@ function linkCard(l,path){
     ${chosen?info('Profile estimate',limitLabel(r)):''}
     ${r.speed?'<p class="caption">Local restrictions may be lower. '+(chosen?'The model uses the lower figure.':'')+'</p>':'<p class="caption">No matched speed. The timetable supplies no limit.</p>'}
     ${r.speed_source?source(r.speed_source,r.speed_url):''}
-    ${r.reference?'<p class="caption">ERA · '+esc(r.reference)+'</p>':''}
+    ${r.reference?source('ERA · '+r.reference,r.era_record?'https://zenodo.org/records/'+r.era_record:''):''}
+    ${tunnels.length?'<h3>Railway tunnels</h3>'+tunnels.map(tunnelRow).join(''):''}
     ${spanFacts(l.span,spanReverse)}
     <h3>Gradient &amp; curves</h3>
     ${grad.length?'<p class="caption">Signed gradients in this direction. Distances from '+esc(a.name)+'.</p>'+grad.map(v=>v.row).join('')+
@@ -217,6 +223,89 @@ function linkCard(l,path){
     ${info('Track count',trackName(l))}
     <p class="caption">${esc(l.trackSource||'Inferred from network or timetable')} · ${esc(l.tariff||'Distance estimated')}</p>
     ${listRow('station',a.id,a.name,'Start of link')+listRow('station',b.id,b.name,'End of link')}</div>`;
+}
+
+const registered=t=>t.record?.length_m;
+const tunnelById=id=>v.geo.ways.get(Number(id))?.structure;
+const tunnelTitle=t=>t.name||t.record?.section||t.title;
+function tunnelRow(t){
+  const r=t.record;
+  const note=r?'Line '+r.line+' · '+chainage(r.start_m)+' – '+chainage(r.end_m):'Mapped alignment';
+  return listRow('tunnel',t.id,tunnelTitle(t),note,r?r.length_m+' m':'');
+}
+function tunnelList(){
+  const all=v.geo.tunnels.all.filter(registered)
+    .sort((a,b)=>parseInt(a.line)-parseInt(b.line)||a.record.start_m-b.record.start_m);
+  modal('Railway tunnels',`<p>${all.length} VPE tunnels matched to mapped tracks. Select a tunnel to visit its portals.</p>
+    ${all.map(tunnelRow).join('')}
+    <p>The Sáta – Kiskapud tunnel on line 87 is listed by VPE. The map marks its railway as disused, so it is kept outside the active track layer.</p>`);
+}
+function tunnelCard(t){
+  const r=t.record,portals=t.portals;
+  const selected=t.id===8074705;
+  const height=r?(r.height_min_m===r.height_max_m?r.height_min_m.toFixed(2):r.height_min_m.toFixed(2)+'–'+r.height_max_m.toFixed(2))+' m':'';
+  const geometryDiff=r&&Math.abs(t.metres-r.length_m)>Math.max(4,r.length_m*.08);
+  const title=heading((t.line?'Line '+t.line+' · ':'')+'Tunnel',t.title,esc(r?.section||'Mapped underground alignment'));
+  const buttons=portals.map((q,i)=>{
+    const label=selected?(i?'Kelenföld end':'Déli end'):'Portal '+(i+1);
+    return `<button data-portal="${i}" class="outline">${icon('tunnel')}${label}</button>`;
+  }).join('');
+  return title+`<div class="scroll details">
+    <div class="portalActions">${buttons}</div>
+    <button class="primary fill" data-do="centre">${icon('frame')}Whole tunnel</button>
+    ${r?`<h3>Infrastructure register</h3>
+      ${info('Length',r.length_m+' m')}
+      ${info('Chainage',chainage(r.start_m)+' – '+chainage(r.end_m))}
+      ${info('Height above rail',height)}
+      ${source('VPE 2025/26 · 10B annex 2.4.4 · p. 1','https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip')}
+      ${selected?`<p class="caption">Two tracks share one horseshoe bore. MÁV gives 360.80 m. The network statement rounds it to 361 m.</p>
+          ${source('MÁV · Déli engineering brief · p. 19','https://beszerzes.mavcsoport.hu/sites/default/files/upload/public-procurement/document/public/szerzodes_kis_gellerthegy.pdf#page=19')}`:''}
+      ${Math.abs(r.end_m-r.start_m-r.length_m)>1?'<p class="caption">The published length differs from the chainage difference. Both are shown as listed.</p>':''}`:''}
+    <h3>Map geometry</h3>
+    ${portals.length===2?info('Mapped path',Math.round(t.metres)+' m est.') : info('Mapped openings',portals.length)}
+    <p class="caption">The dashed line follows the underground track. Portal shapes, wall details and ground height are illustrative. ${geometryDiff?'Mapped endpoints disagree with the published length. Treat these portal positions as approximate.':''}</p>
+    <div class="refs">${t.ways.map(id=>osmLink('way',id)).join('')}
+    ${r?source('ERA · '+r.era_tunnel_ids,'https://zenodo.org/records/24899606'):''}</div>
+    </div><div class="panelFoot"><button class="outline fill" data-do="tunnels">All registered tunnels ${icon('right')}</button></div>`;
+}
+function portalView(t,i){
+  const q=t.portals[i];if(!q)return;
+  const yaw=-Math.PI/2-q.angle+.22;
+  const range=innerWidth<765?62:78;
+  v.jump(q.p,range,yaw,.31);
+  panel.querySelectorAll('[data-portal]').forEach(b=>b.classList.toggle('active',+b.dataset.portal===i));
+}
+function railName(t){
+  if(t.type==='platform')return (t.edge?'Platform edge':'Platform')+(t.ref?' '+t.ref:'');
+  if(t.bridge)return t.bridgeName||'Railway bridge';
+  if(t.cover)return t.cover==='building_passage'?'Building passage':'Covered track';
+  const kinds={tram:'Tram track',narrow_gauge:'Narrow-gauge track',light_rail:'Light railway',rail:'Railway track'};
+  return (kinds[t.kind]||'Track')+(t.ref?' · '+t.ref:'');
+}
+function trackCard(l){
+  const platform=l.type==='platform';
+  const related=nearbyLinks(l);
+  return heading('Mapped '+(platform?'platform':'track'),railName(l),'OpenStreetMap · way '+l.id)+
+    `<div class="scroll details">
+    ${info(platform?'Outline length':'Mapped length',Math.round(l.length)+' m est.')}
+    ${!platform?`${l.ref?info('Reference',l.ref):''}${l.service?info('Use',l.service):''}
+      ${info('Gauge',l.gauge?l.gauge+' mm':'Unknown')}
+      ${info('Electrification',l.power?l.power.replaceAll('_',' '):'Unknown')}
+      ${l.posted?info('Mapped speed tag',l.posted+(/^\d+$/.test(l.posted)?' km/h':'')):''}
+      ${l.buffers?info('Buffer stops',l.buffers===3?'2 mapped':'1 mapped'):''}`:''}
+    <p class="caption">${platform?'The timetable does not assign a service to this particular platform.':'A map tag describes an individual piece of track. Operational speeds and signal spans come from separate line references.'}</p>
+    ${osmLink('way',l.id)}
+    ${related.length?'<h3>Nearby timetable links</h3><p class="caption">Proximity does not establish a train’s assigned track.</p>'+related.map(q=>listRow('link',q.id,place(q.a)+' – '+place(q.b),lineName(q))).join(''):''}</div>`;
+}
+function nearbyLinks(line){
+  const p=along(line,line.length*.5).slice(0,2);
+  return v.net.links.near(...p,230).map(l=>({l,d:closest(l,...p).dist}))
+    .filter(q=>q.d<230).sort((a,b)=>a.d-b.d).slice(0,4).map(q=>q.l);
+}
+function alongLink(l){
+  const [x0,z0,x1,z1]=l.box;
+  const candidates=v.geo.tunnels.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2+50);
+  return candidates.filter(t=>t.record&&t.portals.every(q=>closest(l,...q.p).dist<38));
 }
 
 function signalCard(s){
@@ -278,6 +367,11 @@ function centre(){
   if(!active){v.frame(v.geo.border);return;}
   if(v.path){v.frame(v.path.legs.flatMap(leg=>leg.l.pts));profile.track(false);return;}
   if(active.type==='link'){v.frame(active.pts);profile.track(false);return;}
+  if(active.type==='tunnel'||active.type==='platform'||active.type==='rail'){
+    v.frame(active.pts);
+    panel.querySelectorAll('[data-portal]').forEach(b=>b.classList.remove('active'));
+    return;
+  }
   if(active.type==='station'){
     const spot=stops.find(q=>q[0]===active.id&&q[0]!=='3644');
     if(spot)v.jump(active.p,...spot.slice(3));else v.jump(active.p,410,.86,.61);
@@ -286,6 +380,10 @@ function centre(){
 }
 function inspect(item,callIndex){
   $('tip').hidden=true;$('results').hidden=true;$('find').value='';
+  if(item?.type==='portal'){
+    if(active!==item.tunnel)inspect(item.tunnel);
+    portalView(item.tunnel,item.index);return;
+  }
   if(!item||item===active)return;
   remember();
   const from=active?.type==='station'?active.id:null;
@@ -311,6 +409,12 @@ function hover(item,x,y){
   }else if(item.type==='link'){
     title=place(item.a)+' – '+place(item.b);
     sub=[lineName(item),trackName(item),limitLabel(item.road)].join(' · ');
+  }else if(item.type==='tunnel'||item.type==='portal'){
+    const t=item.tunnel||item;
+    title=t.title;
+    sub=(t.record?t.record.length_m+' m · ':'')+(item.tunnel?'View portal':'Underground track');
+  }else if(item.type==='rail'||item.type==='platform'){
+    title=railName(item);sub='Mapped '+(item.type==='rail'?'track':'platform')+' · '+item.id;
   }
   tip.innerHTML=esc(title)+'<span>'+esc(sub)+'</span>';
   tip.hidden=false;
@@ -349,16 +453,18 @@ function credits(){
     <div class="refs">${source('© OpenStreetMap contributors · ODbL 1.0','https://www.openstreetmap.org/copyright')}
     ${source('Geofabrik · Hungary','https://download.geofabrik.de/europe/hungary.html')}
     ${source('Mapzen · elevation sources & credits','https://github.com/tilezen/joerd/blob/master/docs/attribution.md')}
-    ${source('ERA register · May 2026','https://zenodo.org/records/20012690')}
+    ${source('European Union Agency for Railways · RINF v12.0 · 6 Dec 2026 · EUPL-1.2','https://zenodo.org/records/24899606')}
     ${source('VPE · 2025/26 network statement','https://vpe.kti.hu/husz-archiv/archiv-husz-dokumentumok-2025-2026/')}</div>
     <p>European terrain uses Copernicus data and information funded by the European Union, EU-DEM layers. Austria © offene Daten Österreichs. SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Surrounding terrain and map imagery are illustrative.</p>`);
 }
 function guide(){
   modal('Explore the railway',`<p>This is a static timetable atlas. The train shows scale. No traffic is running.</p>
-    <h3>Three stops for a demonstration</h3>
+    <h3>Explore the atlas</h3>
     ${listRow('demo','3639','Déli · station','Select a departure to see its calling pattern.')}
+    ${listRow('tunnel','8074705','Déli · Kis-Gellért-hegyi alagút','Visit both ends of the double-track tunnel.')}
     ${listRow('demo','signal','Déli → Kelenföld · signals','Inspect the 715 m and 942 m open-line blocks.')}
     ${listRow('demo','3644','Bicske · gradients','Use Track view and drag the distance cursor.')}
+    <button class="outline fill" data-do="tunnels">${icon('tunnel')}Browse railway tunnels</button>
     <h3>Camera</h3>
     <p>Drag to pan. Scroll or pinch to zoom. Right-drag or hold Shift while dragging to rotate and tilt. On a touch screen, twist with two fingers and use the tilt button.</p>
     <p>W A S D move, Q E rotate, R F tilt. Use / to find a train or station. Press Escape to return and H for a clear view.</p>
@@ -414,8 +520,11 @@ function search(){
   const byName=term?net.places.filter(q=>clean(q.name).includes(term)||term===q.id):net.places.slice(0,6);
   if(term)byName.sort((a,b)=>+clean(b.name).startsWith(term)-+clean(a.name).startsWith(term));
   const services=term?net.trips.filter(t=>clean(t.name).includes(term)||t.id===term).slice(0,15):[];
+  const tunnels=term?v.geo.tunnels.all.filter(t=>t.record||t.name).filter(t=>
+    clean(tunnelTitle(t)+' '+t.title+' tunnel alagút').includes(term)).slice(0,7):[];
   const row=(t,key,label,note)=>`<button data-${key}="${esc(t.id)}">${icon(key==='trip'?'train':'station')}<span>${esc(label)}<small>${esc(note)}</small></span></button>`;
   menu.innerHTML=byName.slice(0,services.length?6:14).map(s=>row(s,'station',s.name,s.board.length?s.board.length+' calls':'Operating point')).join('')+
+    tunnels.map(t=>row(t,'tunnel',tunnelTitle(t),'Tunnel · '+(t.record?t.record.length_m+' m':'Mapped'))).join('')+
     services.map(t=>row(t,'trip',t.name,time(t.calls[0][2])+' · '+place(t.calls[0][0])+' → '+place(t.calls.at(-1)[0]))).join('')||
     '<p class="pad">No match for this service day.</p>';
 }
@@ -430,6 +539,7 @@ function action(key){
     case 'minus':v.zoom(1.63);break;
     case 'pitch':v.jump([p.x,p.z],p.d,p.yaw,p.pitch>1.3?.54:p.pitch<.75?1.06:1.55);break;
     case 'layers':layerMenu();break;
+    case 'tunnels':tunnelList();break;
     case 'centre':centre();break;
     case 'model':aboutTrain();break;
     case 'credits':credits();break;
@@ -469,6 +579,14 @@ function bindUI(){
     if(data.do)action(data.do);
     else if(data.tab){tab=data.tab;select(active);}
     else if(data.station)inspect(net.stations.get(data.station));
+    else if(data.tunnel){
+      if($('dialog').open)$('dialog').close();
+      const t=tunnelById(data.tunnel);
+      if(!t)return;
+      inspect(t);
+      if(t.portals.length)portalView(t,0);
+    }
+    else if(data.portal!=null)portalView(active,Number(data.portal));
     else if(data.link)inspect(net.edges.get(data.link));
     else if(data.signal)inspect(v.geo.signals.all.find(s=>s.id===+data.signal));
     else if(data.post)inspect(net.posts.all[+data.post]);

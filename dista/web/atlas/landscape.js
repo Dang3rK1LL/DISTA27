@@ -11,7 +11,13 @@ export function neighbourhood(geo,x,z,radius) {
       for(const [kind,value,raw] of group){
         const dist=Math.hypot(raw[0]-x,raw[1]-z);
         if(dist>radius+(kind==='r'||kind==='f'?800:180))continue;
-        town[kind].push({pts:unpack(raw),value,dist});
+        const pts=unpack(raw);
+        let box=null;
+        if(kind==='b'||kind==='s'){
+          const x=pts.map(p=>p[0]),z=pts.map(p=>p[1]);
+          box=[Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)];
+        }
+        town[kind].push({pts,value,dist,box});
       }
     }
   return town;

@@ -1,5 +1,6 @@
 import {Parts} from './shapes.js';
 import {along,clamp,closest,delta,mix} from './geography.js';
+import {portalModel,bridgeModel,bufferStop} from './structures.js';
 
 const steel='#525c61', metal='#879194', concrete='#b9bdbb';
 
@@ -82,23 +83,32 @@ function signalModel(parts,opt,signal){
 
 function electrification(parts,opt,rail,lo,hi) {
   const size=rail.kind==='tram'?28:56;
-  if(rail.service||rail.tunnel||rail.power!=='contact_line'||rail.length<size-.5)return;
-  let previous=null;
-  for(let d=Math.floor(lo/size)*size;d<=hi;d+=size){
+  if(rail.service||rail.tunnel||rail.power!=='contact_line')return;
+  // Place supports only in clear space, including on parallel tracks.
+  // Wires follow the line through short way splits to the portal face.
+  for(let d=Math.max(1,Math.ceil(lo/size))*size;d<=hi&&d<rail.length-7;d+=size){
     const [x,z,a]=along(rail,d);
     const y=opt.alt(x,z)+.4;
     const dx=-Math.sin(a),dz=Math.cos(a);
-    const s=rail.kind==='tram'?2.6:3.25;
-    if(d>2){
+    const gap=rail.kind==='tram'?2.6:3.25;
+    for(const s of [gap,-gap]){
+      const rx=x+dx*s,rz=z+dz*s;
+      if(opt.trackGrid.near(rx,rz,2.2).some(l=>l!==rail&&!l.tunnel&&closest(l,rx,rz).dist<2.2))continue;
       parts.block(x+dx*s,y+3.9,z+dz*s,.23,7.8,.26,metal,a);
-      parts.block(x+dx*(s-.27)/2,y+7,z+dz*(s-.27)/2,.17,.14,s+.45,steel,a);
-      parts.rod(x+dx*s,y+5.6,z+dz*s,x+dx*1.1,y+7,z+dz*1.1,.07,metal);
+      parts.block(x+dx*s*.45,y+7,z+dz*s*.45,.17,.14,gap+.45,steel,a);
+      parts.rod(rx,y+5.6,rz,x+dx*s*.33,y+7,z+dz*s*.33,.07,metal);
       parts.rod(x,y+5.7,z,x,y+7,z,.055,metal);
+      break;
     }
-    if(previous&&opt.range<720){
-      parts.rod(...previous,x,y+5.7,z,.026,steel);
-    }
-    previous=[x,y+5.7,z];
+  }
+  if(opt.range>=720)return;
+  const n=Math.max(1,Math.ceil((hi-lo)/14));
+  let previous;
+  for(let i=0;i<=n;i++){
+    const [x,z]=along(rail,mix(lo,hi,i/n));
+    const wire=[x,opt.alt(x,z)+6.1,z];
+    if(previous)parts.rod(...previous,...wire,.024,steel);
+    previous=wire;
   }
 }
 
@@ -120,10 +130,9 @@ export function railModel(geo,opt){
     const gauge=(+line.gauge|| (line.kind==='narrow_gauge'?760:1435))/1000;
     const halfGauge=clamp(gauge/2,.27,1);
     const tram=line.kind==='tram',bed=tram?'#a6a8a6':line.service?'#aaa8a1':'#9e9c96';
-    const raised=line.bridge?1:.0;
-    const y=(x,z)=>opt.alt(x,z)+raised;
+    const y=opt.alt;
     const band=(width,h,shade,offset=0)=>base.ribbon(track,width,(x,z)=>y(x,z)+h,shade,offset);
-    if(line.bridge)band(5.2,.12,steel);
+    if(line.bridge)bridgeModel(base,track,y,2*halfGauge+3.42);
     band(2*halfGauge+2.25,.18,bed);
     band(2*halfGauge+1.46,.21,tram?'#b9bbb8':'#898781');
     const ties=opt.range<780&&dist<opt.range*.92&&sleepers<18000&&!tram;
@@ -138,7 +147,31 @@ export function railModel(geo,opt){
       band(near?.23:.42,.365,'#384248',s*halfGauge);
       if(near)band(.103,.395,'#e6e8df',s*halfGauge);
     }
-    if(near)electrification(parts,opt,line,lo,hi);
+    if(near&&!line.cover)electrification(parts,opt,line,lo,hi);
+    if(near&&line.buffers){
+      if(line.buffers&1&&lo<1)bufferStop(parts,opt,line,false);
+      if(line.buffers&2&&hi>line.length-1)bufferStop(parts,opt,line,true);
+    }
+  }
+  for(const portal of geo.portals.near(opt.x,opt.z,opt.detail+35)){
+    portalModel(parts,opt,portal);
+    // Continue the rails just inside the entrance using the actual track
+    // centre lines. The rest of the tunnel belongs below the terrain.
+    for(const line of portal.tunnel.lines){
+      const reverse=delta(line.pts.at(-1),portal.p)<delta(line.pts[0],portal.p);
+      if(delta(line.pts.at(reverse?-1:0),portal.p)>5)continue;
+      const depth=Math.min(8,line.length*.45);
+      const gauge=(+line.gauge|| (line.kind==='narrow_gauge'?760:1435))/1000;
+      const section=[];
+      for(let j=0;j<=6;j++){
+        const m=depth*j/6;
+        const [x,z,a]=along(line,reverse?line.length-m:m);
+        section.push([x,z]);
+        base.block(x,opt.alt(x,z)+.26,z,.24,.1,gauge+1,'#393c3a',a);
+      }
+      base.ribbon(section,gauge+2.35,(x,z)=>opt.alt(x,z)+.205,'#333839');
+      for(const s of [-1,1])base.ribbon(section,.16,(x,z)=>opt.alt(x,z)+.39,'#656e6f',s*gauge*.5);
+    }
   }
   for(const p of geo.platforms.near(opt.x,opt.z,opt.detail))
     if(p.pts.length>1)platformShape(parts,opt,p);

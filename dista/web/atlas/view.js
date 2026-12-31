@@ -16,7 +16,7 @@ export class MapView {
     this.canvas=canvas;this.hud=hud;this.geo=geo;this.net=net;
     this.ctx=hud.getContext('2d');
     this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    this.renderer.setClearColor(0xe4e8e7);
+    this.renderer.setClearColor(0xebeeeb);
     this.renderer.shadowMap.type=T.PCFShadowMap;
     this.renderer.shadowMap.enabled=true;
     this.camera=new T.PerspectiveCamera(38,1,.1,2000);
@@ -27,7 +27,7 @@ export class MapView {
     this.light.shadow.normalBias=.09;
     this.light.shadow.bias=-.00015;
     this.scene.add(new T.HemisphereLight(0xf6faff,0xd1dadc,1.64),this.light,this.light.target);
-    this.layers={tracks:true,stations:true,signals:true,posts:true,buildings:true,relief:true,train:true};
+    this.layers={tracks:true,tunnels:true,stations:true,signals:true,posts:true,buildings:true,relief:true,train:true};
     this.hits=[];this.matrix=new T.Matrix4();this.pointers=new Map();
     this.keys=new Set();this.selected=null;this.station=null;
     this.resize();
@@ -62,6 +62,7 @@ export class MapView {
     const detail=Math.min(1700,range*1.52+90);
     const tracks=range<=7500&&this.layers.tracks?this.geo.tracks.near(...center,r):[];
     return {range,x:center[0],z:center[1],r,detail,tracks,factor,signals:this.layers.signals,
+      buildings:this.layers.buildings,trackGrid:this.geo.tracks,covers:tracks.filter(t=>t.cover),
       alt:(u,v)=>(this.geo.height(u,v)-100)*factor*(range>=70000?this.geo.within(u,v):1)};
   }
   updateWorld(force=false){

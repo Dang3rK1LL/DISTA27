@@ -1,4 +1,4 @@
-import {clamp,delta,onLink} from './geography.js';
+import {clamp,closest,mix} from './geography.js';
 
 const graphite='#242e31',vermilion='#c7482a';
 export const chainage=value=>Math.floor(value/100)+'+'+String(value%100).padStart(2,'0');
@@ -50,14 +50,26 @@ const overlaps=(a,b)=>a[2]>=b[0]&&a[0]<=b[2]&&a[3]>=b[1]&&a[1]<=b[3];
 
 function trace(v,items,ink,width,outline=false,dash=[]){
   const c=v.ctx;
+  const {x,z,d}=v.pose,r=3*d;
   c.beginPath();
   for(const l of items){
+    const [west,north,east,south]=l.box;
+    if(east<x-r||west>x+r||south<z-r||north>z+r)continue;
     let pen=false;
-    for(const [x,z] of l.pts){
-      const [a,b,d]=v.screen(x,z);
-      if(d<1||d>v.pose.d*2.35){pen=false;continue;}
-      if(pen)c.lineTo(a,b);else c.moveTo(a,b);
-      pen=true;
+    for(let i=1;i<l.pts.length;i++){
+      const [u,w]=l.pts[i-1],[e,s]=l.pts[i];
+      if(Math.max(u,e)<x-r||Math.min(u,e)>x+r||Math.max(w,s)<z-r||Math.min(w,s)>z+r){
+        pen=false;continue;
+      }
+      // On a very straight section both endpoints can be outside the camera.
+      // Sample the drawing between them without changing the route itself.
+      const n=d>3500?1:clamp(Math.ceil((l.at[i]-l.at[i-1])/(d*.16)),1,512);
+      for(let j=pen?1:0;j<=n;j++){
+        const [a,b,depth]=v.screen(mix(u,e,j/n),mix(w,s,j/n),.48);
+        if(depth<1||depth>d*2.35){pen=false;continue;}
+        if(pen)c.lineTo(a,b);else c.moveTo(a,b);
+        pen=true;
+      }
     }
   }
   c.setLineDash(dash);
@@ -71,6 +83,7 @@ function trace(v,items,ink,width,outline=false,dash=[]){
 function routes(v){
   const {net,pose:p}=v,d=p.d;
   const route=v.path,selection=v.selected;
+  if(selection?.type==='rail'||selection?.type==='platform')trace(v,[selection],vermilion,3.8,true);
   if(d>3300&&v.layers.tracks){
     const paths=net.links.near(p.x,p.z,d*2.3);
     const wide=d>150000;
@@ -94,6 +107,44 @@ function routes(v){
     const lines=route.legs.map(r=>r.l);
     trace(v,lines.filter(l=>l.evidence==='osm'),vermilion,4.1,true);
     trace(v,lines.filter(l=>l.evidence!=='osm'),vermilion,3.6,true,[8,5]);
+  }
+}
+
+function tunnels(v,occupied){
+  if(!v.layers.tracks||!v.layers.tunnels)return;
+  const {ctx:c,pose:p}=v;
+  if(p.d>24000)return;
+  for(const t of v.geo.tunnels.near(p.x,p.z,p.d*2)){
+    const selected=t===v.selected;
+    if(!selected&&p.d>Math.max(t.metres*25,t.record?7400:800))continue;
+    if(p.d>145){
+      trace(v,t.lines,selected?'#9f4d36':'#455a66',selected?3:2.2,true,[6,5]);
+    }
+    for(const mouth of t.portals){
+      const [x,y,depth]=v.screen(...mouth.p,8.8);
+      if(!visible(v,x,y,depth)||depth>p.d*1.72||p.d<93)continue;
+      const show=!!t.record||!!t.name||selected;
+      if(!show&&p.d>880)continue;
+      const box=[x-13,y-23,x+13,y+3];
+      if(occupied.some(q=>overlaps(q,box))&&!selected)continue;
+      c.save();c.translate(x,y);
+      c.fillStyle=selected?vermilion:'#30414a';
+      c.beginPath();c.roundRect(-10,-19,20,19,[10,10,3,3]);c.fill();
+      c.strokeStyle='white';c.lineWidth=1.6;c.stroke();
+      c.beginPath();c.moveTo(-5,-4);c.arc(0,-9,5,Math.PI,0);c.lineTo(5,-4);
+      c.moveTo(-3,-2);c.lineTo(-1,-7);c.moveTo(3,-2);c.lineTo(1,-7);c.stroke();
+      c.restore();
+      v.hits.push({item:mouth,x,y:y-10,box,r:14});occupied.push(box);
+      if(show&&mouth.index===0&&p.d>280&&p.d<3600){
+        const name=t.name||'Tunnel · '+t.line;
+        const half=name.length*3.35+14;
+        const tag=[x-half,y-54,x+half,y-24];
+        if(x>half&&x<v.w-half&&y>95&&!occupied.some(q=>overlaps(q,tag))){
+          const label=badge(c,x,y-25,name,false);
+          occupied.push(label);v.hits.push({item:t,x,y:y-36,box:label,r:10});
+        }
+      }
+    }
   }
 }
 
@@ -186,7 +237,7 @@ function placeMarkers(v,occupied){
     const box=[x-r,y-48,x+r,y+5];
     if(y<100||y>v.h-64||x<r||x>v.w-r||occupied.some(q=>overlaps(q,box)))continue;
     if(dense){
-      const text=name.includes('Keleti')?'Budapest':name;
+      const text=name.includes('Keleti')?'Budapest':name.split(',')[0];
       if(s.name.startsWith('Budapest-')&&!s.name.includes('Keleti')&&!called.has(s))continue;
       c.font='600 13px "Plex Sans", sans-serif';
       c.lineWidth=3.5;c.strokeStyle='#f0f3f0';c.textAlign='center';c.textBaseline='middle';
@@ -201,9 +252,11 @@ function placeMarkers(v,occupied){
 export function drawOverlay(v){
   const c=v.ctx;
   c.clearRect(0,0,v.w,v.h);
+  if(document.body.classList.contains('clear'))return;
   c.lineCap=c.lineJoin='round';
   const occupied=[];
   routes(v);
+  tunnels(v,occupied);
   placeMarkers(v,occupied);
   trackMarkers(v,occupied);
   if(v.cursor){
@@ -225,19 +278,34 @@ export function pick(v,x,y){
   const where=v.groundAt(x,y);
   if(!where)return null;
   const radius=v.metres*14/Math.sin(v.pose.pitch);
-  for(const l of v.net.links.near(...where,radius)){
-    const pts=l.pts;
-    let a=v.screen(...pts[0]);
-    for(let i=1;i<pts.length;i++){
-      const b=v.screen(...pts[i]);
-      if(a[2]>0&&b[2]>0){
-        const dx=b[0]-a[0],dz=b[1]-a[1];
-        const f=clamp(((x-a[0])*dx+(y-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
-        const dist=Math.hypot(x-a[0]-f*dx,y-a[1]-f*dz);
-        if(dist<8&&dist<best){best=dist;nearest=l;}
-      }
-      a=b;
+  // Select a real track or platform when individual yard roads resolve.
+  if(v.pose.d<2100){
+    const near=Math.max(radius,2);
+    for(const l of v.geo.tracks.near(...where,near)){
+      if(l.tunnel&&!v.layers.tunnels)continue;
+      const hit=closest(l,...where);
+      if(hit.dist>Math.max(1.35,radius*.55)||hit.dist>=best)continue;
+      best=hit.dist;nearest=l.structure||l;
     }
+    if(nearest)return nearest;
+    for(const edge of v.geo.platforms.near(...where,near+3)){
+      const hit=closest(edge,...where);
+      if(hit.dist<Math.max(2,radius*.55)&&hit.dist<best){nearest=edge;best=hit.dist;}
+    }
+    if(nearest)return nearest;
+  }
+  if(v.layers.tunnels&&v.pose.d<16000){
+    for(const t of v.geo.tunnels.near(...where,radius)){
+      for(const line of t.lines){
+        const hit=closest(line,...where);
+        if(hit.dist<radius*.62&&hit.dist<best){best=hit.dist;nearest=t;}
+      }
+    }
+    if(nearest)return nearest;
+  }
+  for(const l of v.net.links.near(...where,radius)){
+    const hit=closest(l,...where);
+    if(hit.dist<radius*.57&&hit.dist<best){nearest=l;best=hit.dist;}
   }
   return nearest;
 }

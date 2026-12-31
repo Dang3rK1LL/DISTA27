@@ -14,6 +14,7 @@ from math import atan2, degrees
 from pathlib import Path
 
 from dista.gtfs import DEFAULT_DATA
+from scripts.structures import register, tunnel_groups
 
 MAP = DEFAULT_DATA / "cartography"
 DEST = MAP / "atlas"
@@ -111,6 +112,7 @@ def railway(folder):
     import osmium
 
     ways, platforms, signals = [], [], {}
+    underground, surface, buffers = {}, set(), set()
     headings = defaultdict(list)
     reader = (
         osmium.FileProcessor(source(folder, PBF))
@@ -120,6 +122,8 @@ def railway(folder):
     for feature in reader:
         tags = feature.tags
         kind = tags["railway"]
+        if feature.is_node() and kind == "buffer_stop":
+            buffers.add(feature.id)
         if feature.is_node() and kind == "signal":
             loc = feature.location
             category, form = signal_type(dict(tags))
@@ -143,7 +147,9 @@ def railway(folder):
             "platform_edge",
         }:
             continue
-        nodes = [(n.ref, *project(n.lon, n.lat)) for n in feature.nodes if n.location.valid()]
+        if any(not n.location.valid() for n in feature.nodes):
+            raise ValueError(f"Incomplete geometry on way {feature.id}")
+        nodes = [(n.ref, *project(n.lon, n.lat)) for n in feature.nodes]
         if len(nodes) < 2:
             continue
         # Decimetres keep the two rails and turnout geometry visible up close.
@@ -153,6 +159,20 @@ def railway(folder):
                 continue
             platforms.append([feature.id, tags.get("ref", ""), coords, kind == "platform_edge"])
             continue
+        tunnel = tags.get("tunnel", "no")
+        if tunnel not in ("no", "yes", "building_passage", "covered"):
+            raise ValueError(f"Review tunnel type on way {feature.id}")
+        if tunnel == "yes":
+            underground[feature.id] = (dict(tags), nodes)
+        else:
+            surface.update(n[0] for n in nodes)
+        covered = (
+            "building_passage"
+            if tunnel == "building_passage"
+            else "covered"
+            if tunnel == "covered" or tags.get("covered") == "yes"
+            else ""
+        )
         for j, (ref, *_rest) in enumerate(nodes):
             if ref in signals:
                 _, x0, z0 = nodes[max(0, j - 1)]
@@ -167,9 +187,12 @@ def railway(folder):
                 tags.get("gauge", ""),
                 tags.get("electrified", ""),
                 tags.get("bridge", "no") != "no",
-                tags.get("tunnel", "no") != "no",
+                tunnel == "yes",
                 tags.get("maxspeed", ""),
                 coords,
+                covered,
+                int(nodes[0][0] in buffers) + 2 * int(nodes[-1][0] in buffers),
+                tags.get("bridge:name", "") if "bridge" in tags else "",
             ]
         )
     for key, record in signals.items():
@@ -182,7 +205,18 @@ def railway(folder):
         )
         record.append(angle)
     print("Mapped signals:", Counter(r[3] for r in signals.values()), flush=True)
-    save("rail.json", dict(ways=ways, platforms=platforms, signals=list(signals.values())))
+    tunnels = tunnel_groups(underground, surface, register())
+    print(
+        "Tunnel groups:",
+        len(tunnels),
+        "Portals:",
+        sum(len(g["portals"]) for g in tunnels),
+        flush=True,
+    )
+    save(
+        "rail.json",
+        dict(ways=ways, platforms=platforms, signals=list(signals.values()), tunnels=tunnels),
+    )
 
 
 if __name__ == "__main__":

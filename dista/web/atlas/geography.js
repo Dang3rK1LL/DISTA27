@@ -121,18 +121,35 @@ export async function geography() {
                mix(val(index+grid.width),val(index+grid.width+1),u-i),v-j);
   };
   const tracks=new Grid(),platforms=new Grid(),signals=new Grid(),lakes=new Grid(5000);
+  const ways=new Map(),tunnels=new Grid(),portals=new Grid();
   const coords=raw=>{
     const pts=[];
     for(let i=0;i<raw.length;i+=2)pts.push([raw[i]*.1,raw[i+1]*.1]);
     return pts;
   };
-  for(const [id,kind,service,ref,gauge,power,bridge,tunnel,posted,raw] of rail.ways){
+  for(const [id,kind,service,ref,gauge,power,bridge,tunnel,posted,raw,cover,buffers,bridgeName] of rail.ways){
     const pts=coords(raw);
-    tracks.add(lineString(pts,{id,kind,service,ref,gauge,power,bridge,tunnel,posted}),pts);
+    const line=lineString(pts,{id,type:'rail',kind,service,ref,gauge,power,bridge,tunnel,posted,cover,buffers,bridgeName});
+    if(cover)line.center=along(line,line.length*.5).slice(0,2);
+    ways.set(id,tracks.add(line,pts));
+  }
+  for(const t of rail.tunnels){
+    t.type='tunnel';
+    t.lines=t.ways.map(id=>ways.get(id));
+    t.pts=t.lines.flatMap(l=>l.pts);
+    t.title=t.name||(t.line?'Line '+t.line+' tunnel':'Mapped tunnel');
+    t.p=t.portals[0]?.p||t.pts[0];
+    t.metres=t.lines.reduce((sum,l)=>sum+l.length,0)/(t.portals[0]?.nodes.length||1);
+    t.portals.forEach((portal,i)=>{
+      portal.type='portal';portal.tunnel=t;portal.index=i;
+      portals.add(portal,[portal.p]);
+    });
+    for(const l of t.lines)l.structure=t;
+    tunnels.add(t,t.pts);
   }
   for(const [id,ref,raw,edge] of rail.platforms){
     const pts=coords(raw);
-    platforms.add(lineString(pts,{id,ref,edge}),pts);
+    platforms.add(lineString(pts,{id,ref,edge,type:'platform'}),pts);
   }
   for(const [id,lon,lat,kind,form,ref,chain,side,direction,bearing] of rail.signals){
     const p=project(lon,lat);
@@ -144,7 +161,7 @@ export async function geography() {
   }
   const border=land.hungary.map(p=>project(...p));
   const within=countryMask(border);
-  return {tracks,platforms,signals,towns,lakes,cover,border,height,within,roads,
+  return {tracks,ways,tunnels,portals,platforms,signals,towns,lakes,cover,border,height,within,roads,
     water:{west:water.west,north:water.north,pitch:water.pitch}};
 }
 

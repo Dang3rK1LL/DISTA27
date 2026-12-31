@@ -1,0 +1,18 @@
+line,section,start_m,end_m,length_m,height_min_m,height_max_m,source,page,era_tunnel_ids,osm_ways,status
+2,Pilisvörösvár – Piliscsaba,21490,22270,780,5.45,5.45,VPE 10B 2.4.4,1,34395544,8060291,mapped
+11,Bakonyszentlászló – Zirc,40954,40991,37,5.50,5.50,VPE 10B 2.4.4,1,21934504,294716238,mapped
+11,Bakonyszentlászló – Zirc,41310,41341,31,5.50,5.50,VPE 10B 2.4.4,1,21934512,294716240,mapped
+11,Bakonyszentlászló – Zirc,41759,41869,110,5.50,5.50,VPE 10B 2.4.4,1,21934520,294716241,mapped
+11,Zirc – Eplény,57746,57988,242,6.55,6.55,VPE 10B 2.4.4,1,22463587,128887030,mapped
+25,Zalalövő – Őriszentpéter,32585,32960,375,6.55,6.55,VPE 10B 2.4.4,1,9267600,229575815,mapped
+29/2,Csajág – Balatonkenese,34194,34289,95.5,5.56,5.56,VPE 10B 2.4.4,1,19193659,9399229,mapped
+30,Budapest-Déli – Budapest-Kelenföld,1425,1786,361,7.00,7.00,VPE 10B 2.4.4,1,22766110,1189096384 8074705 60255954 1189096385,mapped
+40,Abaliget – Bükkösd,191166,191278,114,6.54,6.54,VPE 10B 2.4.4,1,13120152,31670467,mapped
+40,Abaliget – Bükkösd,191792,192210,418,6.62,6.62,VPE 10B 2.4.4,1,13120160,31670361,mapped
+40,Godisa – Abaliget,185014,185669,667,6.98,6.98,VPE 10B 2.4.4,1,13911946,30914540,mapped
+50,Hidas-Bonyhád – Bátaszék,48621,49235,606,5.14,5.14,VPE 10B 2.4.4,1,20815990,41041718,mapped
+78/1,Nógrádkövesd – Magyarnándor,38990,39210,220,5.45,5.45,VPE 10B 2.4.4,1,21065067,45062042,mapped
+87,Szarvaskő – Mónosbél,16651,16808,157,4.80,6.40,VPE 10B 2.4.4,1,19012748,783175540,mapped
+87,Szarvaskő – Mónosbél,16932,17008,76,4.90,5.40,VPE 10B 2.4.4,1,19012732,1162372553,mapped
+87,Sáta – Kiskapud,53045,53235,190,5.20,5.40,VPE 10B 2.4.4,1,16567778,359443042,disused
+275,Miskolc-rendező – Diósgyőr-Vasgyár,6900,7235,335,6.40,6.40,VPE 10B 2.4.4,1,20350528 22024459 22925392,120798407,mapped

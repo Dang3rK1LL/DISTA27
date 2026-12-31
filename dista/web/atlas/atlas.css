@@ -158,6 +158,9 @@ dialog h3{margin-top:16px}
 .pair button{flex:1;font-size:13px;border:1px solid var(--line);white-space:nowrap}
 .pair button.primary{border-color:transparent}
 .details{padding:0 18px 17px}
+.portalActions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 8px}
+.portalActions button{flex:1;padding:9px 5px;font-size:12px}
+.portalActions button.active{background:#1d2528;color:#fff}
 .details h3{margin:18px 0 9px;font-size:14px}
 .details h3:first-child{margin-top:5px}
 .details .caption{margin:7px 0 12px;overflow-wrap:anywhere}

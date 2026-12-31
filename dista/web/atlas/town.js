@@ -1,11 +1,12 @@
 import {Parts,noise,choose} from './shapes.js';
-import {delta} from './geography.js';
+import {delta,closest} from './geography.js';
 
 const leaves=['#7b9980','#91a889','#91aa91','#abc098','#88a397','#9fb796'];
 const facades=['#edece5','#f2f2ef','#ecedea','#ecece6','#e8e8e6'];
 const roofs=['#d0d1cb','#cccdc9','#dddfdc','#d6d5cf','#e9e9e1','#d4c8bd'];
 
 function tree(batch,opt,x,z) {
+  if(opt.trackGrid.near(x,z,4).some(l=>!l.tunnel&&closest(l,x,z).dist<3.6))return;
   const size=noise(x,z),h=4+6*size,y=opt.alt(x,z);
   if(opt.range<1150)batch.block(x,y+h*.24,z,.34,h*.51,.34,'#827970');
   const slim=noise(x+11,z)<.17;
@@ -21,11 +22,15 @@ function building(batch,opt,house,kind) {
   const base=opt.alt(x,z);
   const estimated=station?10:canopy?4.6:5+Math.round(n*opt.density)*3;
   const h=value||estimated;
-  const top=base+h;
+  const {box}=house;
+  const through=!canopy&&opt.covers.some(l=>
+    l.box[0]<box[2]&&l.box[2]>box[0]&&l.box[1]<box[3]&&l.box[3]>box[1]&&
+    (l.pts.some(([a,b])=>inside(pts,a,b))||inside(pts,...l.center)));
+  const top=base+(through?Math.max(h,7.4):h);
   const wall=canopy?'#a1a7a4':station?'#ede0c6':choose(facades,n);
   const roof=station?'#91999b':canopy?'#dce0dd':choose(roofs,noise(z,x));
-  batch.solid(pts,canopy?top-.38:base-4,top,wall,roof);
-  if(opt.range>1200||dist>opt.detail*.82||canopy)return;
+  batch.solid(pts,canopy?top-.38:through?base+6.6:base-4,top,wall,roof);
+  if(opt.range>1200||dist>opt.detail*.82||canopy||through)return;
   const floors=Math.max(1,Math.round(h/3.25));
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],len=delta(a,b);
