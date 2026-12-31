@@ -3,16 +3,43 @@
 import math
 import unittest
 from dataclasses import replace
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from dista.model import PROFILES, Delay, Scenario, Settings, run
 from dista.running import Road, envelope, orient, pieces, stop_to_stop
-from scripts.line_data import speed_records
+from scripts.line_data import hu_graph, infrastructure, speed_records
 from scripts.slopes import read_interval, reconcile
 from scripts.terrain import radius, sample, sustained_bend
 from tests.test_model import line
 
 
 class TerrainTests(unittest.TestCase):
+    def test_graph_0055_can_be_interleaved(self):
+        prefix = "<http://data.europa.eu/949/"
+        row = (
+            prefix
+            + "track/42> "
+            + prefix
+            + 'maximumPermittedSpeed> "{}"^^<http://www.w3.org/2001/XMLSchema#integer> '
+            + prefix
+            + "graph/{}> ."
+        )
+        stream = BytesIO(
+            (
+                "\n".join(
+                    [row.format(120, "0055"), row.format(60, "0074"), row.format(120, "0055")]
+                )
+            ).encode()
+        )
+        self.assertEqual(list(hu_graph(stream)), [("track/42", "maximumPermittedSpeed", "120")] * 2)
+        with TemporaryDirectory() as folder:
+            fixture = Path(folder) / "export-rinfkg.nq.gz"
+            fixture.write_bytes(b"Wrong graph or incomplete transfer")
+            with self.assertRaisesRegex(ValueError, "24899606"), infrastructure(fixture):
+                pass
+
     def test_conflicting_columns_have_no_speed_or_grade(self):
         rows = [
             ("a", "uopid", "HU5501024"),

@@ -87,7 +87,7 @@ function selectSection(l,zoom) {
 function speedInfo(l) {
   const r=l.road||{};
   const sources=[
-    r.rinf_speed && `<h3>Section · ${r.rinf_speed} km/h</h3><p>ERA RINF · ${esc(r.reference)} · 3 May 2026</p>`,
+    r.rinf_speed && `<h3>Section · ${r.rinf_speed} km/h</h3><p>ERA RINF · ${esc(r.reference)} · ${r.era_record==='24899606'?'6 Dec 2026':r.era_record==='20012690'?'3 May 2026':'edition unknown'}</p>`,
     r.line_speed && `<h3>Line · ${r.line_speed} km/h${r.motor_speed?' locomotive · '+r.motor_speed+' km/h motor coach':''}</h3><p>${esc(r.speed_source)}</p>`
   ].filter(Boolean);
   modal('Published speeds',`<p>${esc(l.name)}</p>${sources.join('')}

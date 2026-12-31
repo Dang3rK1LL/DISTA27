@@ -249,6 +249,7 @@ def event_rows(net, trial, baseline):
                 track_source=link.track_source if link else "",
                 section_max_kmh=road.rinf_speed if road and road.rinf_speed else "",
                 section_id=road.reference if road else "",
+                era_record=road.era_record if road else "",
                 line_max_kmh=road.line_speed if road and road.line_speed else "",
                 motor_coach_kmh=road.motor_speed if road and road.motor_speed else "",
                 speed_source=road.speed_source if road else "",

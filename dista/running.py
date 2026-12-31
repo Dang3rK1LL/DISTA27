@@ -32,6 +32,7 @@ class Road:
     motor_speed: int = 0  # separate motor coach value if specified
     speed_source: str = ""
     speed_url: str = ""
+    era_record: str = ""  # Zenodo edition paired with the section identifier.
 
 
 def read_rows(path):
@@ -149,6 +150,7 @@ def collect(net, folder, ranges=()):
             motor,
             source,
             url,
+            row.get("era_record", ""),
         )
     roads = net.roads.values()
     net.audit.update(

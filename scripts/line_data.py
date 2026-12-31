@@ -1,13 +1,15 @@
 """Cross-check supplementary speed and gradient statistics without routing trains.
 
-Usage: python -m scripts.line_data 10b.zip rinfplus-kg-20260503.nq.zip
+Usage: python -m scripts.line_data 10b.zip export-rinfkg.nq.gz
 This optional utility uses pypdfium2. No geocoding or fuzzy name join.
 """
 
 import argparse
 import csv
+import gzip
 import re
 from collections import defaultdict
+from contextlib import contextmanager
 from hashlib import file_digest
 from itertools import pairwise
 from pathlib import Path
@@ -15,7 +17,23 @@ from zipfile import ZipFile
 
 from dista.gtfs import DEFAULT_DATA
 
-ERA_HASH = "eb7142ee4a07669a02e541abebf66fb439f5c11c5f0edc96865d6af41bef2b87"
+ERA_HASH = "37ccfc46ab81e4953fb5cfa5a9ad149ad072c5fc9f95c8da4721fdad0e7c6725"
+MAY_HASH = "eb7142ee4a07669a02e541abebf66fb439f5c11c5f0edc96865d6af41bef2b87"
+
+
+@contextmanager
+def infrastructure(path):
+    """Choose the format by the verified edition. Neither companion graph is RINF."""
+    with path.open("rb") as stream:
+        digest = file_digest(stream, "sha256").hexdigest()
+    if digest == ERA_HASH:
+        with gzip.open(path) as stream:
+            yield "24899606", stream
+    elif digest == MAY_HASH:
+        with ZipFile(path) as archive, archive.open("rinfplus-kg-20260503.nq") as stream:
+            yield "20012690", stream
+    else:
+        raise ValueError("Use the RINF file from Zenodo record 24899606 or 20012690")
 
 
 def official_slopes(archive, operator):
@@ -63,33 +81,37 @@ def official_slopes(archive, operator):
                 previous = line, match[0], up, down, i
 
 
-def hu_graph(stream):
-    """The May 2026 archive uses the 0055 graph for Hungarian infrastructure."""
-    base = b"<http://data.europa.eu/949/"
+def hungarian_rows(stream):
+    """Both editions use graph 0055. In v12 its statements are interleaved."""
     suffix = b" <http://data.europa.eu/949/graph/0055> ."
     while chunk := stream.read(8 * 1024 * 1024):
         chunk += stream.readline()
-        if suffix not in chunk:
+        start = 0
+        while (end := chunk.find(suffix, start)) != -1:
+            left = chunk.rfind(b"\n", 0, end) + 1
+            start = end + len(suffix)
+            if chunk[start : start + 1] in (b"", b"\n", b"\r"):
+                yield chunk[left:end].split(b" ", 2)
+
+
+def hu_graph(stream):
+    base = b"<http://data.europa.eu/949/"
+    for subject, predicate, obj in hungarian_rows(stream):
+        if not subject.startswith(base) or not predicate.startswith(base):
             continue
-        for line in chunk.split(b"\n"):
-            if not line.endswith(suffix) or not line.startswith(base):
-                continue
-            subject, predicate, obj = line[: -len(suffix)].split(b" ", 2)
-            if not predicate.startswith(base):
-                continue
-            predicate = predicate[len(base) : -1]
-            if predicate not in {
-                b"uopid",
-                b"nationalLine",
-                b"lineId",
-                b"opStart",
-                b"opEnd",
-                b"hasPart",
-                b"maximumPermittedSpeed",
-            }:
-                continue
-            value = obj[len(base) : -1] if obj.startswith(base) else obj.split(b"^^")[0].strip(b'"')
-            yield subject[len(base) : -1].decode(), predicate.decode(), value.decode()
+        predicate = predicate[len(base) : -1]
+        if predicate not in {
+            b"uopid",
+            b"nationalLine",
+            b"lineId",
+            b"opStart",
+            b"opEnd",
+            b"hasPart",
+            b"maximumPermittedSpeed",
+        }:
+            continue
+        value = obj[len(base) : -1] if obj.startswith(base) else obj.split(b"^^")[0].strip(b'"')
+        yield subject[len(base) : -1].decode(), predicate.decode(), value.decode()
 
 
 def speed_records(triples):
@@ -125,7 +147,7 @@ def speed_records(triples):
     return {k: v[0] for k, v in by_codes.items() if len(v) == 1 and 0 < v[0][0] <= 200}
 
 
-def attach(rows, peaks, speeds):
+def attach(rows, peaks, speeds, record):
     groups = defaultdict(list)
     for r in rows:
         groups[r["operator"], r["line"]].append(r)
@@ -153,6 +175,7 @@ def attach(rows, peaks, speeds):
                 b["stop_id"] or "vpe-" + b["code"],
                 *speeds.get(key, ("", "", "")),
                 *grade.get(k, ("", "", "", "", "")),
+                record if key in speeds else "",
             ]
 
 
@@ -162,16 +185,20 @@ def main():
     parser.add_argument("era", type=Path)
     parser.add_argument("--output", type=Path, default=DEFAULT_DATA / "line_evidence.csv")
     args = parser.parse_args()
-    with args.era.open("rb") as stream:
-        if file_digest(stream, "sha256").hexdigest() != ERA_HASH:
-            raise ValueError("Use the dated RINF archive from Zenodo record 20012690")
+    with infrastructure(args.era) as (record, stream):
+        speeds = speed_records(hu_graph(stream))
+        if not speeds:
+            raise ValueError("No matching Hungarian infrastructure sections")
     with ZipFile(args.vpe) as archive:
         peaks = {k: v for op in ("MÁV", "GYSEV") for k, v in official_slopes(archive, op)}
-    with ZipFile(args.era) as archive, archive.open("rinfplus-kg-20260503.nq") as stream:
-        speeds = speed_records(hu_graph(stream))
     with (DEFAULT_DATA / "rail_lines.csv").open(encoding="utf-8-sig", newline="") as stream:
-        rows = list(attach(csv.DictReader(stream), peaks, speeds))
+        rows = list(attach(csv.DictReader(stream), peaks, speeds, record))
     print(
+        "Zenodo",
+        record,
+        "·",
+        len(speeds),
+        "Hungarian sections ·",
         sum(bool(r[7]) for r in rows),
         "speed matches and",
         sum(bool(r[10]) for r in rows),
@@ -196,6 +223,7 @@ def main():
                 "max_up",
                 "max_down",
                 "annex",
+                "era_record",
             ]
         )
         out.writerows(rows)

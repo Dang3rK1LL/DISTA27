@@ -77,6 +77,9 @@ gysev/gysev39.pdf,873611,697f1c7acd6e39cf909a16960099276437d113e22901abff68930a4
 gysev/gysev40.pdf,983326,0edff49e6977eed1975d440329b28272c7eabb75aab9068fd961d7832fbe90bc,65,Original PDF,https://palyavasut-info.gysev.hu/pvi/pvi.letolt_fajl?v_filename=F-313351240/1992-2023%20%C1VU%20Csorna%20I.%20FIR_2.sz.%20m%F3dos%EDt%E1ssal%20egys%E9ges%20szerkezetben.pdf
 gysev/index.html,53559,5ff9493d50cd3fdef189c6609cfc8eef1080e1455cda5cee79440cbf2da3c18f,,Publication list,https://palyavasut-info.gysev.hu/pvi/pvi.utasitasinfo
 infrastructure/10b.zip,46603007,d85aea91ee03484b7975545f4352bde2fa1fcfb87183f5f709b64b649c05c82f,,Infrastructure,https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip
+infrastructure/era-24899606/export-eralex.nq.gz,1027266,3ace556c49aaa1e54aca5d712a96957fb9c3b6b0ceac6ad07451a3f0fca588a2,,ERA Knowledge Graph v12.0,https://zenodo.org/api/records/24899606/files/export-eralex.nq.gz/content?download=1
+infrastructure/era-24899606/export-ocr.nq.gz,2445871,4b0bc8084ab61270cfccbdeb6b72073ffd217100507853b1853b19f8f399bb5e,,ERA Knowledge Graph v12.0,https://zenodo.org/api/records/24899606/files/export-ocr.nq.gz/content?download=1
+infrastructure/era-24899606/export-rinfkg.nq.gz,579625828,37ccfc46ab81e4953fb5cfa5a9ad149ad072c5fc9f95c8da4721fdad0e7c6725,,ERA Knowledge Graph v12.0,https://zenodo.org/api/records/24899606/files/export-rinfkg.nq.gz/content
 infrastructure/hungary-260101.osm.pbf,305981331,de89abf73a0978fac17da27be3629e12e4035e21a0071acbee74f41dea56ba1e,,Infrastructure,https://download.geofabrik.de/europe/hungary-260101.osm.pbf
 infrastructure/rinf-20260503.nq.zip,404877101,eb7142ee4a07669a02e541abebf66fb439f5c11c5f0edc96865d6af41bef2b87,,Infrastructure,https://zenodo.org/records/20012690/files/rinfplus-kg-20260503.nq.zip
 map/10m_lakes.json,5043554,2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9,,Natural Earth basemap,https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_lakes.geojson
@@ -619,6 +622,7 @@ mav/zamardi_felso.pdf,686215,1461376912a137edf0dea0e2e75f4a704bc762c5e76e42cd77a
 mav/zichyujfalu_1.pdf,546928,c9014d96a8ca8c82ea3189f445ccd0707e5cf03ba58f0614e3a1588259d0df6a,17,Original PDF,https://www.mavcsoport.hu/sites/default/files/upload/page/zichyujfalu_1.pdf
 observations/RawData202604.feather,27441466,8494af9423bd1518b0ca72008280293d6b6252d72f748166bbfc212ef53ca5f6,,"Observed times, Ferenci",https://raw.githubusercontent.com/ferenci-tamas/vonat-keses/f7968b5b56e5e8ae69ef483088adb1b915082ded/data/RawData202604.feather
 observations/RawData202605.feather,29294850,13b209d5e4038e42468f0416f59a8311d9ce7e86abd64dc2a707e8fbb020ebd3,,"Observed times, Ferenci",https://raw.githubusercontent.com/ferenci-tamas/vonat-keses/f7968b5b56e5e8ae69ef483088adb1b915082ded/data/RawData202605.feather
+references/EUPL-1.2.txt,13792,57fb42fbcd0b037ce528ed8f72f1ec095d67bc6825ecf1448ff39be1fe68a4b4,,Reference,https://raw.githubusercontent.com/spdx/license-list-data/main/text/EUPL-1.2.txt
 references/Tram-train_megvalosithatosagi_tan.pdf,23655783,4b526b52652c292cdf43e5ddf5e26f7fc764951dfe68f175b3f319c9f432e8d1,344,Original PDF,https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf
 references/era-rinf-guide.pdf,9095063,e1f11355806f0f6bfbd5390f57291194ad561532be087399816a213ddfb6cbd2,479,Reference,https://rinf.data.era.europa.eu/vocabulary/rinf-appGuide/documentation.pdf
 references/gtfs-schedule.html,301983,26256641d2f6d6c4c7c9c1e183c392e36c261cc79fb4ddb0100fbcb99558cae0,,Reference,https://gtfs.org/documentation/schedule/reference/
@@ -630,8 +634,12 @@ references/mav-55887-tram.pdf,1678175,614cbc3db4022dc5cc6a1f323a462f3ec0f856b38b
 references/mav-88231-csisztafurdo.pdf,1860614,8f8df1104593d816d0a14a8b24a353bfb4892ab9a0f086c103def114c3bce1db,5,Reference,https://www.mavcsoport.hu/printpdf/88231
 references/mav-balatonfenyves-2019.pdf,3334917,862b66208463efc6fbf29f4a66ea919909083f334346466fd68341dca5617d18,10,Reference,https://www.mavcsoport.hu/sites/default/files/upload/brochure/balatonfenyves_gv_01-5_2019-02-18_web.pdf
 references/mav-csisztafurdo.html,65070,e7442489ea5bfe85c5e4bd56bdc771a39e015141752d5f4db7f11ec70a8470a0,,Reference,https://www.mavcsoport.hu/mav-szemelyszallitas/ujraindult-forgalom-csisztapusztai-vonalon
+references/mav-deli-tunnel-2015.pdf,568762,7c1b228b557ab2ee3314a75cac2a242f424a3263ebffb7724c718ac8c6cf2dc1,35,Reference,https://beszerzes.mavcsoport.hu/sites/default/files/upload/public-procurement/document/public/szerzodes_kis_gellerthegy.pdf
 references/mav-technical-tables.pdf,2803150,55225a34c0dab38a8a1c7d8fa2f4d842bbba750f0bba3136e6fd7c3b422a0e3a,154,Reference,https://www.mavcsoport.hu/sites/default/files/upload/page/muszaki_tablazatok_2_vpe_070708_v1_00.pdf
 references/rinf-20260503.html,87701,9e9854abf61256580407470788b3eecca656a3cc57f94bf72262109e6790e919,,Reference,https://zenodo.org/records/20012690
+references/sinek-vilaga-2018-4-5.pdf,13324026,642a58f92f2db2d45f9805fd06f13923c799a97b72692454549c51e5af267d44,124,Reference,https://www.sinekvilaga.hu/sites/default/files/mfiles/lp/180918_Sinek%20Vilaga%202018_4-5_intra.pdf
+references/vpe-10b-2.4.4-tunnels.pdf,67557,81daf19040c5b5c5137831d1a9f8d642947ca722af6fedd5182e07d51f718042,1,Reference,https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip#2.4.4
+references/zenodo-24899606.json,5366,7941effb8ac6dc7a3027a8a900a4fac8e5d7079cbbb91375d32acfaeb43a3f83,,ERA Knowledge Graph v12.0,https://zenodo.org/api/records/24899606
 terrain/N45E017.hgt.gz,8486379,8a1b7333ecc203001b3e2befac643d935c01e7e9a073413c6651d3615afd9c8f,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E017.hgt.gz
 terrain/N45E018.hgt.gz,5515016,1d00c480fbcaf1d134aa5404bb3c37f6945059f501736eda2a1e5b68988acc07,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E018.hgt.gz
 terrain/N45E019.hgt.gz,4671523,842807ec905760b838c84472ef0360bf05cefe0feed12c01ad53a1efbe66342c,,Reference,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E019.hgt.gz

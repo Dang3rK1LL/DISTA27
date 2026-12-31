@@ -15,7 +15,8 @@ need three different measurements.
 `data/line_evidence.csv` is a separate table of facts. It cannot create or
 remove trains, calls or links. Matching uses the VPE line, both operating
 codes and an unambiguous section in the Hungarian part of the European
-register. A positive maximum permitted speed must agree across the listed
+register ([v12.0, 6 December 2026](https://zenodo.org/records/24899606)).
+A positive maximum permitted speed must agree across the listed
 tracks. The line identifier before a slash must agree with the VPE line.
 For instance a matching pair on line 347 does not supply a speed for line 1.
 The active model checks both stop IDs, names and the line again. Missing

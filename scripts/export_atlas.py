@@ -49,6 +49,7 @@ def portable(data):
         ATLAS / "three-license.txt",
         *sorted((WEB / "fonts").glob("*-license.txt")),
     ]
+    attributions.append(DEFAULT_DATA / "EUPL-1.2.txt")
     licences = "\n\n".join(f"{p.name}\n{p.read_text(encoding='utf-8')}" for p in attributions)
     blocks = [
         '<div id="embedded" hidden></div>',

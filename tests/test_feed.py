@@ -93,6 +93,13 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(other.speed, 160)  # VPE 10B 2.3.1 p. 1, Tata–Hegyeshalom
         self.assertIn("Tata", other.speed_source)
         gardony = net.roads["835", "836"]
+        self.assertEqual(gardony.era_record, "24899606")
+        self.assertTrue(
+            all(
+                road.era_record == "24899606" if road.rinf_speed else not road.era_record
+                for road in net.roads.values()
+            )
+        )
         self.assertEqual((gardony.line_speed, gardony.rinf_speed, gardony.speed), (160, 120, 120))
         self.assertEqual(net.roads["152451", "152455"].speed, 50)
         self.assertEqual(net.roads["2002", "2003"].speed, 20)
