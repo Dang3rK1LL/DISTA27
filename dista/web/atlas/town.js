@@ -1,5 +1,5 @@
 import {Parts,noise,choose} from './shapes.js';
-import {delta,closest} from './geography.js';
+import {delta,closest,inside} from './geography.js';
 
 const leaves=['#7b9980','#91a889','#91aa91','#abc098','#88a397','#9fb796'];
 const facades=['#edece5','#f2f2ef','#ecedea','#ecece6','#e8e8e6'];
@@ -47,15 +47,6 @@ function building(batch,opt,house,kind) {
       }
     }
   }
-}
-
-function inside(poly,x,z){
-  let odd=false;
-  for(let j=poly.length-1,i=0;i<poly.length;j=i++){
-    const [a,b]=poly[i],[c,d]=poly[j];
-    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)odd=!odd;
-  }
-  return odd;
 }
 
 export function townModel(opt,town) {

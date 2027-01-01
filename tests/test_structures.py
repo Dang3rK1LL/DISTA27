@@ -10,6 +10,28 @@ from scripts.structures import register, tunnel_groups
 
 
 class StructureTests(unittest.TestCase):
+    def test_endpoints_and_tables_use_exact_map_nodes(self):
+        with gzip.open(DEFAULT_DATA / "cartography/atlas/rail.json.gz") as f:
+            geo = json.load(f)
+        ways = {w[0]: w for w in geo["ways"]}
+        tables = {i: (kind, set(zip(raw[::2], raw[1::2]))) for i, kind, raw in geo["tables"]}
+        self.assertEqual(Counter(k for k, p in tables.values()), {"turntable": 44, "traverser": 14})
+        terminals = geo["terminals"]
+        self.assertEqual(len(terminals), 6531)
+        self.assertEqual(len({t[0] for t in terminals}), len(terminals))
+        attached = set()
+        for node, wid, side, kind, connections in terminals:
+            row = ways[wid]
+            self.assertEqual(bool(row[11] & (1 << side)), kind == "buffer_stop")
+            end = tuple(row[9][-2:] if side else row[9][:2])
+            for category, key in connections:
+                if category in ("turntable", "traverser"):
+                    self.assertEqual(category, tables[key][0])
+                    self.assertIn(end, tables[key][1])
+                    attached.add(node)
+                self.assertNotIn(key, ways)
+        self.assertGreater(len(attached), 500)
+
     def test_change_in_speed_does_not_create_a_portal(self):
         tags = dict(railway="rail", ref="30")
         underground = {

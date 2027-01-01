@@ -5,9 +5,11 @@ only. No land-use or scenery data is fed back to the railway model.
 """
 
 import argparse
+import gzip
 import json
 from collections import Counter, defaultdict
-from math import floor
+from itertools import pairwise
+from math import ceil, floor, hypot
 from pathlib import Path
 
 from scripts.atlas_data import DEST, MAP, PBF, project, save, source
@@ -23,16 +25,18 @@ FEATURED = set(
 
 
 def focus():
-    """Give every registered point local detail. Add a few wider town views."""
+    """Include the railway approaches, so details continue between stations."""
     cells = set()
 
-    def include(lat, lon, radius):
-        x, z = project(lon, lat)
+    def around(x, z, radius):
         ix, iz = floor(x / PATCH), floor(z / PATCH)
         for i in range(-radius, radius + 1):
             for j in range(-radius, radius + 1):
                 if i * i + j * j <= radius * radius + 1:
                     cells.add((ix + i, iz + j))
+
+    def include(lat, lon, radius):
+        around(*project(lon, lat), radius)
 
     areas = json.loads((MAP / "tracks.json").read_text(encoding="utf-8"))
     for name, pos in areas["markers"].items():
@@ -42,6 +46,21 @@ def focus():
     for k in ("3639|3640", "268|3640", "3644|3645", "3645|3646"):
         for lat, lon in areas["paths"].get(k, [])[::5]:
             include(lat, lon, 3)
+    with gzip.open(DEST / "rail.json.gz") as f:
+        mapped = json.load(f)
+    for t in mapped["tunnels"]:
+        for portal in t["portals"]:
+            around(*portal["p"], 4 if t["record"] else 1)
+    for _, _, raw in mapped["tables"]:
+        around(raw[0] / 10, raw[1] / 10, 2)
+    for way in mapped["ways"]:
+        if way[1] == "tram" or way[2]:
+            continue
+        pts = zip(way[9][::2], way[9][1::2])
+        for (x, z), (u, v) in pairwise(pts):
+            n = max(1, ceil(hypot(u - x, v - z) / (10 * PATCH * 0.6)))
+            for j in range(n):
+                around((x + (u - x) * j / n) / 10, (z + (v - z) * j / n) / 10, 0)
     return cells
 
 
@@ -161,7 +180,17 @@ def town(folder):
             code, data = "w", 16 if t.get("waterway") == "river" else 4
         elif (
             t.get("landuse")
-            in ("forest", "meadow", "grass", "village_green", "railway", "recreation_ground")
+            in (
+                "forest",
+                "meadow",
+                "grass",
+                "village_green",
+                "railway",
+                "recreation_ground",
+                "farmland",
+                "vineyard",
+                "orchard",
+            )
             or t.get("natural") in ("wood", "grassland", "scrub")
             or t.get("leisure") in ("park", "pitch", "garden")
         ):
@@ -170,15 +199,17 @@ def town(folder):
             code = (
                 "a"
                 if t.get("landuse") == "railway"
+                else "p"
+                if t.get("landuse") in ("farmland", "vineyard", "orchard")
                 else "f"
                 if t.get("natural") == "wood" or t.get("landuse") == "forest"
                 else "g"
             )
-            data = 0
+            data = 1 if t.get("landuse") in ("vineyard", "orchard") else 0
         else:
             continue
         pts = [project(n.lon, n.lat) for n in o.nodes if n.location.valid()]
-        coords = compress(pts, 0.7 if building else 1.65)
+        coords = compress(pts, 0.7 if building else 4 if code in ("p", "f") else 1.65)
         if building and len(coords) < 8:
             continue
         add(code, data, coords)

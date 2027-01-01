@@ -7,6 +7,14 @@ export const pair=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 export const delta=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export function inside(poly,x,z){
+  let odd=false;
+  for(let j=poly.length-1,i=0;i<poly.length;j=i++){
+    const [a,b]=poly[i],[c,d]=poly[j];
+    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)odd=!odd;
+  }
+  return odd;
+}
 export function unpack(line){
   let x=0,z=0;
   const pts=[];
@@ -121,7 +129,7 @@ export async function geography() {
                mix(val(index+grid.width),val(index+grid.width+1),u-i),v-j);
   };
   const tracks=new Grid(),platforms=new Grid(),signals=new Grid(),lakes=new Grid(5000);
-  const ways=new Map(),tunnels=new Grid(),portals=new Grid();
+  const ways=new Map(),tunnels=new Grid(),portals=new Grid(),tables=new Grid(),byTable=new Map();
   const coords=raw=>{
     const pts=[];
     for(let i=0;i<raw.length;i+=2)pts.push([raw[i]*.1,raw[i+1]*.1]);
@@ -132,6 +140,20 @@ export async function geography() {
     const line=lineString(pts,{id,type:'rail',kind,service,ref,gauge,power,bridge,tunnel,posted,cover,buffers,bridgeName});
     if(cover)line.center=along(line,line.length*.5).slice(0,2);
     ways.set(id,tracks.add(line,pts));
+  }
+  for(const [id,kind,raw] of rail.tables){
+    const pts=coords(raw);
+    const device=tables.add(lineString(pts,{id,type:'table',kind,connections:[]}),pts);
+    const [x0,z0,x1,z1]=device.box;
+    device.p=[(x0+x1)/2,(z0+z1)/2];
+    device.size=Math.max(x1-x0,z1-z0);
+    byTable.set(id,device);
+  }
+  for(const [node,way,end,kind,connections] of rail.terminals){
+    const line=ways.get(way);
+    const terminal={node,way,end,kind,connections,p:line.pts.at(end?-1:0)};
+    (line.ends||=[]).push(terminal);
+    for(const [,id] of connections)byTable.get(id)?.connections.push(terminal);
   }
   for(const t of rail.tunnels){
     t.type='tunnel';
@@ -161,7 +183,7 @@ export async function geography() {
   }
   const border=land.hungary.map(p=>project(...p));
   const within=countryMask(border);
-  return {tracks,ways,tunnels,portals,platforms,signals,towns,lakes,cover,border,height,within,roads,
+  return {tracks,ways,tunnels,portals,tables,byTable,platforms,signals,towns,lakes,cover,border,height,within,roads,
     water:{west:water.west,north:water.north,pitch:water.pitch}};
 }
 

@@ -30,14 +30,17 @@ internet. On a smaller laptop use full screen.
    The time button scrolls to the first departure at or after a chosen
    time. Select a row to show that train's stops and scheduled dwell.
    Search also accepts a name without accents, for example `EC 149`.
-2. Select **?** and **Déli → Kelenföld**. The published chainages give
+2. Select **?** and **Déli · Kis-Gellért-hegyi alagút**. Switch between
+   entrances, then choose **Whole tunnel**. The dashed trace shows the
+   underground route. Try **Budapest · turntable** for a yard close-up.
+3. Select **?** and **Déli → Kelenföld**. The published chainages give
    open-line intervals of 715 and 942 metres. Select **Reverse** and
    the order changes. These are distances, independent of any speed.
-3. Choose **Bicske**. **Track view** moves to the distance cursor.
+4. Choose **Bicske**. **Track view** moves to the distance cursor.
    Drag the profile to inspect a point on the route. The surface curve
    is an estimate. Coloured strips mark the signed rail gradients we
    could document. Gaps mean unknown grade.
-4. Use **Escape** to return. **Hungary** frames the national network.
+5. Use **Escape** to return. **Hungary** frames the national network.
    Drag to pan, right-drag to turn and tilt, scroll to zoom, or use
    two fingers to zoom and turn. The compass resets north. **H**
    hides or restores the controls. **?** lists the keyboard controls.
@@ -58,9 +61,17 @@ internet. On a smaller laptop use full screen.
   The network drawing and scenery are separate from train routing.
   Missing centre lines use dashed estimates. The station detail shows
   both timetable and cartographic marker positions.
+* A track may end at a buffer, a turntable, a transfer table, or a
+  segment marked closed or under construction. The atlas checks all
+  6,531 single-ended nodes in the physical drawing, including sidings,
+  trams and extract edges. Select a track at close range for its source
+  nodes. Shared node IDs are required to identify an adjoining feature.
+  Nearby ends alone never create a new connection. The 44 turntable and
+  14 transfer-table outlines are mapped. A stationary bridge shows how
+  these work where an attached track is known. Its position is illustrative.
 * Shape, colour, height and position of trackside furniture, wire supports,
   buildings and trees are simplified. Building outlines and more detailed
-  local streets are concentrated near stations. A mapped signal node and
+  local streets are concentrated along the tracks. A mapped signal node and
   an [instruction's chainage](stations.md) are separate evidence. A
   projection of a published chainage is approximate. No assumed block
   spacing generates signal markers in the atlas.

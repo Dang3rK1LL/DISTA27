@@ -105,6 +105,7 @@ function select(item,callIndex){
   }else if(item.type==='signal')panel.innerHTML=signalCard(item);
   else if(item.type==='post')panel.innerHTML=postCard(item);
   else if(item.type==='tunnel')panel.innerHTML=tunnelCard(item);
+  else if(item.type==='table')panel.innerHTML=tableCard(item);
   else if(item.type==='rail'||item.type==='platform')panel.innerHTML=trackCard(item);
   v.layout();
 }
@@ -130,6 +131,8 @@ function limitLabel(r){
 function placeName(l,side){return place(side?l.b:l.a);}
 function stationTracks(s){
   const tunnels=[...new Set(s.links.flatMap(alongLink))];
+  const tables=v.geo.tables.near(...s.p,1500).filter(t=>delta(t.p,s.p)<=1500)
+    .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
   const t=s.links.map(l=>{
     const next=l.a===s.id?l.b:l.a;
     return listRow('link',l.id,place(next),lineName(l)+' · '+trackName(l)+' · '+km(l.metres),l.road?.speed?limitLabel(l.road):'');
@@ -144,6 +147,7 @@ function stationTracks(s){
   return `<div class="scroll details"><h3>Adjacent links</h3>${t}
     <p class="caption">Choose a link for speeds, block lengths and the distance profile.</p>
     ${tunnels.length?'<h3>Tunnels along these links</h3>'+tunnels.map(tunnelRow).join(''):''}
+    ${tables.length?'<h3>Yard equipment within 1.5 km</h3>'+tables.map(t=>listRow('table',t.id,tableName(t),t.connections.length+' mapped track ends',Math.round(delta(t.p,s.p))+' m')).join(''):''}
     ${rows.length?'<h3>Station instructions</h3><div class="refs">'+rows.join('')+'</div>':''}
     <h3>Mapped equipment nearby</h3>
     <p class="caption">Identified signal types within 750 m. Neighbouring lines can share this area.</p>
@@ -295,7 +299,35 @@ function trackCard(l){
       ${l.buffers?info('Buffer stops',l.buffers===3?'2 mapped':'1 mapped'):''}`:''}
     <p class="caption">${platform?'The timetable does not assign a service to this particular platform.':'A map tag describes an individual piece of track. Operational speeds and signal spans come from separate line references.'}</p>
     ${osmLink('way',l.id)}
+    ${l.ends?.map(endDetails).join('')||''}
     ${related.length?'<h3>Nearby timetable links</h3><p class="caption">Proximity does not establish a train’s assigned track.</p>'+related.map(q=>listRow('link',q.id,place(q.a)+' – '+place(q.b),lineName(q))).join(''):''}</div>`;
+}
+function tableName(t){
+  return t.kind==='turntable'?'Turntable':'Transfer table';
+}
+function tableCard(t){
+  const round=t.kind==='turntable';
+  return heading('Mapped yard equipment',tableName(t),coord(degrees(...t.p)))+
+    `<div class="scroll details">
+    <p class="caption">${round?'A short bridge rotates to line up with one of the radial tracks.':'A sliding bridge carries vehicles sideways between parallel tracks.'}
+    The pit outline is mapped. The bridge position and details are illustrative. No through route is assumed.</p>
+    ${osmLink('way',t.id)}
+    <h3>Mapped track ends · ${t.connections.length}</h3>
+    ${t.connections.map(e=>listRow('rail',e.way,railName(v.geo.ways.get(e.way)),'Node '+e.node,'↗')).join('')||'<p class="caption">No mapped track ends share the outline.</p>'}
+    </div>`;
+}
+function endDetails(end){
+  const labels={construction:'Under construction',abandoned:'Abandoned',disused:'Disused',
+    proposed:'Proposed',razed:'Removed',demolished:'Demolished',dismantled:'Dismantled'};
+  const related=end.connections.map(([kind,id])=>{
+    const table=v.geo.byTable.get(id);
+    if(table)return listRow('table',id,tableName(table),'OpenStreetMap · way '+id);
+    return source((labels[kind]||kind)+' · way '+id,'https://www.openstreetmap.org/way/'+id);
+  }).join('');
+  const label=end.kind==='buffer_stop'?'Buffer stop':'Mapped track end';
+  return `<h3>${label}</h3><button data-end="${end.node}" class="outline fill">${coord(degrees(...end.p))}</button>
+    ${osmLink('node',end.node)}
+    ${related||end.kind==='buffer_stop'?related:'<p class="caption">The mapped track ends here. No onward connection was inferred.</p>'}`;
 }
 function nearbyLinks(line){
   const p=along(line,line.length*.5).slice(0,2);
@@ -365,6 +397,7 @@ function openLink(l,origin){
 }
 function centre(){
   if(!active){v.frame(v.geo.border);return;}
+  if(active.type==='table'){v.jump(active.p,Math.max(88,active.size*2.35),.9,.8);return;}
   if(v.path){v.frame(v.path.legs.flatMap(leg=>leg.l.pts));profile.track(false);return;}
   if(active.type==='link'){v.frame(active.pts);profile.track(false);return;}
   if(active.type==='tunnel'||active.type==='platform'||active.type==='rail'){
@@ -393,7 +426,7 @@ function inspect(item,callIndex){
   else{
     tab=item.type==='station'&&item.board.length&&!item.board.some(q=>!q.terminal)?'arrivals':'departures';
     select(item,callIndex);
-    centre();
+    if(item.type!=='rail'&&item.type!=='platform')centre();
   }
 }
 function hover(item,x,y){
@@ -413,6 +446,8 @@ function hover(item,x,y){
     const t=item.tunnel||item;
     title=t.title;
     sub=(t.record?t.record.length_m+' m · ':'')+(item.tunnel?'View portal':'Underground track');
+  }else if(item.type==='table'){
+    title=tableName(item);sub=item.connections.length+' mapped track ends';
   }else if(item.type==='rail'||item.type==='platform'){
     title=railName(item);sub='Mapped '+(item.type==='rail'?'track':'platform')+' · '+item.id;
   }
@@ -464,6 +499,7 @@ function guide(){
     ${listRow('tunnel','8074705','Déli · Kis-Gellért-hegyi alagút','Visit both ends of the double-track tunnel.')}
     ${listRow('demo','signal','Déli → Kelenföld · signals','Inspect the 715 m and 942 m open-line blocks.')}
     ${listRow('demo','3644','Bicske · gradients','Use Track view and drag the distance cursor.')}
+    ${listRow('table','246853701','Budapest · turntable','Follow the track ends around the pit.')}
     <button class="outline fill" data-do="tunnels">${icon('tunnel')}Browse railway tunnels</button>
     <h3>Camera</h3>
     <p>Drag to pan. Scroll or pinch to zoom. Right-drag or hold Shift while dragging to rotate and tilt. On a touch screen, twist with two fingers and use the tilt button.</p>
@@ -522,9 +558,12 @@ function search(){
   const services=term?net.trips.filter(t=>clean(t.name).includes(term)||t.id===term).slice(0,15):[];
   const tunnels=term?v.geo.tunnels.all.filter(t=>t.record||t.name).filter(t=>
     clean(tunnelTitle(t)+' '+t.title+' tunnel alagút').includes(term)).slice(0,7):[];
+  const tables=term?v.geo.tables.all.filter(t=>String(t.id)===term||clean(tableName(t)+' '+(t.kind==='turntable'?'fordítókorong':'tolópad')).includes(term))
+    .sort((a,b)=>delta(a.p,[v.pose.x,v.pose.z])-delta(b.p,[v.pose.x,v.pose.z])):[];
   const row=(t,key,label,note)=>`<button data-${key}="${esc(t.id)}">${icon(key==='trip'?'train':'station')}<span>${esc(label)}<small>${esc(note)}</small></span></button>`;
   menu.innerHTML=byName.slice(0,services.length?6:14).map(s=>row(s,'station',s.name,s.board.length?s.board.length+' calls':'Operating point')).join('')+
     tunnels.map(t=>row(t,'tunnel',tunnelTitle(t),'Tunnel · '+(t.record?t.record.length_m+' m':'Mapped'))).join('')+
+    tables.map(t=>row(t,'table',tableName(t)+' · '+t.id,t.connections.length+' mapped track ends · '+km(delta(t.p,[v.pose.x,v.pose.z]))+' away')).join('')+
     services.map(t=>row(t,'trip',t.name,time(t.calls[0][2])+' · '+place(t.calls[0][0])+' → '+place(t.calls.at(-1)[0]))).join('')||
     '<p class="pad">No match for this service day.</p>';
 }
@@ -579,6 +618,15 @@ function bindUI(){
     if(data.do)action(data.do);
     else if(data.tab){tab=data.tab;select(active);}
     else if(data.station)inspect(net.stations.get(data.station));
+    else if(data.table){
+      if($('dialog').open)$('dialog').close();
+      inspect(v.geo.byTable.get(+data.table));
+    }
+    else if(data.end){
+      const end=active.ends.find(e=>e.node===+data.end);
+      v.jump(end.p,72,v.pose.yaw,.66);
+    }
+    else if(data.rail)inspect(v.geo.ways.get(+data.rail));
     else if(data.tunnel){
       if($('dialog').open)$('dialog').close();
       const t=tunnelById(data.tunnel);

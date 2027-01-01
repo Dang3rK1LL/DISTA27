@@ -1,4 +1,4 @@
-import {clamp,closest,mix} from './geography.js';
+import {clamp,closest,mix,inside} from './geography.js';
 
 const graphite='#242e31',vermilion='#c7482a';
 export const chainage=value=>Math.floor(value/100)+'+'+String(value%100).padStart(2,'0');
@@ -83,7 +83,7 @@ function trace(v,items,ink,width,outline=false,dash=[]){
 function routes(v){
   const {net,pose:p}=v,d=p.d;
   const route=v.path,selection=v.selected;
-  if(selection?.type==='rail'||selection?.type==='platform')trace(v,[selection],vermilion,3.8,true);
+  if(['rail','platform','table'].includes(selection?.type))trace(v,[selection],vermilion,3.8,true);
   if(d>3300&&v.layers.tracks){
     const paths=net.links.near(p.x,p.z,d*2.3);
     const wide=d>150000;
@@ -281,6 +281,9 @@ export function pick(v,x,y){
   // Select a real track or platform when individual yard roads resolve.
   if(v.pose.d<2100){
     const near=Math.max(radius,2);
+    for(const t of v.geo.tables.near(...where,1)){
+      if(inside(t.pts,...where))return t;
+    }
     for(const l of v.geo.tracks.near(...where,near)){
       if(l.tunnel&&!v.layers.tunnels)continue;
       const hit=closest(l,...where);

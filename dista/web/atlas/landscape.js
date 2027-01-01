@@ -2,7 +2,7 @@ import * as T from './three.js';
 import {unpack} from './geography.js';
 
 export function neighbourhood(geo,x,z,radius) {
-  const town={b:[],s:[],c:[],t:[],r:[],h:[],w:[],g:[],a:[],f:[]};
+  const town={b:[],s:[],c:[],t:[],r:[],h:[],w:[],g:[],a:[],f:[],p:[]};
   if(radius>9000)return town;
   for(let i=Math.floor((x-radius)/1000)-1;i<=Math.floor((x+radius)/1000)+1;i++)
     for(let j=Math.floor((z-radius)/1000)-1;j<=Math.floor((z+radius)/1000)+1;j++){
@@ -10,7 +10,7 @@ export function neighbourhood(geo,x,z,radius) {
       if(!group)continue;
       for(const [kind,value,raw] of group){
         const dist=Math.hypot(raw[0]-x,raw[1]-z);
-        if(dist>radius+(kind==='r'||kind==='f'?800:180))continue;
+        if(dist>radius+(kind==='r'||kind==='f'||kind==='p'?950:180))continue;
         const pts=unpack(raw);
         let box=null;
         if(kind==='b'||kind==='s'){
@@ -44,6 +44,12 @@ function printMap(geo,opt,town) {
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(land,west,north,land.width*pitch,land.height*pitch);
   ctx.globalAlpha=1;
+  const fields=['#dcded0','#d3dbca','#d9dfd0','#dedccd','#d6dec9','#dadcc9'];
+  for(const t of town.p){
+    const [u,v]=t.pts[0];
+    fill(t.pts,t.value?'#cad5be':fields[Math.abs(u+v)%fields.length]);
+    ctx.strokeStyle='#c1cbb9';ctx.lineWidth=1.5;ctx.stroke();
+  }
   for(const [k,c] of [['g','#c9d6c3'],['f','#b8cab7'],['a','#d5d6d3']])
     for(const t of town[k])fill(t.pts,c);
   if(range<140000)for(const {pts,holes} of geo.lakes.near(x,z,r)){

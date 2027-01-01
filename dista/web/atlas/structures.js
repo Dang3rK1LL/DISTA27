@@ -125,3 +125,56 @@ export function bufferStop(parts,opt,line,end){
   parts.block(x,y+1.4,z,.32,.4,2.52,'#b7412f',a);
   parts.block(x,y+1.4,z,.34,.405,1.16,'#f8f3e7',a);
 }
+
+// Draw a stationary display bridge from a mapped road at the rim. It never
+// connects two open ends in the routing graph. An isolated pit stays empty.
+export function tableModel(parts,opt,table,ways){
+  const {p,pts,connections}=table;
+  const round=table.kind==='turntable';
+  const level=h=>(x,z)=>opt.alt(x,z)+h;
+  parts.solid(pts,level(-.35),level(.12),'#828985','#686f6f');
+  parts.ribbon(pts,.74,level(.27),'#b2b4ac');
+  parts.ribbon(pts,.13,level(.29),'#485254');
+  if(!connections.length||table.size<5)return;
+  const end=connections.reduce((a,b)=>delta(a.p,p)<delta(b.p,p)?a:b);
+  const line=ways.get(end.way);
+  const [x,z]=end.p;
+  const neighbour=along(line,end.end?Math.max(0,line.length-4):4);
+  const angle=round?Math.atan2(p[1]-z,p[0]-x):Math.atan2(z-neighbour[1],x-neighbour[0]);
+  const dx=Math.cos(angle),dz=Math.sin(angle);
+  const local=(s,w,h)=>{
+    const u=x+dx*s-dz*w,v=z+dz*s+dx*w;
+    return [u,opt.alt(u,v)+h,v];
+  };
+  // Intersect the actual outline, including oblique rectangular traversers.
+  let span=0;
+  for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[c,d]=pts[i],det=dx*(d-b)-dz*(c-a);
+    if(Math.abs(det)<.001)continue;
+    const f=((a-x)*dz-(b-z)*dx)/det;
+    const s=((a-x)*(d-b)-(b-z)*(c-a))/det;
+    if(f>=0&&f<=1&&s>span)span=s;
+  }
+  if(span<4||span>60)return;
+  const deck=[end.p,[x+dx*span,z+dz*span]];
+  const gauge=clamp((+line.gauge||1435)/1000,.55,2);
+  const w=gauge/2+1;
+  parts.ribbon(deck,w*2,level(.31),'#889598');
+  if(round)parts.block(...local(span*.5,0,.24),2.7,.19,2.7,'#424e52',angle);
+  for(const side of [-1,1]){
+    parts.ribbon(deck,.21,level(.37),'#374347',side*gauge/2);
+    parts.ribbon(deck,.11,level(.399),'#d9dfdb',side*gauge/2);
+    const offset=side*(w-.12);
+    parts.rod(...local(.4,offset,1.26),...local(span-.4,offset,1.26),.057,'#e5bf66');
+    const n=Math.ceil(span/2.5);
+    for(let i=0;i<=n;i++){
+      const m=.4+(span-.8)*i/n;
+      parts.rod(...local(m,offset,.3),...local(m,offset,1.29),.048,'#526467');
+    }
+  }
+  if(span>10){
+    parts.block(...local(3,w+.28,1.33),2.34,2,1.55,'#c7d1ca',angle);
+    parts.block(...local(3,w+.28,1.77),2.4,.74,1.58,'#526469',angle);
+    parts.block(...local(3,w+.28,2.42),2.58,.2,1.8,'#46585d',angle);
+  }
+}

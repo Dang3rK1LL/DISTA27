@@ -112,16 +112,58 @@ def railway(folder):
     import osmium
 
     ways, platforms, signals = [], [], {}
+    tables, connections, node_kinds = [], defaultdict(list), {}
+    degree, ends = Counter(), {}
     underground, surface, buffers = {}, set(), set()
     headings = defaultdict(list)
     reader = (
         osmium.FileProcessor(source(folder, PBF))
         .with_locations("sparse_mem_array")
-        .with_filter(osmium.filter.KeyFilter("railway"))
+        .with_filter(
+            osmium.filter.KeyFilter(
+                "railway",
+                "disused:railway",
+                "abandoned:railway",
+                "construction:railway",
+                "razed:railway",
+                "proposed:railway",
+            )
+        )
     )
     for feature in reader:
         tags = feature.tags
-        kind = tags["railway"]
+        kind = tags.get("railway")
+        if feature.is_node() and kind:
+            node_kinds[feature.id] = kind
+        if feature.is_way():
+            # A table, track under construction or former line can explain
+            # an end in the visible network. It grants no through route.
+            if kind in ("turntable", "traverser", "subway", "funicular"):
+                boundary = kind
+            elif kind in ("rail", "narrow_gauge", "tram", "light_rail"):
+                boundary = None
+            else:
+                boundary = next(
+                    (
+                        k
+                        for k in (
+                            "disused",
+                            "abandoned",
+                            "construction",
+                            "razed",
+                            "proposed",
+                            "demolished",
+                            "dismantled",
+                        )
+                        if kind == k
+                        or tags.get(k + ":railway")
+                        in ("rail", "narrow_gauge", "tram", "light_rail")
+                    ),
+                    None,
+                )
+            if boundary:
+                for n in feature.nodes:
+                    connections[n.ref].append([boundary, feature.id])
         if feature.is_node() and kind == "buffer_stop":
             buffers.add(feature.id)
         if feature.is_node() and kind == "signal":
@@ -145,6 +187,8 @@ def railway(folder):
             "tram",
             "platform",
             "platform_edge",
+            "turntable",
+            "traverser",
         }:
             continue
         if any(not n.location.valid() for n in feature.nodes):
@@ -154,6 +198,9 @@ def railway(folder):
             continue
         # Decimetres keep the two rails and turnout geometry visible up close.
         coords = [round(10 * c) for node in nodes for c in node[1:]]
+        if kind in ("traverser", "turntable"):
+            tables.append([feature.id, kind, coords])
+            continue
         if kind in {"platform", "platform_edge"}:
             if tags.get("level", "").startswith("-") or tags.get("subway") == "yes":
                 continue
@@ -174,6 +221,11 @@ def railway(folder):
             else ""
         )
         for j, (ref, *_rest) in enumerate(nodes):
+            if j in (0, len(nodes) - 1):
+                degree[ref] += 1
+                ends[ref] = (feature.id, int(j != 0))
+            else:
+                degree[ref] += 2
             if ref in signals:
                 _, x0, z0 = nodes[max(0, j - 1)]
                 _, x1, z1 = nodes[min(j + 1, len(nodes) - 1)]
@@ -205,6 +257,12 @@ def railway(folder):
         )
         record.append(angle)
     print("Mapped signals:", Counter(r[3] for r in signals.values()), flush=True)
+    terminals = [
+        [node, *ends[node], node_kinds.get(node, ""), connections.get(node, [])]
+        for node in sorted(ends)
+        if degree[node] == 1
+    ]
+    print("Physical ends:", len(terminals), "Tables:", len(tables), flush=True)
     tunnels = tunnel_groups(underground, surface, register())
     print(
         "Tunnel groups:",
@@ -215,7 +273,14 @@ def railway(folder):
     )
     save(
         "rail.json",
-        dict(ways=ways, platforms=platforms, signals=list(signals.values()), tunnels=tunnels),
+        dict(
+            ways=ways,
+            platforms=platforms,
+            signals=list(signals.values()),
+            tunnels=tunnels,
+            terminals=terminals,
+            tables=tables,
+        ),
     )
 
 

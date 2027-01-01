@@ -1,6 +1,6 @@
 import {Parts} from './shapes.js';
 import {along,clamp,closest,delta,mix} from './geography.js';
-import {portalModel,bridgeModel,bufferStop} from './structures.js';
+import {portalModel,bridgeModel,bufferStop,tableModel} from './structures.js';
 
 const steel='#525c61', metal='#879194', concrete='#b9bdbb';
 
@@ -173,6 +173,7 @@ export function railModel(geo,opt){
       for(const s of [-1,1])base.ribbon(section,.16,(x,z)=>opt.alt(x,z)+.39,'#656e6f',s*gauge*.5);
     }
   }
+  for(const table of geo.tables.near(opt.x,opt.z,opt.detail))tableModel(parts,opt,table,geo.ways);
   for(const p of geo.platforms.near(opt.x,opt.z,opt.detail))
     if(p.pts.length>1)platformShape(parts,opt,p);
   if(opt.signals)for(const s of geo.signals.near(opt.x,opt.z,opt.detail))signalModel(parts,opt,s);
