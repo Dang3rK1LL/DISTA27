@@ -3,19 +3,17 @@ import {MapView} from './view.js';
 import {icon,symbols} from './icons.js';
 import {signalTitle,chainage} from './overlay.js';
 import {Profile} from './profile.js';
+import {accessNote,duration,journeyFinder,clean,esc,time,readClock} from './journeys.js';
 
 const $=id=>document.getElementById(id);
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const fmt=n=>n.toLocaleString('en-GB');
-const pad=n=>String(n).padStart(2,'0');
-const time=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor((t%3600)/60));
 const dayText=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const place=id=>net.stations.get(id).name;
 const dateRange=['2025-12-01','2026-09-27'];
 const layers={tracks:'Tracks',tunnels:'Tunnel traces & markers',crossings:'Road bridges & level crossings',stations:'Station names',signals:'Mapped signals',posts:'Published chainages',relief:'Terrain relief',buildings:'Buildings & trees',train:'Stationary scale train'};
 let net,v,active,tab='departures',clock=7*3600+30*60,bookmark='',profile,reverse=false;
 const historyStack=[];
+let lastQuery=null;
 const panel=$('panel');
 const stops=[
   ['hu','Hungary','country'],['3639','Déli','station',254,.94,.55],
@@ -73,7 +71,8 @@ function station(s){
   if(tab==='tracks'||!s.board.length)return title+tabs+stationTracks(s);
   const rows=entries.map(({t,sec,i})=>{
     const end=place(t.calls.at(arrivals?0:-1)[0]);
-    return `<button data-trip="${esc(t.id)}" data-sec="${sec}" data-call="${i}" class="ride" title="${esc(t.name+' · '+end)}"><time>${time(sec)}</time><span>${esc(end)}</span><b>${esc(t.name.split(' ')[0])}</b>${icon('right')}</button>`;
+    const note=accessNote(t,i);
+    return `<button data-trip="${esc(t.id)}" data-sec="${sec}" data-call="${i}" class="ride" title="${esc(t.name+' · '+end)}"><time>${time(sec)}</time><span>${esc(end)}${note?'<small>'+esc(note)+'</small>':''}</span><b>${esc(t.name.split(' ')[0])}</b>${icon('right')}</button>`;
   }).join('');
   return title+tabs+head+`<div class="scroll rows">${rows||'<p class="caption">No scheduled '+tab+' here.</p>'}</div>
     <div class="panelFoot row"><span class="caption">${entries.length} ${tab} · scheduled</span><button data-do="model" title="About the scale train">Model ${icon('help')}</button></div>`;
@@ -386,17 +385,30 @@ function postCard(m){
 
 function service(path,callIndex){
   const {t,calls,total}=path;
-  const head=heading(t.operator+' · '+calls.length+' stops',t.name,
+  const head=heading(t.operator+' · '+calls.length+' stops · '+duration(calls.at(-1).arr-calls[0].dep),t.name,
     esc(calls[0].s.name+' → '+calls.at(-1).s.name));
   return head+`<div class="pair"><button data-do="centre" class="outline">${icon('frame')}Route</button>
     <button data-do="along" class="primary">${icon('track')}Track view</button></div>
     <div class="row tripHead"><span class="eyebrow">Published stops</span><span class="mono caption">${km(total)} est.</span></div>
     <div class="scroll tripList">${calls.map(({s,i,arr,dep,at},j)=>{
       const showDwell=dep>arr&&j!==0&&j!==calls.length-1;
+      const note=accessNote(t,i);
       return `<button data-distance="${at}" class="call ${i===callIndex?'chosen':''}" title="View this stop">
         <time>${time(j===0?dep:arr)}</time><i></i>
-        <span>${esc(s.name)}${showDwell?'<small>Departs '+time(dep)+' · '+Math.round((dep-arr)/60)+' min stop</small>':''}</span></button>`;
-    }).join('')}</div><div class="panelFoot"><p class="caption">GTFS · ${esc(t.id)}<br>Scheduled calls only. No train position.</p></div>`;
+        <span>${esc(s.name)}${showDwell?'<small>Departs '+time(dep)+' · '+duration(dep-arr)+' stop</small>':''}
+        ${note?'<small>'+esc(note)+'</small>':''}</span></button>`;
+    }).join('')}</div><div class="panelFoot">
+      ${t.range?'<div class="row tripActions"><button data-do="journey">Other departures</button><button data-do="whole">Full train route</button></div>':''}
+      <p class="caption">GTFS · ${esc(t.id)} · Scheduled calls only</p></div>`;
+}
+
+function findJourney(){
+  const origin=active?.type==='station'&&active.board.length?active.id:null;
+  const initial=origin?{from:origin,to:lastQuery?.from===origin?lastQuery.to:null,after:clock}:lastQuery||{after:clock};
+  journeyFinder(net,modal,{...initial,day:dayText(net.data.day)},(t,i,j,query)=>{
+    lastQuery=query;
+    inspect({...t,range:[i,j]},i);
+  });
 }
 
 function remember(){
@@ -549,12 +561,11 @@ function aboutTrain(){
 
 function timeDialog(){
   modal('Timetable start',`<p>Scroll the board to a scheduled time. All times are local to Hungary.</p>
-    <form id="timeForm"><input type="time" aria-label="Start time" required value="${time(clock)}">
+    <form id="timeForm"><input type="text" maxlength="5" pattern="[0-9]{1,2}:[0-5][0-9]" aria-label="Start time" required value="${time(clock)}">
       <button class="primary" type="submit">Show calls</button></form>
       <p>Times after 24:00 continue the same service day.</p>`);
   $('timeForm').onsubmit=e=>{
-    e.preventDefault();const [h,m]=e.target.querySelector('input').value.split(':').map(Number);
-    clock=3600*h+60*m;$('dialog').close();select(active);
+    e.preventDefault();clock=readClock(e.target.querySelector('input').value);$('dialog').close();select(active);
   };
 }
 function dateDialog(){
@@ -576,6 +587,7 @@ function dateDialog(){
       if(!form.isConnected||!dialog.open)return;
       const last=active?.type==='station'?active.id:'';
       net=network(data);v.net=net;
+      lastQuery=null;
       historyStack.length=0;bookmark='';
       $('date').textContent=dayText(data.day);
       tab='departures';
@@ -616,6 +628,8 @@ function action(key){
     case 'minus':v.zoom(1.63);break;
     case 'pitch':v.jump([p.x,p.z],p.d,p.yaw,p.pitch>1.3?.54:p.pitch<.75?1.06:1.55);break;
     case 'layers':layerMenu();break;
+    case 'journey':findJourney();break;
+    case 'whole':inspect(net.data.trains[active.id],active.range[0]);break;
     case 'tunnels':tunnelList();break;
     case 'centre':centre();break;
     case 'model':aboutTrain();break;
@@ -628,6 +642,7 @@ function action(key){
 }
 function bindUI(){
   $('dateBtn').onclick=dateDialog;
+  $('direct').onclick=findJourney;
   $('guide').onclick=guide;
   $('compass').onclick=()=>v.jump([v.pose.x,v.pose.z],v.pose.d,0,v.pose.pitch);
   $('fullscreen').onclick=async()=>{

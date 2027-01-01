@@ -20,6 +20,10 @@ class AtlasTests(unittest.TestCase):
         passes = 0
         for key, train in data["trains"].items():
             self.assertNotIn("floors", train)
+            self.assertEqual(
+                list(train["access"].values()),
+                [[c.pickup, c.drop_off, c.sequence] for c in table.trains[key].calls],
+            )
             scheduled = []
             for stop, arrival, departure, published in train["calls"]:
                 self.assertIn(stop, data["stops"])
@@ -32,6 +36,9 @@ class AtlasTests(unittest.TestCase):
                 scheduled, [(c.station, c.arrival, c.departure) for c in table.trains[key].calls]
             )
         self.assertEqual(passes, data["audit"]["passes"])
+        self.assertTrue(
+            any(3 in row[:2] for t in data["trains"].values() for row in t["access"].values())
+        )
         self.assertEqual(data["audit"]["links"], len(data["links"]))
         # Cartographic snaps are confined to the drawn location.
         for key, station in table.stations.items():

@@ -54,6 +54,15 @@ internet. On a smaller laptop use full screen.
   Intermediate route points have null times. The chosen journey line
   represents a possible alignment through the network. The timetable
   supplies no lane-by-lane route.
+* **Direct trains** uses a single trip ID with the two calls in the
+  selected order. No connection is constructed by matching train names.
+  The search uses the [GTFS stop times reference](https://gtfs.org/documentation/schedule/reference/#stop_timestxt).
+  It respects pickup and drop-off restrictions, marks request stops,
+  includes departures at the selected minute and understands times past
+  24:00. Choosing a result focuses on the selected part. **Full train
+  route** restores the entire trip. The station boards retain every
+  published call, including calls with a restriction. These are historical
+  schedules, unsuitable for planning current travel.
 * The [Hungary extract](https://download.geofabrik.de/europe/hungary.html)
   from 1 January 2026 supplies physical tracks, platforms and mapped
   equipment. © OpenStreetMap contributors,

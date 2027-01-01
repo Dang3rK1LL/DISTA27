@@ -1,4 +1,6 @@
 const paths={
+  direct:'<circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.5 5H16a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 1 0 0 7h8.5"/>',
+  swap:'<path d="M8 3v18m-4-4 4 4 4-4m4 4V3m-4 4 4-4 4 4"/>',
   tunnel:'<path d="M3 19v-7a9 9 0 0 1 18 0v7h-3v-7a6 6 0 0 0-12 0v7zM8 21l2-7m6 7-2-7m-5 4h6"/>',
   search:'<circle cx="10.6" cy="10.6" r="7.1"/><path d="m16 16 5 5"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h.2m3.8 0h.2"/>',

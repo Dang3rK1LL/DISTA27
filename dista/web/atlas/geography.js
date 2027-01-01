@@ -292,10 +292,12 @@ export function network(data) {
 
 export function tripPath(net,t){
   const legs=[],calls=[];
+  const [first,last]=t.range||[0,t.calls.length-1];
   let total=0;
   t.calls.forEach(([id,arr,dep,published],i)=>{
+    if(i<first||i>last)return;
     if(published)calls.push({s:net.stations.get(id),arr,dep,i,at:total});
-    if(i===t.calls.length-1)return;
+    if(i===last)return;
     const l=net.edges.get(pair(id,t.calls[i+1][0]));
     legs.push({l,rev:l.a!==id,start:total,end:total+l.metres});
     total+=l.metres;

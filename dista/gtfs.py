@@ -29,6 +29,11 @@ class Call:
     arrival: int
     departure: int
     published: bool = True
+    # Published passenger information for the atlas. These flags never
+    # decide whether a train runs or how long it has to dwell.
+    pickup: int = 0
+    drop_off: int = 0
+    sequence: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,9 +176,20 @@ def load(day=DEFAULT_DAY, folder=DEFAULT_DATA):
         tid, arr, dep, stop, seq = map(
             header.index, ("trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence")
         )
+        pickup = header.index("pickup_type") if "pickup_type" in header else None
+        drop = header.index("drop_off_type") if "drop_off_type" in header else None
         for r in lines:
             if r and r[tid] in trips:
-                calls[r[tid]].append((int(r[seq]), Call(r[stop], seconds(r[arr]), seconds(r[dep]))))
+                sequence = int(r[seq])
+                call = Call(
+                    r[stop],
+                    seconds(r[arr]),
+                    seconds(r[dep]),
+                    pickup=int(r[pickup] or 0) if pickup is not None else 0,
+                    drop_off=int(r[drop] or 0) if drop is not None else 0,
+                    sequence=sequence,
+                )
+                calls[r[tid]].append((sequence, call))
 
     trains = {}
     isolated = Counter()

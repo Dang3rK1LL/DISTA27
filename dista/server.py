@@ -119,8 +119,13 @@ def span_payload(net, settings, scenario):
 def atlas_payload(net, layer=None):
     """Only geography and the published clock. No simulated events or train positions."""
     data = timetable_payload(net, layer)
-    for train in data["trains"].values():
+    for key, train in data["trains"].items():
         del train["floors"]
+        train["access"] = {
+            i: [c.pickup, c.drop_off, c.sequence]
+            for i, c in enumerate(net.trains[key].calls)
+            if c.published
+        }
         for call in train["calls"]:
             if not call[3]:
                 call[1:3] = [None, None]  # Route geometry, no inferred passing time.
