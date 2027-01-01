@@ -624,7 +624,11 @@ observations/RawData202604.feather,27441466,8494af9423bd1518b0ca72008280293d6b62
 observations/RawData202605.feather,29294850,13b209d5e4038e42468f0416f59a8311d9ce7e86abd64dc2a707e8fbb020ebd3,,"Observed times, Ferenci",https://raw.githubusercontent.com/ferenci-tamas/vonat-keses/f7968b5b56e5e8ae69ef483088adb1b915082ded/data/RawData202605.feather
 references/EUPL-1.2.txt,13792,57fb42fbcd0b037ce528ed8f72f1ec095d67bc6825ecf1448ff39be1fe68a4b4,,Reference,https://raw.githubusercontent.com/spdx/license-list-data/main/text/EUPL-1.2.txt
 references/Tram-train_megvalosithatosagi_tan.pdf,23655783,4b526b52652c292cdf43e5ddf5e26f7fc764951dfe68f175b3f319c9f432e8d1,344,Original PDF,https://atlatszo.hu/wp-content/uploads/2022/12/Tram-train_megvalosithatosagi_tan.pdf
+references/deli-duna-bridge-completion.html,40035,bbc360634316381413eb0682855501bf87d1ca11dc97699ab4e9c7c6b15a29aa,,Reference,https://beruhazas.gov.hu/projektek/deli-osszekoto-vasuti-duna-hid-korszerusitese-reszletes-megvalosithatosagi-tanulmany-keszitese/12247
+references/deli-duna-bridge-procurement.pdf,6423934,cd9e068595e8c13e978dfd2ded8085b2cd80ce2a0501bef620aeecb7869bc2b4,27,Reference,https://kereso-core.kozbeszerzes.hu/data/dokumentumtar/38540/9d1ec554-56f9-42a1-a4f0-ad2eba14c863.pdf
+references/deli-duna-bridge-takacs-2021.pdf,8060036,377918cab0b1ee85249c45a73208a3afcf2f75c0908faeb48599f4cfc68c1904,26,Reference,https://gleisbild.hu/images/2021/02/004aTakacs-Peter_eloadas_tp_02_23.pdf
 references/era-rinf-guide.pdf,9095063,e1f11355806f0f6bfbd5390f57291194ad561532be087399816a213ddfb6cbd2,479,Reference,https://rinf.data.era.europa.eu/vocabulary/rinf-appGuide/documentation.pdf
+references/fomterv-2025.pdf,97279000,89ac55edc5867f2b62d1cd82ddb01427fb92d17f02cfc382cec664b1e48114e8,43,Reference,https://www.fomterv.hu/sites/default/files/Fomterv_Hirado_2025.pdf
 references/gtfs-schedule-reference.html,301983,cb8a23000118a5d5157ec61b3c659cb0ef63d4ef4f144a35a90a75f096d145d2,,Reference,https://gtfs.org/documentation/schedule/reference/
 references/gtfs-schedule.html,301983,26256641d2f6d6c4c7c9c1e183c392e36c261cc79fb4ddb0100fbcb99558cae0,,Reference,https://gtfs.org/documentation/schedule/reference/
 references/gyermekvasutas-tankonyv-2025.pdf,57634067,e34ce52e6fdf5cd7e8ab4a53a780e2cbd0daa84aa04ab35421917ed3a2c9f6f7,300,Reference,https://sihuhu.com/konyv/Gyermekvasutas_Tankonyv_2025_kicsi.pdf
@@ -635,10 +639,14 @@ references/mav-55887-tram.pdf,1678175,614cbc3db4022dc5cc6a1f323a462f3ec0f856b38b
 references/mav-88231-csisztafurdo.pdf,1860614,8f8df1104593d816d0a14a8b24a353bfb4892ab9a0f086c103def114c3bce1db,5,Reference,https://www.mavcsoport.hu/printpdf/88231
 references/mav-balatonfenyves-2019.pdf,3334917,862b66208463efc6fbf29f4a66ea919909083f334346466fd68341dca5617d18,10,Reference,https://www.mavcsoport.hu/sites/default/files/upload/brochure/balatonfenyves_gv_01-5_2019-02-18_web.pdf
 references/mav-csisztafurdo.html,65070,e7442489ea5bfe85c5e4bd56bdc771a39e015141752d5f4db7f11ec70a8470a0,,Reference,https://www.mavcsoport.hu/mav-szemelyszallitas/ujraindult-forgalom-csisztapusztai-vonalon
+references/mav-deli-duna-bridge-2022.pdf,1907128,1d73a009bf096d7c25e5b99679dc7bcacc50c681c6ce0325c8cda109f30b75fe,4,Reference,https://www.mavcsoport.hu/printpdf/107893
+references/mav-deli-duna-bridge-design.pdf,860431,236315093fc27b80667bfa7c084b093b7bf1333dc50b58fdfd07fe691c61ffa7,59,Reference,https://beszerzes.mavcsoport.hu/sites/default/files/upload/public-procurement/document/public/3._kotet_muszaki_leiras_deli_duna_hid_tervezes.pdf
 references/mav-deli-tunnel-2015.pdf,568762,7c1b228b557ab2ee3314a75cac2a242f424a3263ebffb7724c718ac8c6cf2dc1,35,Reference,https://beszerzes.mavcsoport.hu/sites/default/files/upload/public-procurement/document/public/szerzodes_kis_gellerthegy.pdf
 references/mav-technical-tables.pdf,2803150,55225a34c0dab38a8a1c7d8fa2f4d842bbba750f0bba3136e6fd7c3b422a0e3a,154,Reference,https://www.mavcsoport.hu/sites/default/files/upload/page/muszaki_tablazatok_2_vpe_070708_v1_00.pdf
 references/rinf-20260503.html,87701,9e9854abf61256580407470788b3eecca656a3cc57f94bf72262109e6790e919,,Reference,https://zenodo.org/records/20012690
 references/sinek-vilaga-2018-4-5.pdf,13324026,642a58f92f2db2d45f9805fd06f13923c799a97b72692454549c51e5af267d44,124,Reference,https://www.sinekvilaga.hu/sites/default/files/mfiles/lp/180918_Sinek%20Vilaga%202018_4-5_intra.pdf
+references/szeremi-maep-2025.html,52697,abce9073c89b440fee745ddf4662bc50dbe6384134d50e5bff5fc280c5dfb4d4,,Reference,https://www.maeponline.hu/epites/deli-korvasut-helyen-a-szeremi-uti-hid/
+references/szeremi-telex-2025.html,60186,79a20f9a5b8042f1753c5156461ef4c69d68b9f1e2194d4ac0e6cb6c0784b3ab,,Reference,https://telex.hu/belfold/2025/04/10/epitesi-es-kozlekedesi-miniszterium-deli-korvasut-szeremi-ut-felujitas
 references/vpe-10b-2.4.4-tunnels.pdf,67557,81daf19040c5b5c5137831d1a9f8d642947ca722af6fedd5182e07d51f718042,1,Reference,https://vpe.kti.hu/wp-content/uploads/2026/04/husz-2025-2026-10b-sz-modositas-2.zip#2.4.4
 references/zenodo-24899606.json,5366,7941effb8ac6dc7a3027a8a900a4fac8e5d7079cbbb91375d32acfaeb43a3f83,,ERA Knowledge Graph v12.0,https://zenodo.org/api/records/24899606
 terrain/N45E017.hgt.gz,8486379,8a1b7333ecc203001b3e2befac643d935c01e7e9a073413c6651d3615afd9c8f,,Mapzen surface,https://s3.amazonaws.com/elevation-tiles-prod/skadi/N45/N45E017.hgt.gz
