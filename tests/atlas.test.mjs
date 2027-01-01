@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessNote, directTrains, readClock } from '../dista/web/atlas/journeys.js';
+import { atPoint, evidence, stepAt } from '../dista/web/atlas/route.js';
 
 test('direct trains use call order, boarding restrictions and service-day times',()=>{
   const from={id:'A',board:[]},to={id:'B'};
@@ -25,4 +26,33 @@ test('same train names never create an invented connection',()=>{
   const t2={name:'Z30',calls:[['X',90,90,1],['B',130,130,1]]};
   assert.deepEqual(directTrains({id:'A',board:[{t:t1,i:0,departure:0}]},
     {id:'B',board:[{t:t2,i:1,departure:130}]},0),[]);
+});
+
+test('Déli and Kelenföld have two measured blocks in the opposite order on return',()=>{
+  const marks=[1863,2578,3520].map(m=>({chain:m,m}));
+  const span={nodes:['3639','3640'],distances:[0,4100],basis:'posts',marks,
+    forward:[1863,2578,3520],reverse:[580,1522,2237],
+    chainages:[[1863,2578,3520],[3520,2578,1863]]};
+  const l={a:'3639',b:'3640',metres:4100,span};
+  const path=rev=>({calls:[],legs:[{l,rev,start:0,end:4100}]});
+  const out=evidence(path(false)),back=evidence(path(true));
+  assert.deepEqual(out.blocks.map(b=>b.metres),[715,942]);
+  assert.deepEqual(back.blocks.map(b=>b.metres),[942,715]);
+  assert.equal(stepAt(out.posts,1900,1).at,2578);
+  assert.equal(stepAt(back.posts,1522,-1).at,580);
+  assert.equal(out.posts[1].item,back.posts[1].item);
+  assert.equal(atPoint(path(false),out,path(false).legs[0],250).block,undefined);
+  span.mirrored=true;
+  assert.deepEqual(evidence(path(true)).posts,[]);
+});
+
+test('a grade reverses sign, an unknown interval stays empty and no signal is inferred',()=>{
+  const l={a:'A',b:'B',metres:1500,road:{slopes:[[200,500,6,'page','url']]}};
+  const path={calls:[],legs:[{l,rev:true,start:0,end:1500}]};
+  const marks=evidence(path);
+  const point=m=>atPoint(path,marks,path.legs[0],m);
+  assert.equal(point(1150).grade.grade,-6);
+  assert.equal(point(100).grade,undefined);
+  assert.equal(point(1300).grade,undefined);
+  assert.equal(marks.posts.length,0);
 });

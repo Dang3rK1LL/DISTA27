@@ -1,7 +1,8 @@
 import {network,geography,schedule,offline,degrees,delta,along,closest,tripPath,clamp,pair} from './geography.js';
 import {MapView} from './view.js';
 import {icon,symbols} from './icons.js';
-import {signalTitle,chainage} from './overlay.js';
+import {signalTitle} from './overlay.js';
+import {chainage,km,limitLabel} from './route.js';
 import {Profile} from './profile.js';
 import {accessNote,duration,journeyFinder,clean,esc,time,readClock} from './journeys.js';
 
@@ -109,7 +110,6 @@ function select(item,callIndex){
   else if(item.type==='rail'||item.type==='platform')panel.innerHTML=trackCard(item);
   v.layout();
 }
-const km=m=>(m/1000).toFixed(m>100000?1:2)+' km';
 const coord=([lon,lat])=>lat.toFixed(5)+'° N · '+lon.toFixed(5)+'° E';
 const info=(label,value)=>`<div class="detail"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 const listRow=(kind,id,title,detail,mark='')=>`<button class="listRow" data-${kind}="${esc(id)}"><span>${esc(title)}
@@ -122,11 +122,6 @@ function lineName(l){return l.line?'Line '+l.line:'Rail link';}
 function trackName(l){
   const n=l.documented||l.tracks;
   return n+' track'+(n>1?'s':'')+(l.documented?'':' est.');
-}
-function limitLabel(r){
-  if(!r?.speed)return 'No maximum matched';
-  const assumed=r.motor_speed||(r.rinf_speed&&r.line_speed&&r.rinf_speed!==r.line_speed);
-  return r.speed+' km/h'+(assumed?' est.':'');
 }
 function placeName(l,side){return place(side?l.b:l.a);}
 function stationTracks(s){
@@ -413,7 +408,8 @@ function findJourney(){
 
 function remember(){
   if(!active)return;
-  historyStack.push({active,pose:{...v.pose},tab,bookmark,reverse,metres:profile.m});
+  historyStack.push({active,pose:{...v.pose},tab,bookmark,reverse,metres:profile.m,
+    mode:profile.mode,follow:profile.follow,scroll:panel.querySelector('.scroll')?.scrollTop});
   if(historyStack.length>12)historyStack.shift();
 }
 function back(){
@@ -422,7 +418,12 @@ function back(){
   tab=saved.tab;bookmark=saved.bookmark;reverse=saved.reverse;
   showPlaces();
   select(saved.active);
-  if(profile.path&&saved.metres!=null)profile.move(saved.metres,false);
+  if(profile.path&&saved.metres!=null){
+    profile.setMode(saved.mode);
+    profile.track(saved.follow,false);
+    profile.move(saved.metres,false);
+  }
+  if(saved.scroll!=null&&panel.querySelector('.scroll'))panel.querySelector('.scroll').scrollTop=saved.scroll;
   const p=saved.pose;
   v.jump([p.x,p.z],p.d,p.yaw,p.pitch);
 }
@@ -635,7 +636,12 @@ function action(key){
     case 'model':aboutTrain();break;
     case 'credits':credits();break;
     case 'time':timeDialog();break;
-    case 'reverse':reverse=!reverse;select(active);break;
+    case 'reverse':{
+      const m=active.metres-profile.m,follow=profile.follow;
+      reverse=!reverse;select(active);profile.move(m,false);
+      if(follow)profile.track(true);
+      break;
+    }
     case 'closeup':v.jump(active.p,51,((active.bearing||0)+60)*Math.PI/180,.32);break;
     case 'along':profile.track();break;
   }
@@ -713,7 +719,8 @@ function bindUI(){
       else if(document.body.classList.contains('clear')){document.body.classList.remove('clear');v.layout();}
       else back();
     }
-    if(e.target.closest('input'))return;
+    if(e.target.closest('input,select'))return;
+    if(profile.path&&(e.key==='['||e.key===']'))profile.step(e.key===']'?1:-1);
     if(e.key==='/'){e.preventDefault();$('find').focus();}
     if(e.key==='?')guide();
     if(e.key.toLowerCase()==='h'){document.body.classList.toggle('clear');v.layout();}
@@ -731,6 +738,23 @@ async function start(){
   v=new MapView($('scene'),$('overlay'),geo,net);
   v.onframe=frame;profile=new Profile(v,$('section'));
   v.onpick=inspect;
+  profile.inspect=(item,leg,m)=>{
+    if(item.type!=='link'){inspect(item);return;}
+    if(item!==active){
+      remember();openLink(item,leg.rev?item.b:item.a);
+      profile.move(m-leg.start,false);
+    }else{
+      panel.querySelector('.scroll')?.scrollTo({top:0,behavior:'smooth'});
+    }
+  };
+  profile.onmove=(at,focus)=>{
+    const list=panel.querySelector('.tripList');if(!list)return;
+    const old=list.querySelector('.chosen');
+    const chosen=at!=null?list.querySelector('[data-distance="'+at+'"]'):null;
+    if(chosen===old)return;
+    old?.classList.remove('chosen');chosen?.classList.add('chosen');
+    if(chosen&&focus&&innerWidth>=765)list.scrollTop=chosen.offsetTop-list.offsetTop-list.clientHeight*.35;
+  };
   v.onhover=hover;
   bindUI();
   $('places').onclick=e=>{const b=e.target.closest('button');if(b)gotoSpot(b.dataset.spot)};

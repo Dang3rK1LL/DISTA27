@@ -45,6 +45,22 @@ internet. On a smaller laptop use full screen.
    two fingers to zoom and turn. The compass resets north. **H**
    hides or restores the controls. **?** lists the keyboard controls.
 
+On a train or link, the buttons beside the profile (or **[** and **]**)
+step through the points selected in the dropdown. Choose **Stops** for
+published timetable calls, **Signals** for documented chainages in this
+direction or **Grades** for the centres of signed gradient intervals.
+The speed button opens the corresponding section and its references.
+Selecting a stop or chainage above the graph opens its details. **Escape**
+restores the previous route, distance and camera. Follow moves the camera
+with the distance slider. The pointer represents a location chosen by the
+viewer. It has no simulated train position or running time.
+
+For example, on Déli → Kelenföld, step to **25+78** and reverse. That
+point is 2,578 m into the drawing in one direction and 1,522 m into it
+from the other end. The next documented block changes from 942 m to
+715 m. Only the chainages are published. Their positions on the
+representative alignment are estimates.
+
 ## What the layers mean
 
 * The date is a service day of the saved MÁV GTFS, version

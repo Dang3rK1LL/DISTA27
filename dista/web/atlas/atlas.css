@@ -204,10 +204,21 @@ dialog h3{margin-top:16px}
 #section{position:fixed;bottom:40px;left:calc(var(--pad) + var(--panel) + (100vw - var(--panel) - 2*var(--pad))*0.5);
   transform:translateX(-50%);padding:12px 18px;width:min(670px,calc(100vw - var(--panel) - 140px))}
 .route #places{display:none}
-.route #status{bottom:188px}
+.route #status{bottom:calc(50px + var(--profile-height,184px))}
+.routeStep{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.routeStep button{font-size:13px;min-height:30px;padding:0 6px}
+.routeStep [data-jump]{background:#edf1ef;width:31px;height:31px;flex-shrink:0}
+.routeStep [data-jump]:hover:not(:disabled){background:#dce4df}
+.routeStep svg{width:15px;height:15px}
+#openPoint{flex:1;min-width:0;justify-content:start;padding-left:4px;gap:3px}
+#openPoint span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#openPoint svg{width:13px;color:var(--sub)}
+#steps{padding:4px 3px;border:0;border-radius:6px;background:white;font-size:12px;cursor:pointer}
 .profileTop{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--sub)}
 .profileTop b{font-size:14px;color:var(--ink)}
-.profileTop button{margin-left:auto;min-height:28px;gap:6px;font-size:12px}
+.profileTop button{min-height:28px;gap:6px;font-size:12px}
+#follow{margin-left:auto}
+#speedAt{padding:0 4px;color:#424d4d}
 .profileTop svg{width:15px;height:15px}
 .plot{position:relative;height:70px;margin:4px 0 7px}
 .plot canvas,.plot input{position:absolute;inset:0;width:100%;height:100%;margin:0}
@@ -256,7 +267,16 @@ dialog input:not([type=checkbox]){background:white;border:1px solid var(--line);
 }
 @media(max-width:764px){
   #section{bottom:28px;left:12px;width:calc(100vw - 24px);transform:none;padding:9px 13px}
-  .route #panel{bottom:145px;max-height:min(30vh,220px)}
+  .route #panel{bottom:calc(38px + var(--profile-height,164px));max-height:min(35dvh,310px);overflow-y:auto;scrollbar-width:thin}
+  .route #panel .scroll{overflow:visible;flex-shrink:0}
+  .route #panel .title h1{font-size:22px}
+  .route #panel .title{padding-top:10px;padding-bottom:8px}
+  .routeStep{gap:4px}
+  .routeStep button{font-size:12px}
+  #steps{max-width:92px;font-size:11px}
+  #heightAt{display:none}
+  #speedAt{font-size:11px}
+  .profileTop{white-space:nowrap}
   .plot{height:43px}
   .profileTop{font-size:11px;gap:8px}
   .profileTop b{font-size:12px}
@@ -276,4 +296,12 @@ dialog input:not([type=checkbox]){background:white;border:1px solid var(--line);
   .panelFoot,#nav #compass{display:none}
   .route #panel .title h1{font-size:22px}
   .route #panel .title .caption{display:none}
+}
+@media(max-width:365px){
+  #gradeAt{font-size:10px}
+  .profileTop{gap:4px}
+  #follow{font-size:10px}
+}
+@media(min-width:765px) and (max-width:990px){
+  #heightAt{display:none}
 }

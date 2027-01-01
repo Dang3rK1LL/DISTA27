@@ -1,8 +1,8 @@
 import {clamp,closest,mix,inside} from './geography.js';
 import {deckHeight} from './crossings.js';
+import {chainage} from './route.js';
 
 const graphite='#242e31',vermilion='#c7482a';
-export const chainage=value=>Math.floor(value/100)+'+'+String(value%100).padStart(2,'0');
 export const displayName=s=>s.name.replace(/^Budapest-/,'');
 export const signalTitle=s=>(s.kind==='unspecified'?'Signal point':s.kind.replaceAll('_',' '))+(s.ref?' · '+s.ref:'');
 
