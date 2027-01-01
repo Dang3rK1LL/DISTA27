@@ -1,6 +1,7 @@
 import {Parts} from './shapes.js';
 import {along,clamp,closest,delta,mix} from './geography.js';
 import {portalModel,bridgeModel,bufferStop,tableModel} from './structures.js';
+import {nearStreet} from './crossings.js';
 
 const steel='#525c61', metal='#879194', concrete='#b9bdbb';
 
@@ -93,6 +94,7 @@ function electrification(parts,opt,rail,lo,hi) {
     const gap=rail.kind==='tram'?2.6:3.25;
     for(const s of [gap,-gap]){
       const rx=x+dx*s,rz=z+dz*s;
+      if(opt.streets&&nearStreet(opt.streets,rx,rz,.85))continue;
       if(opt.trackGrid.near(rx,rz,2.2).some(l=>l!==rail&&!l.tunnel&&closest(l,rx,rz).dist<2.2))continue;
       parts.block(x+dx*s,y+3.9,z+dz*s,.23,7.8,.26,metal,a);
       parts.block(x+dx*s*.45,y+7,z+dz*s*.45,.17,.14,gap+.45,steel,a);

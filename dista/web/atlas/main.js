@@ -13,7 +13,7 @@ const time=t=>pad(Math.floor(t/3600))+':'+pad(Math.floor((t%3600)/60));
 const dayText=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const place=id=>net.stations.get(id).name;
 const dateRange=['2025-12-01','2026-09-27'];
-const layers={tracks:'Tracks',tunnels:'Tunnel traces & markers',stations:'Station names',signals:'Mapped signals',posts:'Published chainages',relief:'Terrain relief',buildings:'Buildings & trees',train:'Stationary scale train'};
+const layers={tracks:'Tracks',tunnels:'Tunnel traces & markers',crossings:'Road bridges & level crossings',stations:'Station names',signals:'Mapped signals',posts:'Published chainages',relief:'Terrain relief',buildings:'Buildings & trees',train:'Stationary scale train'};
 let net,v,active,tab='departures',clock=7*3600+30*60,bookmark='',profile,reverse=false;
 const historyStack=[];
 const panel=$('panel');
@@ -106,6 +106,7 @@ function select(item,callIndex){
   else if(item.type==='post')panel.innerHTML=postCard(item);
   else if(item.type==='tunnel')panel.innerHTML=tunnelCard(item);
   else if(item.type==='table')panel.innerHTML=tableCard(item);
+  else if(item.type==='overpass'||item.type==='crossing')panel.innerHTML=crossingCard(item);
   else if(item.type==='rail'||item.type==='platform')panel.innerHTML=trackCard(item);
   v.layout();
 }
@@ -133,6 +134,8 @@ function stationTracks(s){
   const tunnels=[...new Set(s.links.flatMap(alongLink))];
   const tables=v.geo.tables.near(...s.p,1500).filter(t=>delta(t.p,s.p)<=1500)
     .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
+  const bridges=v.geo.streets.near(...s.p,750).filter(t=>t.type==='overpass'&&delta(t.p,s.p)<=750)
+    .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
   const t=s.links.map(l=>{
     const next=l.a===s.id?l.b:l.a;
     return listRow('link',l.id,place(next),lineName(l)+' · '+trackName(l)+' · '+km(l.metres),l.road?.speed?limitLabel(l.road):'');
@@ -147,6 +150,7 @@ function stationTracks(s){
   return `<div class="scroll details"><h3>Adjacent links</h3>${t}
     <p class="caption">Choose a link for speeds, block lengths and the distance profile.</p>
     ${tunnels.length?'<h3>Tunnels along these links</h3>'+tunnels.map(tunnelRow).join(''):''}
+    ${bridges.length?'<h3>Overpasses within 750 m</h3>'+bridges.map(t=>listRow('overpass',t.id,bridgeName(t),roadKind(t)+' · way '+t.id,Math.round(delta(t.p,s.p))+' m')).join(''):''}
     ${tables.length?'<h3>Yard equipment within 1.5 km</h3>'+tables.map(t=>listRow('table',t.id,tableName(t),t.connections.length+' mapped track ends',Math.round(delta(t.p,s.p))+' m')).join(''):''}
     ${rows.length?'<h3>Station instructions</h3><div class="refs">'+rows.join('')+'</div>':''}
     <h3>Mapped equipment nearby</h3>
@@ -300,7 +304,28 @@ function trackCard(l){
     <p class="caption">${platform?'The timetable does not assign a service to this particular platform.':'A map tag describes an individual piece of track. Operational speeds and signal spans come from separate line references.'}</p>
     ${osmLink('way',l.id)}
     ${l.ends?.map(endDetails).join('')||''}
+    ${l.overpasses?.map(t=>listRow('overpass',t.id,bridgeName(t),roadKind(t)+' above this track')).join('')||''}
     ${related.length?'<h3>Nearby timetable links</h3><p class="caption">Proximity does not establish a train’s assigned track.</p>'+related.map(q=>listRow('link',q.id,place(q.a)+' – '+place(q.b),lineName(q))).join(''):''}</div>`;
+}
+const footways=['footway','steps','corridor','pedestrian','path'];
+const roadKind=t=>footways.includes(t.kind)?'Footbridge':t.kind==='cycleway'?'Cycle bridge':'Road bridge';
+const bridgeName=t=>t.name||roadKind(t);
+function crossingCard(t){
+  const bridge=t.type==='overpass';
+  const tracks=bridge?t.below:t.rails;
+  const label=bridge?roadKind(t):'Level crossing';
+  const deli=bridge&&t.id===60255961;
+  return heading(bridge?'Above the railway':'At rail level',bridge?bridgeName(t):label,coord(degrees(...t.p)))+
+    `<div class="scroll details">
+    ${bridge?info('Mapped segment',Math.round(t.length)+' m est.')+info('Type',label):info('Map tag',t.kind.replaceAll('_',' '))}
+    <p class="caption">${bridge?'A mapped bridge crosses the railway here. Street connections follow the map. Heights, approach slopes, widths and supports are illustrative.':'The road and rail share a crossing node. Its surface is illustrative. Barrier positions and operating rules are unknown.'}</p>
+    ${deli?'<p class="caption">The station instructions identify the Márvány utca overpass by points 48 and 34.</p>'+source('MÁV · Budapest-Déli · p. 16','https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli_0.pdf#page=16'):''}
+    ${bridge?osmLink('way',t.id):osmLink('node',t.id)+osmLink('way',t.road)}
+    ${t.ends?.map(e=>`<p class="caption">${e.kind==='unresolved'?'No connecting street is mapped at this end.':('This end meets a mapped '+esc(e.kind)+'.')}</p>
+        ${osmLink('node',e.node)}${e.way?osmLink('way',e.way):''}`).join('')||''}
+    <h3>Mapped railway segments</h3>
+    ${tracks.map(k=>listRow('rail',k,railName(v.geo.ways.get(k)),'OpenStreetMap · way '+k)).join('')}
+    </div>`;
 }
 function tableName(t){
   return t.kind==='turntable'?'Turntable':'Transfer table';
@@ -397,6 +422,11 @@ function openLink(l,origin){
 }
 function centre(){
   if(!active){v.frame(v.geo.border);return;}
+  if(active.type==='overpass'){
+    const angle=along(active,active.length*.5)[2];
+    v.jump(active.p,Math.max(114,active.length*1.72),active.id===60255961?.49:Math.PI-angle+.36,.49);return;
+  }
+  if(active.type==='crossing'){v.jump(active.p,65,.4,.69);return;}
   if(active.type==='table'){v.jump(active.p,Math.max(88,active.size*2.35),.9,.8);return;}
   if(v.path){v.frame(v.path.legs.flatMap(leg=>leg.l.pts));profile.track(false);return;}
   if(active.type==='link'){v.frame(active.pts);profile.track(false);return;}
@@ -448,6 +478,10 @@ function hover(item,x,y){
     sub=(t.record?t.record.length_m+' m · ':'')+(item.tunnel?'View portal':'Underground track');
   }else if(item.type==='table'){
     title=tableName(item);sub=item.connections.length+' mapped track ends';
+  }else if(item.type==='overpass'){
+    title=bridgeName(item);sub=roadKind(item)+' · way '+item.id;
+  }else if(item.type==='crossing'){
+    title='Level crossing';sub='OpenStreetMap · node '+item.id;
   }else if(item.type==='rail'||item.type==='platform'){
     title=railName(item);sub='Mapped '+(item.type==='rail'?'track':'platform')+' · '+item.id;
   }
@@ -497,6 +531,7 @@ function guide(){
     <h3>Explore the atlas</h3>
     ${listRow('demo','3639','Déli · station','Select a departure to see its calling pattern.')}
     ${listRow('tunnel','8074705','Déli · Kis-Gellért-hegyi alagút','Visit both ends of the double-track tunnel.')}
+    ${listRow('overpass','60255961','Déli · Márvány utca','Look down the tracks under the road bridge.')}
     ${listRow('demo','signal','Déli → Kelenföld · signals','Inspect the 715 m and 942 m open-line blocks.')}
     ${listRow('demo','3644','Bicske · gradients','Use Track view and drag the distance cursor.')}
     ${listRow('table','246853701','Budapest · turntable','Follow the track ends around the pit.')}
@@ -560,10 +595,13 @@ function search(){
     clean(tunnelTitle(t)+' '+t.title+' tunnel alagút').includes(term)).slice(0,7):[];
   const tables=term?v.geo.tables.all.filter(t=>String(t.id)===term||clean(tableName(t)+' '+(t.kind==='turntable'?'fordítókorong':'tolópad')).includes(term))
     .sort((a,b)=>delta(a.p,[v.pose.x,v.pose.z])-delta(b.p,[v.pose.x,v.pose.z])):[];
+  const bridges=term.length>=3?[...v.geo.overpasses.values()].filter(t=>String(t.id)===term||clean(bridgeName(t)+' '+roadKind(t)+' felüljáró').includes(term))
+    .sort((a,b)=>delta(a.p,[v.pose.x,v.pose.z])-delta(b.p,[v.pose.x,v.pose.z])).slice(0,20):[];
   const row=(t,key,label,note)=>`<button data-${key}="${esc(t.id)}">${icon(key==='trip'?'train':'station')}<span>${esc(label)}<small>${esc(note)}</small></span></button>`;
   menu.innerHTML=byName.slice(0,services.length?6:14).map(s=>row(s,'station',s.name,s.board.length?s.board.length+' calls':'Operating point')).join('')+
     tunnels.map(t=>row(t,'tunnel',tunnelTitle(t),'Tunnel · '+(t.record?t.record.length_m+' m':'Mapped'))).join('')+
     tables.map(t=>row(t,'table',tableName(t)+' · '+t.id,t.connections.length+' mapped track ends · '+km(delta(t.p,[v.pose.x,v.pose.z]))+' away')).join('')+
+    bridges.map(t=>row(t,'overpass',bridgeName(t),roadKind(t)+' · '+km(delta(t.p,[v.pose.x,v.pose.z]))+' away')).join('')+
     services.map(t=>row(t,'trip',t.name,time(t.calls[0][2])+' · '+place(t.calls[0][0])+' → '+place(t.calls.at(-1)[0]))).join('')||
     '<p class="pad">No match for this service day.</p>';
 }
@@ -618,6 +656,11 @@ function bindUI(){
     if(data.do)action(data.do);
     else if(data.tab){tab=data.tab;select(active);}
     else if(data.station)inspect(net.stations.get(data.station));
+    else if(data.overpass){
+      if($('dialog').open)$('dialog').close();
+      if(!v.layers.crossings)v.setLayer('crossings',true);
+      inspect(v.geo.overpasses.get(+data.overpass));
+    }
     else if(data.table){
       if($('dialog').open)$('dialog').close();
       inspect(v.geo.byTable.get(+data.table));

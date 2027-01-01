@@ -68,6 +68,7 @@ def portable(data):
         "grid.json.gz",
         "relief.bin.gz",
         "rail.json.gz",
+        "crossings.json.gz",
         "land.png",
         "water.json.gz",
         "towns.json.gz",

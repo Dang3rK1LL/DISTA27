@@ -113,10 +113,10 @@ export async function schedule(day=''){
 }
 
 export async function geography() {
-  const [grid,relief,land,rail,cover,water,towns,roads]=await Promise.all([
+  const [grid,relief,land,rail,cover,water,towns,roads,crossings]=await Promise.all([
     packed('grid.json'),packed('relief.bin'),resource('land.json').then(r=>r.json()),
     packed('rail.json'),resource('land.png').then(r=>r.blob()).then(blob=>createImageBitmap(blob)),
-    packed('water.json'),packed('towns.json'),packed('roads.json')
+    packed('water.json'),packed('towns.json'),packed('roads.json'),packed('crossings.json')
   ]);
   if(grid.width*grid.height!==relief.length)throw Error('Incomplete elevation layer');
   const height=(x,z)=>{
@@ -148,6 +148,33 @@ export async function geography() {
     device.p=[(x0+x1)/2,(z0+z1)/2];
     device.size=Math.max(x1-x0,z1-z0);
     byTable.set(id,device);
+  }
+  const streets=new Grid(250),overpasses=new Map(),grade=new Grid(250),junctions=new Grid(250);
+  for(const [id,x,z,width,h] of crossings.junctions){
+    const p=[x/10,z/10];
+    junctions.add({id,p,width,lift:h/1000},[p]);
+  }
+  for(const [id,name,kind,width,walk,below,raw] of crossings.streets){
+    const pts=[],lift=[];
+    for(let i=0;i<raw.length;i+=3){
+      pts.push([raw[i]/10,raw[i+1]/10]);
+      lift.push(raw[i+2]/1000);
+    }
+    const street=streets.add(lineString(pts,{id,name,kind,width,walk,below,lift}),pts);
+    if(below.length){
+      street.type='overpass';
+      street.p=along(street,street.length*.5).slice(0,2);
+      overpasses.set(id,street);
+      for(const key of below)(ways.get(key).overpasses||=[]).push(street);
+    }
+  }
+  for(const [id,node,side,kind,way] of crossings.ends){
+    const bridge=overpasses.get(id);
+    (bridge.ends||=[]).push({node,side,kind,way});
+  }
+  for(const [id,x,z,angle,width,road,rails,kind] of crossings.grade){
+    const p=[x/10,z/10];
+    grade.add({id,p,angle,width,road,rails,kind,type:'crossing'},[p]);
   }
   for(const [node,way,end,kind,connections] of rail.terminals){
     const line=ways.get(way);
@@ -183,7 +210,7 @@ export async function geography() {
   }
   const border=land.hungary.map(p=>project(...p));
   const within=countryMask(border);
-  return {tracks,ways,tunnels,portals,tables,byTable,platforms,signals,towns,lakes,cover,border,height,within,roads,
+  return {tracks,ways,tunnels,portals,tables,byTable,streets,overpasses,grade,junctions,platforms,signals,towns,lakes,cover,border,height,within,roads,
     water:{west:water.west,north:water.north,pitch:water.pitch}};
 }
 

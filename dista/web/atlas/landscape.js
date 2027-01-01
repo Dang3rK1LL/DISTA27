@@ -10,7 +10,7 @@ export function neighbourhood(geo,x,z,radius) {
       if(!group)continue;
       for(const [kind,value,raw] of group){
         const dist=Math.hypot(raw[0]-x,raw[1]-z);
-        if(dist>radius+(kind==='r'||kind==='f'||kind==='p'?950:180))continue;
+        if(dist>radius+(['r','h','f','p'].includes(kind)?950:180))continue;
         const pts=unpack(raw);
         let box=null;
         if(kind==='b'||kind==='s'){
@@ -66,7 +66,8 @@ function printMap(geo,opt,town) {
       for(let j=Math.floor((z-radius)/5000);j<=Math.floor((z+radius)/5000);j++){
         const group=geo.roads[i+','+j];
         if(!group)continue;
-        for(const [width,raw] of group){
+        for(const [width,raw,overpass] of group){
+          if(overpass&&opt.streets&&range<=2200)continue;
           if(Math.abs(width)<minWidth)continue;
           ctx.beginPath();path(unpack(raw));
           ctx.strokeStyle=width<0?'#99bcc7':width>7?'#fffef9':'#f6f7f5';
@@ -92,6 +93,7 @@ function printMap(geo,opt,town) {
   }
   for(const edge of [true,false]){
     for(const kind of ['r','h'])for(const {pts,value} of town[kind]){
+      if(kind==='h'&&opt.streets&&range<=2200)continue;
       if(value<3&&range>1500)continue;
       ctx.strokeStyle=edge?'#c5c9c6':value>=7?'#fafaf7':value>=4?'#f6f7f4':'#efefed';
       ctx.lineWidth=value+(edge?1.45:0);

@@ -13,6 +13,7 @@ from math import ceil, floor, hypot
 from pathlib import Path
 
 from scripts.atlas_data import DEST, MAP, PBF, project, save, source
+from scripts.crossings import WIDTHS, width
 
 # Ground cover at roughly 75 m spacing, plus detailed station surroundings.
 WEST, NORTH, RES = -270000, -165000, 75
@@ -93,6 +94,14 @@ def compress(points, tolerance):
     return output
 
 
+def crossing_roads():
+    with gzip.open(DEST / "crossings.json.gz") as f:
+        layer = json.load(f)
+    decks = {r[0] for r in layer["streets"] if r[5]}
+    nearby = {r[0] for r in layer["streets"]} | {r[5] for r in layer["grade"]}
+    return decks, nearby
+
+
 def town(folder):
     """Keep local streets, buildings and individual mapped trees near stations."""
     import osmium
@@ -113,21 +122,7 @@ def town(folder):
         layers[key].append([code, data, coords])
         counts[code] += 1
 
-    streets = {
-        "motorway": 11,
-        "trunk": 10,
-        "primary": 9,
-        "secondary": 8,
-        "tertiary": 7,
-        "unclassified": 5,
-        "residential": 5,
-        "living_street": 4,
-        "service": 3,
-        "pedestrian": 5,
-        "cycleway": 2,
-        "footway": 2,
-        "path": 1,
-    }
+    decks, approaches = crossing_roads()
     reader = (
         osmium.FileProcessor(source(folder, PBF))
         .with_locations("sparse_mem_array")
@@ -166,14 +161,14 @@ def town(folder):
             )
             data = local_height(t)
         elif road:
-            if road.removesuffix("_link") not in streets or t.get("tunnel") == "yes":
+            if road.removesuffix("_link") not in WIDTHS or t.get("tunnel") == "yes":
                 continue
-            if not near(p):
+            if o.id not in approaches and not near(p):
                 last = o.nodes[-1].location
                 if not last.valid() or not near(project(last.lon, last.lat)):
                     continue
-            code = "h" if t.get("bridge") in ("yes", "viaduct") else "r"
-            data = streets[road.removesuffix("_link")]
+            code = "h" if o.id in decks else "r"
+            data = width(t)
         elif t.get("waterway") in ("river", "stream", "canal"):
             if not near(p):
                 continue
@@ -209,6 +204,22 @@ def town(folder):
         else:
             continue
         pts = [project(n.lon, n.lat) for n in o.nodes if n.location.valid()]
+        if code in ("r", "h"):
+            # A road can run for kilometres with a crossing in the middle.
+            # Tile short overlapping sections, so looking at the railway
+            # never requires being close to the road's first mapped node.
+            run = pts[:1]
+            for a, b in pairwise(pts):
+                length = hypot(a[0] - b[0], a[1] - b[1])
+                steps = max(1, ceil(length / 425))
+                for j in range(1, steps + 1):
+                    q = (a[0] + (b[0] - a[0]) * j / steps, a[1] + (b[1] - a[1]) * j / steps)
+                    if len(run) > 1 and hypot(run[0][0] - q[0], run[0][1] - q[1]) > 475:
+                        add(code, data, compress(run, 0.7))
+                        run = run[-1:]
+                    run.append(q)
+            add(code, data, compress(run, 0.7))
+            continue
         coords = compress(pts, 0.7 if building else 4 if code in ("p", "f") else 1.65)
         if building and len(coords) < 8:
             continue
@@ -302,6 +313,7 @@ def roads(folder):
     """Keep the wider street network legible between the station and national scales."""
     import osmium
 
+    decks, _ = crossing_roads()
     classes = {
         "motorway": 13,
         "trunk": 11,
@@ -330,7 +342,10 @@ def roads(folder):
         line = compress(pts, 5 if abs(width) > 5 else 8)
         if len(line) < 4:
             continue
-        cells[f"{line[0] // 5000},{line[1] // 5000}"].append([width, line])
+        record = [width, line]
+        if way.id in decks:
+            record.append(True)
+        cells[f"{line[0] // 5000},{line[1] // 5000}"].append(record)
     save("roads.json", cells)
 
 

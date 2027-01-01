@@ -88,6 +88,37 @@ internet. On a smaller laptop use full screen.
   the timetable only. The infrastructure layers are a research snapshot.
   No track shown here should be used for navigation or operations.
 
+## Roads over the tracks
+
+Open **? → Déli · Márvány utca**. The Budapest-Déli station instructions
+identify this road overpass by points 48 and 34
+([p. 16](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli_0.pdf#page=16),
+also [p. 20 in the other archived copy](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli.pdf#page=20)).
+The [bridge segment](https://www.openstreetmap.org/way/60255961) shares
+nodes 436615309 and 748766984 with streets 25427610 and 60255927.
+The map uses those junctions, including side streets, to carry the
+road down to the ground. It never stretches a deck towards a nearby road.
+
+The crossing layer checks the 1 January 2026 Hungary extract. It contains
+731 tagged road, pedestrian and cycle bridge **ways** above lower rail
+lines. One bridge may have several ways. Of 1,462 ends, 1,451 meet an
+adjoining street or path at the same modelled height. The
+[11 reviewed endpoints](../data/cartography/bridge_ends.csv) include
+seven on building outlines, a lift, a platform and two ends of one
+service span near the M19 with no verified adjoining street. Those ends
+stay visible. No road is invented. Other contextual roads remain on the
+surface. Road tunnels do not become overpasses. The 13,846 crossing
+panels require a crossing tag and a shared surface rail and street node.
+Some crossings have several nodes, one per intersected track.
+
+The 7.95 m offset and smooth descent to the ground are **drawing estimates**.
+The distance to the nearest deck follows the connected street network.
+The illustrative transition runs for 14 m on steps, 42 m on footways,
+124 m on major roads and 85 m otherwise, or less if a level crossing
+intervenes. Relative layers establish order only. Piers, walls, widths,
+barrier details and clearances are illustrative. No height here determines
+a track gradient, a signal rule or whether a train may pass.
+
 ## Rebuilding the layers
 
 The finished files are checked into `data/cartography/atlas`. The
@@ -99,6 +130,7 @@ to open the viewer.
 ```powershell
 python -m scripts.verify_sources --pages
 python -m scripts.atlas_data
+python -m scripts.crossings
 python -m scripts.scenery
 ```
 

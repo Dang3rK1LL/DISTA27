@@ -1,11 +1,13 @@
 import {Parts,noise,choose} from './shapes.js';
 import {delta,closest,inside} from './geography.js';
+import {nearStreet} from './crossings.js';
 
 const leaves=['#7b9980','#91a889','#91aa91','#abc098','#88a397','#9fb796'];
 const facades=['#edece5','#f2f2ef','#ecedea','#ecece6','#e8e8e6'];
 const roofs=['#d0d1cb','#cccdc9','#dddfdc','#d6d5cf','#e9e9e1','#d4c8bd'];
 
 function tree(batch,opt,x,z) {
+  if(opt.streets&&nearStreet(opt.streets,x,z,1.9))return;
   if(opt.trackGrid.near(x,z,4).some(l=>!l.tunnel&&closest(l,x,z).dist<3.6))return;
   const size=noise(x,z),h=4+6*size,y=opt.alt(x,z);
   if(opt.range<1150)batch.block(x,y+h*.24,z,.34,h*.51,.34,'#827970');
@@ -72,10 +74,6 @@ export function townModel(opt,town) {
         tree(batch,opt,u,v);count++;
       }
     }
-  }
-  for(const {pts,value,dist} of town.h)if(dist<opt.detail){
-    batch.ribbon(pts,value+1,(x,z)=>opt.alt(x,z)+5.5,'#868e91');
-    batch.ribbon(pts,value,(x,z)=>opt.alt(x,z)+5.58,'#dddeda');
   }
   return batch.finish();
 }

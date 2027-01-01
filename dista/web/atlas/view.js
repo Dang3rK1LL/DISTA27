@@ -3,6 +3,7 @@ import {clamp,delta,mix,wrap} from './geography.js';
 import {dispose} from './shapes.js';
 import {terrain,neighbourhood} from './landscape.js';
 import {townModel} from './town.js';
+import {crossingModel} from './crossings.js';
 import {railModel,trainModel,displayTrack} from './railway.js';
 import {drawOverlay,pick} from './overlay.js';
 
@@ -27,7 +28,7 @@ export class MapView {
     this.light.shadow.normalBias=.09;
     this.light.shadow.bias=-.00015;
     this.scene.add(new T.HemisphereLight(0xf6faff,0xd1dadc,1.64),this.light,this.light.target);
-    this.layers={tracks:true,tunnels:true,stations:true,signals:true,posts:true,buildings:true,relief:true,train:true};
+    this.layers={tracks:true,tunnels:true,crossings:true,stations:true,signals:true,posts:true,buildings:true,relief:true,train:true};
     this.hits=[];this.matrix=new T.Matrix4();this.pointers=new Map();
     this.keys=new Set();this.selected=null;this.station=null;
     this.resize();
@@ -62,6 +63,7 @@ export class MapView {
     const detail=Math.min(1700,range*1.52+90);
     const tracks=range<=7500&&this.layers.tracks?this.geo.tracks.near(...center,r):[];
     return {range,x:center[0],z:center[1],r,detail,tracks,factor,signals:this.layers.signals,
+      streets:this.layers.crossings?this.geo.streets:null,
       buildings:this.layers.buildings,trackGrid:this.geo.tracks,covers:tracks.filter(t=>t.cover),
       alt:(u,v)=>(this.geo.height(u,v)-100)*factor*(range>=70000?this.geo.within(u,v):1)};
   }
@@ -77,6 +79,7 @@ export class MapView {
     const world=new T.Group();
     world.add(terrain(this.geo,opt,town));
     if(opt.range<=2200&&this.layers.buildings)world.add(townModel(opt,town));
+    if(opt.range<=2200&&opt.streets)world.add(crossingModel(this.geo,opt));
     if(opt.range<=4000&&this.layers.tracks)world.add(railModel(this.geo,opt));
     if(this.world)dispose(this.world);
     this.scene.add(world);
@@ -114,7 +117,7 @@ export class MapView {
   }
   setLayer(k,value){
     this.layers[k]=value;
-    if(['relief','tracks','buildings','signals'].includes(k))this.updateWorld(true);
+    if(['relief','tracks','buildings','signals','crossings'].includes(k))this.updateWorld(true);
     if(k==='train')this.updateTrain();
     this.invalidate();
   }
@@ -154,16 +157,16 @@ export class MapView {
     p.z+=dz*c-dx*s;
     this.bound(p);
   }
-  groundAt(px,py){
+  groundAt(px,py,height=0){
     const ndc=new T.Vector2(px/this.w*2-1,1-py/this.h*2);
     const ray=new T.Raycaster();
     ray.setFromCamera(ndc,this.camera);
     const dest=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0));
-    let y=this.opt.alt(this.pose.x,this.pose.z);
+    let y=this.opt.alt(this.pose.x,this.pose.z)+height;
     for(let i=0;i<4;i++){
       plane.constant=-y;
       if(!ray.ray.intersectPlane(plane,dest))return null;
-      y=this.opt.alt(dest.x,dest.z);
+      y=this.opt.alt(dest.x,dest.z)+height;
     }
     return [dest.x,dest.z];
   }

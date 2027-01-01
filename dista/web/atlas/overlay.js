@@ -1,4 +1,5 @@
 import {clamp,closest,mix,inside} from './geography.js';
+import {deckHeight} from './crossings.js';
 
 const graphite='#242e31',vermilion='#c7482a';
 export const chainage=value=>Math.floor(value/100)+'+'+String(value%100).padStart(2,'0');
@@ -274,10 +275,26 @@ export function pick(v,x,y){
     if(dist<hit.r&&dist<best){nearest=hit.item;best=dist;}
   }
   if(nearest)return nearest;
-  if(!v.layers.tracks||!v.opt)return null;
+  if(!v.opt)return null;
   const where=v.groundAt(x,y);
   if(!where)return null;
   const radius=v.metres*14/Math.sin(v.pose.pitch);
+  if(v.layers.crossings&&v.pose.d<1600){
+    // At low pitch the elevated deck projects far from the ground below.
+    const elevated=v.groundAt(x,y,deckHeight+.045);
+    if(elevated)for(const s of v.geo.streets.near(...elevated,20+radius)){
+      if(s.type!=='overpass')continue;
+      const hit=closest(s,...elevated);
+      if(hit.dist<Math.max(s.width*.5,radius*.48)&&hit.dist<best){nearest=s;best=hit.dist;}
+    }
+    if(nearest)return nearest;
+    if(v.layers.tracks&&v.pose.d<920)for(const g of v.geo.grade.near(...where,5+radius)){
+      const d=Math.hypot(g.p[0]-where[0],g.p[1]-where[1]);
+      if(d<Math.max(1.7,radius*.6)&&d<best){nearest=g;best=d;}
+    }
+    if(nearest)return nearest;
+  }
+  if(!v.layers.tracks)return null;
   // Select a real track or platform when individual yard roads resolve.
   if(v.pose.d<2100){
     const near=Math.max(radius,2);
