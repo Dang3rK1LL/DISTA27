@@ -44,3 +44,32 @@ only those four pairs. No rule elevates a main line over every tram.
 Original publications are retained locally under `evidence/references/`.
 [Source files](source-files.csv) records their URLs and hashes together
 with the OSM extract and relief tiles.
+
+## Reviewing unexpected intersections
+
+Two bounded corrections to the January drawing use archived OpenStreetMap
+XML. The original source extract, route lengths and simulation remain intact.
+
+* At Ferencváros, [switch 733, node history](https://www.openstreetmap.org/node/1444211007/history)
+  shows the January position in version 5, roughly 364 m away from the
+  corrected version 6 of 4 April 2026. All four archived way snapshots
+  (131174470, 1026752732, 1026752733, 1027041400) have the same revised
+  node. Replacing just that point removes 12 spurious over/under pairs
+  and 19 apparent same-level intersections.
+* At Csengele the [line 140 geometry](https://www.openstreetmap.org/way/156546582/history)
+  and the September 2026 [siding revision](https://www.openstreetmap.org/way/1309354455/history)
+  agree on shared switches. Use only the interval bounded by nodes
+  12124485613 and 12124485604, sidings 1309354455 and 1309354456, yard
+  way 1309354457 and the three corresponding crossing nodes on path
+  851994263. Reverse the newer main line fragment to retain the original
+  traversal order. Two apparent intersections disappear. Preserve all
+  original node IDs, including on the pedestrian path.
+
+The [revision table](../scripts/atlas_revisions.py) pins each way and its
+limits. The original XML files and the historical node versions are
+saved under `evidence/references/`. The source file manifest includes the
+six other way snapshots checked. We found no evidence for a grade
+separation on spur pairs 147659519/844534917 and 586636694/586636698. Tram ways
+785624054/1165420153 have an apparent crossing at decimetre drawing
+precision. All three are labelled unresolved on inspection. They acquire
+no switch, new route or invented vertical order.

@@ -13,6 +13,7 @@ from math import atan2, ceil, floor, hypot
 from pathlib import Path
 
 from scripts.atlas_data import MAP, PBF, project, save, source
+from scripts.atlas_revisions import corrected
 
 WIDTHS = {
     "motorway": 11,
@@ -47,8 +48,9 @@ ROAD_TAGS = (
 RAIL_TYPES = {"rail", "narrow_gauge", "tram", "light_rail"}
 
 
-def points(way):
-    return [(n.ref, *project(n.lon, n.lat)) for n in way.nodes if n.location.valid()]
+def points(way, file):
+    pts = [(n.ref, *project(n.lon, n.lat)) for n in way.nodes if n.location.valid()]
+    return corrected(file.parents[1], way.id, pts)
 
 
 def roadway(t):
@@ -82,7 +84,11 @@ def collect(file):
         elif obj.is_way() and len(obj.nodes) > 1:
             if kind in RAIL_TYPES:
                 if t.get("tunnel") != "yes":
-                    rails[obj.id] = (t.get("layer", ""), t.get("bridge", "no") != "no", points(obj))
+                    rails[obj.id] = (
+                        t.get("layer", ""),
+                        t.get("bridge", "no") != "no",
+                        points(obj, file),
+                    )
             elif t.get("bridge") in (
                 "yes",
                 "viaduct",
@@ -92,7 +98,7 @@ def collect(file):
                 "cantilever",
                 "movable",
             ) and roadway(t):
-                bridges[obj.id] = (road_tags(t), points(obj))
+                bridges[obj.id] = (road_tags(t), points(obj, file))
     return rails, bridges, crossings
 
 
@@ -167,7 +173,7 @@ def road_details(file, bridges, decks, crossings):
         cross = any(node.ref in crossings for node in obj.nodes)
         if not near and not cross and obj.id not in decks:
             continue
-        record = (road_tags(obj.tags), points(obj))
+        record = (road_tags(obj.tags), points(obj, file))
         if len(record[1]) < 2:
             continue
         if cross:

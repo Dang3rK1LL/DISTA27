@@ -14,6 +14,7 @@ from math import atan2, degrees
 from pathlib import Path
 
 from dista.gtfs import DEFAULT_DATA
+from scripts.atlas_revisions import REVISED, corrected, identifier
 from scripts.structures import register, tunnel_groups
 
 MAP = DEFAULT_DATA / "cartography"
@@ -193,7 +194,9 @@ def railway(folder):
             continue
         if any(not n.location.valid() for n in feature.nodes):
             raise ValueError(f"Incomplete geometry on way {feature.id}")
-        nodes = [(n.ref, *project(n.lon, n.lat)) for n in feature.nodes]
+        nodes = corrected(
+            folder, feature.id, [(n.ref, *project(n.lon, n.lat)) for n in feature.nodes]
+        )
         if len(nodes) < 2:
             continue
         # Decimetres keep the two rails and turnout geometry visible up close.
@@ -274,6 +277,7 @@ def railway(folder):
     save(
         "rail.json",
         dict(
+            revisions={k: identifier(k) for k in sorted(REVISED)},
             ways=ways,
             platforms=platforms,
             signals=list(signals.values()),
