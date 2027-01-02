@@ -2,8 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessNote, directTrains, readClock } from '../dista/web/atlas/journeys.js';
-import { atPoint, evidence, stepAt } from '../dista/web/atlas/route.js';
+import { atPoint, evidence, linkGrades, spanMarks, stepAt } from '../dista/web/atlas/route.js';
 import { network, tripPath } from '../dista/web/atlas/geography.js';
+import { find } from '../dista/web/atlas/search.js';
+import { surroundings } from '../dista/web/atlas/features.js';
+import { MapView } from '../dista/web/atlas/view.js';
 
 test('urban calls stay in the timetable but have no selectable railway',()=>{
   const places={A:['Tram stop',19,47],B:['Junction',19.01,47],C:['Station',19.02,47]};
@@ -70,4 +73,57 @@ test('a grade reverses sign, an unknown interval stays empty and no signal is in
   assert.equal(point(100).grade,undefined);
   assert.equal(point(1300).grade,undefined);
   assert.equal(marks.posts.length,0);
+});
+
+test('a span lists the same published marks from either end',()=>{
+  const marks=[1863,2578,3520].map(m=>({chain:m,m}));
+  const span={nodes:['3639','3640'],distances:[0,4100],basis:'posts',marks,
+    forward:[1863,2578,3520],reverse:[580,1522,2237],
+    chainages:[[1863,2578,3520],[3520,2578,1863]]};
+  assert.deepEqual(spanMarks(span,false).map(r=>r.length),[null,715,942]);
+  const back=spanMarks(span,true);
+  assert.deepEqual(back.map(r=>r.length),[null,942,715]);
+  assert.equal(back[1].post,marks[1]);
+  assert.equal(back[1].estimated,false);
+  assert.deepEqual(spanMarks({...span,mirrored:true},true),[]);
+  assert.equal(spanMarks({...span,basis:'assumed'},false)[1].estimated,true);
+});
+
+test('link grades run from the chosen station',()=>{
+  const l={metres:1500,road:{slopes:[[200,500,6,'page','url'],[700,900,-2,'page','url']]}};
+  assert.deepEqual(linkGrades(l,true).map(g=>[g.from,g.to,g.grade]),[[600,800,2],[1000,1300,-6]]);
+  assert.deepEqual(linkGrades({metres:10},false),[]);
+});
+
+test('search ignores accents and puts an exact name first',()=>{
+  const place=(id,name)=>({id,name,board:[],p:[0,0]});
+  const net={places:[place('1','Győrszabadhegy'),place('2','Győr'),place('3','Vámosgyörk')],
+    trips:[{id:'a',name:'Z301'},{id:'b',name:'Z30'}]};
+  const geo={tunnels:{all:[{name:'Kis-Gellért-hegyi alagút',title:'x'},{title:'Mapped tunnel'}]},
+    tables:{all:[{id:7,kind:'turntable',p:[9,0]},{id:8,kind:'turntable',p:[1,0]}]},overpasses:new Map()};
+  assert.deepEqual(find(net,geo,' GYOR ',[0,0]).stations.map(s=>s.id),['2','1','3']);
+  assert.deepEqual(find(net,geo,'z30',[0,0]).trains.map(t=>t.id),['b','a']);
+  assert.equal(find(net,geo,'gellert',[0,0]).tunnels.length,1);
+  assert.deepEqual(find(net,geo,'turntable',[0,0]).tables.map(t=>t.id),[8,7]);
+  assert.equal(find(net,geo,'',[0,0]).stations.length,3);
+});
+
+test('equipment near a station keeps its type and distance limits',()=>{
+  const grid=items=>({near:()=>items});
+  const far={type:'overpass',p:[751,0]},bridge={type:'overpass',p:[300,0]};
+  const geo={tunnels:grid([]),streets:grid([{pts:[]},far,bridge]),tables:grid([{p:[1400,0]}]),
+    signals:grid([{form:'light',p:[90,0]},{form:'',p:[10,0]},{form:'light',p:[20,0]}])};
+  const found=surroundings(geo,{p:[0,0],links:[]});
+  assert.deepEqual(found.bridges,[bridge]);
+  assert.equal(found.tables.length,1);
+  assert.deepEqual(found.signals.map(s=>s.p[0]),[20,90]);
+});
+
+test('covered edges move the camera centre and a clear view restores it',()=>{
+  const view={inset:{left:0,right:0,top:0,bottom:0},clear:false,invalidate(){}};
+  const layout=inset=>MapView.prototype.layout.call(view,inset);
+  layout({left:400,bottom:200,top:60});
+  assert.deepEqual([view.offset,view.lift],[200,70]);
+  view.clear=true;layout();
+  assert.deepEqual([view.offset,view.lift],[0,0]);
 });

@@ -65,3 +65,26 @@ export function atPoint(path,marks,leg,m){
 export function stepAt(stops,m,dir){
   return dir>0?stops.find(s=>s.at>m):stops.findLast(s=>s.at<m);
 }
+
+// Read one signal span from the chosen end. A null length is the first mark,
+// and only surveyed posts or station limits give a length without an estimate.
+export function spanMarks(span,backward){
+  const limits=backward?span.reverse:span.forward;
+  if(span.mirrored&&backward||!limits?.length||!span.chainages?.length)return [];
+  const chain=span.chainages[Number(backward)];
+  return limits.map((limit,i)=>{
+    const m=backward?span.distances.at(-1)-limit:limit;
+    return {
+      chain:chain[i],post:span.marks.find(q=>q.chain===chain[i]&&q.m===m),
+      length:i?limit-limits[i-1]:null,
+      estimated:Boolean(i)&&(chain[i-1]==null||chain[i]==null||!['posts','station'].includes(span.basis))
+    };
+  });
+}
+
+export function linkGrades(l,backward){
+  return (l.road?.slopes||[]).map(([from,to,grade,ref,url])=>({
+    from:backward?l.metres-to:from,to:backward?l.metres-from:to,
+    grade:backward?-grade:grade,ref,url
+  })).sort((a,b)=>a.from-b.from);
+}

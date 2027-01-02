@@ -147,7 +147,7 @@ function tunnels(v,occupied){
         const name=t.name||'Tunnel · '+t.line;
         const half=name.length*3.35+14;
         const tag=[x-half,y-54,x+half,y-24];
-        if(x>half&&x<v.w-half&&y>95&&!occupied.some(q=>overlaps(q,tag))){
+        if(x>half&&x<v.w-half&&y>v.inset.top+21&&!occupied.some(q=>overlaps(q,tag))){
           const label=badge(c,x,y-25,name,false);
           occupied.push(label);v.hits.push({item:t,x,y:y-36,box:label,r:10});
         }
@@ -244,7 +244,7 @@ function placeMarkers(v,occupied){
     const name=stationName(s);
     const r=name.length*3.65+18;
     const box=[x-r,y-48,x+r,y+5];
-    if(y<100||y>v.h-64||x<r||x>v.w-r||occupied.some(q=>overlaps(q,box)))continue;
+    if(y<v.inset.top+26||y>v.h-v.inset.bottom-22||x<v.inset.left+r||x>v.w-v.inset.right-r||occupied.some(q=>overlaps(q,box)))continue;
     if(dense){
       const text=name.includes('Keleti')?'Budapest':name.split(',')[0];
       if(s.name.startsWith('Budapest-')&&!s.name.includes('Keleti')&&!called.has(s))continue;
@@ -261,7 +261,7 @@ function placeMarkers(v,occupied){
 export function drawOverlay(v){
   const c=v.ctx;
   c.clearRect(0,0,v.w,v.h);
-  if(document.body.classList.contains('clear'))return;
+  if(v.clear)return;
   c.lineCap=c.lineJoin='round';
   const occupied=[];
   routes(v);

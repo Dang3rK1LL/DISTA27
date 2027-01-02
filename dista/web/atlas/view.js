@@ -32,6 +32,11 @@ export class MapView {
     this.layers={tracks:true,tunnels:true,crossings:true,stations:true,signals:true,posts:true,buildings:true,relief:true,train:true};
     this.hits=[];this.matrix=new T.Matrix4();this.pointers=new Map();
     this.keys=new Set();this.selected=null;this.station=null;
+    // The page reports how much of each edge its controls cover. The camera
+    // then centres on the part of the map that is left.
+    this.inset={left:0,right:0,top:0,bottom:0};this.clear=false;
+    this.offset=this.lift=0;
+    this.blocked=()=>false;
     this.resize();
     this.bind();
   }
@@ -45,13 +50,11 @@ export class MapView {
     this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
     this.layout();
   }
-  layout(){
-    const panel=document.getElementById('panel');
-    const visible=!panel.hidden&&!document.body.classList.contains('clear');
-    const phone=this.w<765;
-    this.offset=visible&&!phone?Math.min(panel.offsetWidth*.47,170):0;
-    const chart=!document.getElementById('section').hidden;
-    this.lift=visible?(phone?Math.min(panel.offsetHeight*.47,this.h*.21)+(chart?51:0):chart?56:0):0;
+  layout(inset){
+    if(inset)Object.assign(this.inset,inset);
+    const {left,right,top,bottom}=this.inset;
+    this.offset=this.clear?0:(left-right)/2;
+    this.lift=this.clear?0:(bottom-top)/2;
     this.invalidate();
   }
   options(){
@@ -142,7 +145,8 @@ export class MapView {
   frame(pts){
     const x=pts.map(p=>p[0]),z=pts.map(p=>p[1]);
     const a=Math.min(...x),b=Math.max(...x),c=Math.min(...z),d=Math.max(...z);
-    const width=Math.max(200,this.w-2*this.offset-125),height=Math.max(220,this.h-2*this.lift-210);
+    const {left,right,top,bottom}=this.clear?{left:0,right:0,top:0,bottom:0}:this.inset;
+    const width=Math.max(200,this.w-left-right-125),height=Math.max(220,this.h-top-bottom-124);
     const range=1.66*this.h*Math.max((b-a)/width,(d-c)/height);
     this.jump([(a+b)/2,(c+d)/2],Math.max(range,625),0,1.285);
   }
@@ -254,7 +258,7 @@ export class MapView {
       this.pointers.set(e.pointerId,[e.clientX,e.clientY]);
       this.down=this.pointers.size===1?[e.clientX,e.clientY]:null;
       this.turn=e.button===2||e.shiftKey;
-      document.getElementById('tip').hidden=true;
+      this.onhover?.(null);
     };
     el.onpointermove=e=>{
       const to=[e.clientX,e.clientY],from=this.pointers.get(e.pointerId);
@@ -297,7 +301,7 @@ export class MapView {
     };
     el.ondblclick=e=>this.zoom(.5,[e.clientX,e.clientY]);
     window.addEventListener('keydown',e=>{
-      if(e.target.closest('input,select,textarea,dialog')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+      if(e.target.closest?.('input,select,textarea,[role=dialog]')||e.ctrlKey||e.metaKey||e.altKey||this.blocked())return;
       const k=e.key.toLowerCase();
       if('wasdqerf'.includes(k)&&k.length===1){
         this.flight=null;this.keys.add(k);if(e.shiftKey)this.keys.add('shift');this.invalidate();
