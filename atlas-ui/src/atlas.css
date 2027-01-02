@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* The same local faces as the simulator. */
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Barlow";src:url(/fonts/barlow-condensed-latin-ext-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Plex Mono";src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(/fonts/ibm-plex-mono-latin-ext-500-normal.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Plex Sans";src:url(/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Sans";src:url(/fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Plex Sans";src:url(/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex Sans";src:url(/fonts/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+
+@custom-variant data-open (&:where([data-open]:not([data-open="false"])));
+@custom-variant data-closed (&:where([data-closed]:not([data-closed="false"])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-active (&:where([data-active]:not([data-active="false"])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
+@custom-variant data-selected (&:where([data-selected="true"]));
+@custom-variant data-highlighted (&:where([data-highlighted]));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+@custom-variant phone (@media (width < 765px));
+@custom-variant desk (@media (width >= 765px));
+
+:root{
+  --background:#fff;
+  --foreground:#1d2528;
+  --popover:#fff;
+  --popover-foreground:#1d2528;
+  --primary:#1d2528;
+  --primary-foreground:#fff;
+  --secondary:#edf1ee;
+  --secondary-foreground:#1d2528;
+  --muted:#f1f4f2;
+  --muted-foreground:#5a6568;
+  --accent:#f1f4f2;
+  --accent-foreground:#1d2528;
+  --destructive:#a8321c;
+  --border:#dfe4e1;
+  --input:#c9d1cd;
+  --ring:#61808f;
+  --route:#c7482a;
+  --chainage:#a8622a;
+  --radius:.5rem;
+  --panel:392px;
+  --bar:52px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+@theme inline{
+  --font-sans:"Plex Sans",Arial,sans-serif;
+  --font-display:Barlow,"Arial Narrow",sans-serif;
+  --font-weight-medium:600;
+  --color-background:var(--background);
+  --color-foreground:var(--foreground);
+  --color-popover:var(--popover);
+  --color-popover-foreground:var(--popover-foreground);
+  --color-primary:var(--primary);
+  --color-primary-foreground:var(--primary-foreground);
+  --color-secondary:var(--secondary);
+  --color-secondary-foreground:var(--secondary-foreground);
+  --color-muted:var(--muted);
+  --color-muted-foreground:var(--muted-foreground);
+  --color-accent:var(--accent);
+  --color-accent-foreground:var(--accent-foreground);
+  --color-destructive:var(--destructive);
+  --color-border:var(--border);
+  --color-input:var(--input);
+  --color-ring:var(--ring);
+  --color-route:var(--route);
+  --color-chainage:var(--chainage);
+  --radius-sm:calc(var(--radius) - 4px);
+  --radius-md:calc(var(--radius) - 2px);
+  --radius-lg:var(--radius);
+  --radius-xl:calc(var(--radius) + 2px);
+}
+
+@layer base{
+  *{border-color:var(--border)}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{background:#e8ebe8;color:var(--foreground);font:14px/1.45 var(--font-sans);
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  button:not(:disabled),[role=button],[role=option],[role=tab],label:has([role=switch]){cursor:pointer}
+  ::selection{background:#c7482a2e}
+  input[type=search]::-webkit-search-cancel-button{display:none}
+}
+
+@layer components{
+  /* Panels grow out of their trigger and can turn round halfway. */
+  .pop{transform-origin:var(--transform-origin);
+    transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+  .pop[data-starting-style]{opacity:0;transform:scale(.96)}
+  .pop[data-ending-style]{opacity:0;transform:scale(.98);transition-duration:110ms}
+  .pop[data-instant]{transition-duration:0ms}
+  .modal{transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}
+  .modal[data-starting-style],.modal[data-ending-style]{opacity:0;transform:scale(.97)}
+  .veil{transition:opacity 220ms var(--ease-out)}
+  .veil[data-starting-style],.veil[data-ending-style]{opacity:0}
+  .press{transition:transform 140ms var(--ease-out),background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+  .press:active:not([aria-haspopup],:disabled){transform:scale(.97)}
+  .scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cbd3ce transparent}
+  .sheet{transition:height 260ms var(--ease-out)}
+}
+#scene{cursor:grab;touch-action:none;outline:none}
+#scene.point{cursor:pointer}
+#scene.drag{cursor:grabbing}
+#scene:focus-visible{outline:2px solid var(--ring);outline-offset:-3px}
+
+@media (prefers-reduced-motion:reduce){
+  .pop[data-starting-style],.pop[data-ending-style],.modal[data-starting-style],.modal[data-ending-style]{transform:none}
+  .press:active:not([aria-haspopup],:disabled){transform:none}
+  .sheet{transition:none}
+}

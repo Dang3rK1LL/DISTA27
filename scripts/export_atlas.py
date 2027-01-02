@@ -29,7 +29,7 @@ def inline_modules():
     mapping = json.dumps({"imports": imports}, separators=(",", ":"))
     return (
         f'<script type="importmap">{mapping}</script>\n'
-        '<script type="module">import "atlas/main.js"</script>'
+        '<script type="module">import "atlas/ui.js"</script>'
     )
 
 
@@ -47,6 +47,7 @@ def portable(data):
     attributions = [
         WEB.parents[1] / "LICENSE",
         ATLAS / "three-license.txt",
+        ATLAS / "ui-license.txt",
         *sorted((WEB / "fonts").glob("*-license.txt")),
     ]
     attributions.append(DEFAULT_DATA / "EUPL-1.2.txt")
@@ -77,7 +78,7 @@ def portable(data):
     ):
         add(name, (LAYERS / name).read_bytes())
     blocks.append(inline_modules())
-    marker = '<script type="module" src="/atlas/main.js"></script>'
+    marker = '<script type="module" src="/atlas/ui.js"></script>'
     if marker not in html or '<link rel="stylesheet"' in html or "/fonts/" in html:
         raise ValueError("Check atlas resource paths before exporting.")
     return html.replace(marker, "\n".join(blocks))
