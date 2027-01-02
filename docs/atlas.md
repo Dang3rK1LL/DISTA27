@@ -27,15 +27,16 @@ internet. On a smaller laptop use full screen.
 ## A short demonstration
 
 1. Start at **Déli**. The tab marked Departures shows scheduled times.
-   The time button scrolls to the first departure at or after a chosen
-   time. Select a row to show that train's stops and scheduled dwell.
+   **Starting at** scrolls to the first departure at or after the time
+   you type. Select a row to show that train's stops and scheduled dwell.
    Search also accepts a name without accents, for example `EC 149`.
 2. Use **Direct trains** to compare departure times and inspect the
    stops served between two stations. Return to the station board.
 3. Open **Tracks** at Déli and select the link to Kelenföld. The published chainages give
-   open-line intervals of 715 and 942 metres. Select **Reverse** and
-   the order changes. These are distances, independent of any speed.
+   open-line intervals of 715 and 942 metres. Select the two arrows
+   beside the title (**Reverse direction**) and the order changes. These are distances, independent of any speed.
 4. Choose **Bicske**. **Track view** moves to the distance cursor.
+   **Overview** frames the whole route again.
    Drag the profile to inspect a point on the route. The surface curve
    is an estimate. Coloured strips mark the signed rail gradients we
    could document. Gaps mean unknown grade.
@@ -44,14 +45,14 @@ internet. On a smaller laptop use full screen.
    two fingers to zoom and turn. The compass resets north. **H**
    hides or restores the controls. **?** lists the keyboard controls.
 
-On a train or link, the buttons beside the profile (or **[** and **]**)
+On a train or link, the arrows above the profile (or **[** and **]**)
 step through the points selected in the dropdown. Choose **Stops** for
 published timetable calls, **Signals** for documented chainages in this
 direction or **Grades** for the centres of signed gradient intervals.
 The speed button opens the corresponding section and its references.
 Selecting a stop or chainage above the graph opens its details. **Escape**
-restores the previous route, distance and camera. Follow moves the camera
-with the distance slider. The pointer represents a location chosen by the
+restores the previous route, distance and camera. **Track view** moves
+the camera with the distance slider. The pointer represents a location chosen by the
 viewer. It has no simulated train position or running time.
 
 For example, on Déli → Kelenföld, step to **25+78** and reverse. That
@@ -59,6 +60,10 @@ point is 2,578 m into the drawing in one direction and 1,522 m into it
 from the other end. The next documented block changes from 942 m to
 715 m. Only the chainages are published. Their positions on the
 representative alignment are estimates.
+
+The panel on the left holds the search, boards, stops and sources. On a
+phone it becomes a sheet below the map. Drag its handle to change the
+height. The layers button at the lower right switches each map layer.
 
 ## What the layers mean
 
@@ -192,6 +197,20 @@ Copy-Item scripts/atlas-three.mjs tmp/atlas-build/three.mjs
 Copy-Item tmp/atlas-build/node_modules/three/LICENSE dista/web/atlas/three-license.txt
 tmp/atlas-build/node_modules/.bin/esbuild.cmd tmp/atlas-build/three.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=dista/web/atlas/three.js
 ```
+
+The panels, toolbar and profile are a React interface in `atlas-ui`,
+built on shadcn and Base UI components. The map modules in
+`dista/web/atlas` stay separate. The built `ui.js` and `atlas.css` are
+checked in, so Node.js is needed only to change the interface.
+
+```powershell
+npm.cmd ci --prefix atlas-ui
+npm.cmd run build --prefix atlas-ui
+```
+
+With the local atlas running, `npm.cmd run check --prefix atlas-ui` opens
+it in Edge and exercises the boards, routes, search, direct trains, map
+controls and phone layout. Set `BROWSER` to `chrome` to use Chrome.
 
 The local and portable viewers share the same source modules.
 `dista/server.py` supplies the static timetable to both. The atlas never

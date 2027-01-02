@@ -87,14 +87,14 @@ export function Profile({ref}){
   const slope=grade?.grade;
   return <section ref={ref} aria-label="Distance and gradient"
     className="absolute right-0 bottom-0 left-(--panel) z-10 border-t bg-background px-5 pt-3 pb-3 phone:left-0 phone:px-4 phone:pt-2 phone:pb-2">
-    <div className="mb-2.5 flex items-center gap-2 phone:mb-1 phone:flex-wrap phone:gap-x-1 phone:gap-y-0.5">
+    <div className="mb-2.5 flex items-center gap-2 max-[900px]:mb-1 max-[900px]:flex-wrap max-[900px]:gap-x-1 max-[900px]:gap-y-0.5">
       <IconButton side="top" label="Previous point" keys="[" disabled={!neighbour(-1)} onClick={()=>step(-1)}><ChevronLeft/></IconButton>
       <IconButton side="top" label="Next point" keys="]" disabled={!neighbour(1)} onClick={()=>step(1)}><ChevronRight/></IconButton>
       <Select items={options} value={mode} onValueChange={setMode}>
         <SelectTrigger size="sm" aria-label="Step between"><SelectValue/></SelectTrigger>
         <SelectContent alignItemWithTrigger={false} side="top" align="start"><SelectGroup>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
-      <Button id="point" variant="ghost" size="sm" className="min-w-0 shrink justify-start text-sm phone:order-last phone:-ml-2.5 phone:max-w-full max-[1000px]:flex-1" onClick={openPoint} title={title+'. Open details'}>
+      <Button id="point" variant="ghost" size="sm" className="min-w-0 shrink justify-start text-sm max-[900px]:order-last max-[900px]:-ml-2.5 max-[900px]:max-w-full" onClick={openPoint} title={title+'. Open details'}>
         <span className="truncate">{title}</span>{clock&&<span className="font-normal text-muted-foreground">{clock}</span>}</Button>
       <ToggleGroup value={[follow?'track':'route']} size="sm" spacing={0} variant="outline" className="ml-auto shrink-0" aria-label="Camera"
         onValueChange={([value])=>{if(value==='track')track(true);else if(value==='route'||!follow)centre();else track(true);}}>

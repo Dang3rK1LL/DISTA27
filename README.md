@@ -13,7 +13,7 @@ python -m dista atlas
 ```
 
 Open [the local atlas](http://127.0.0.1:8727/atlas/) in Chrome or Edge.
-Select **?** for a short demonstration. Use **Ctrl+C** to stop the server.
+Select **?** for a short guide. Use **Ctrl+C** to stop the server.
 
 For a meeting without a server or internet connection, run
 
