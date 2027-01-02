@@ -18,7 +18,7 @@ export function railName(t){
   if(t.bridge)return t.bridgeName||'Railway bridge';
   if(t.cover)return t.cover==='building_passage'?'Building passage':'Covered track';
   const kinds={narrow_gauge:'Narrow-gauge track',rail:'Railway track'};
-  return (kinds[t.kind]||'Track')+(t.ref?' · '+t.ref:'');
+  return (kinds[t.kind]||'Track')+(t.ref?', line '+t.ref:'');
 }
 
 export function alongLink(geo,l){
