@@ -1,6 +1,5 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {CalendarDays,CircleHelp,Maximize,Minimize,Route} from 'lucide-react';
-import {useEffect} from 'react';
 import {Button} from '@/components/ui/button';
 import {Calendar} from '@/components/ui/calendar';
 import {Popover,PopoverContent,PopoverTitle,PopoverTrigger} from '@/components/ui/popover';
@@ -20,13 +19,13 @@ function ServiceDay(){
   };
   const [first,last]=dateRange.map(local);
   return <Popover open={open} onOpenChange={value=>{setOpen(value);if(value)setState({});}}>
-    <PopoverTrigger render={<Button variant="ghost" aria-label={'Service day, '+shortDay(day)}/>}><CalendarDays data-icon="inline-start"/><span className="phone:hidden">{shortDay(day)}</span></PopoverTrigger>
+    <PopoverTrigger render={<Button variant="ghost" aria-label={'Service day, '+shortDay(day)}/>}><CalendarDays /><span className="tight:hidden">{shortDay(day)}</span></PopoverTrigger>
     <PopoverContent align="end" className={offline?'w-72 p-4':'w-auto p-3'}>
       <PopoverTitle className="px-1">Service day</PopoverTitle>
       {offline?<Note className="my-0">This portable copy contains {shortDay(day)}, with {fmt(map.net.data.audit.trains)} trips. The local server can open other days of the MÁV timetable.</Note>:<>
         <Calendar mode="single" required selected={local(state.loading||day)} defaultMonth={local(day)} startMonth={first} endMonth={last}
           disabled={state.loading?true:{before:first,after:last}} weekStartsOn={1} captionLayout="dropdown" onSelect={choose} className="p-0 [--cell-size:--spacing(8)]"/>
-        <p role="status" className={'max-w-58 px-1 text-xs '+(state.error?'text-destructive':'text-muted-foreground')}>
+        <p role="status" className={'max-w-56 px-1 text-xs '+(state.error?'text-destructive':'text-muted-foreground')}>
           {state.error||(state.loading?'Reading the timetable for '+shortDay(state.loading)+'…':'Changes the timetable only. Tracks and sources stay as they are.')}</p></>}
     </PopoverContent>
   </Popover>;
@@ -42,7 +41,7 @@ function FullScreen(){
 export function Tools(){
   const active=useAtlas(s=>s.active?.type==='journey');
   return <div className="flex shrink-0 items-center gap-1 phone:gap-0">
-    <Button variant="ghost" aria-label="Direct trains" aria-pressed={active} className="aria-pressed:bg-secondary" onClick={findDirect}><Route data-icon="inline-start"/><span className="phone:hidden">Direct trains</span></Button>
+    <Button variant="ghost" aria-label="Direct trains" aria-pressed={active} className="aria-pressed:bg-secondary" onClick={findDirect}><Route /><span className="tight:hidden">Direct trains</span></Button>
     <ServiceDay/>
     <IconButton label="Guide and sources" keys="?" onClick={()=>useAtlas.setState({dialog:'guide'})}><CircleHelp/></IconButton>
     <FullScreen/>

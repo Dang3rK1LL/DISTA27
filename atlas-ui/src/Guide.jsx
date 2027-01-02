@@ -1,3 +1,4 @@
+import {useRef} from 'react';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {Kbd} from '@/components/ui/kbd';
 import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
@@ -11,7 +12,7 @@ const keys=[
 ];
 function Help(){
   return <>
-    <Note className="mt-0">This is a static timetable atlas. No traffic is running, and the parked train only shows scale.</Note>
+    <Note className="mt-0 mb-5">This is a static timetable atlas. No traffic is running, and the parked train only shows scale.</Note>
     <Section title="Timetable and routes">
       <Note>Find a station or a train, then select a departure to see its scheduled stops. Direct trains compares journeys between two stations on the same service day.</Note>
       <Note>Drag the route profile to inspect any point. The arrows step through stops, signal chainages or gradients, and Track view keeps the camera on that point. Select a track or a structure to read its sources.</Note>
@@ -49,14 +50,14 @@ function Sources(){
   </>;
 }
 export function Guide(){
-  const dialog=useAtlas(s=>s.dialog),show=value=>useAtlas.setState({dialog:value});
+  const dialog=useAtlas(s=>s.dialog),show=value=>useAtlas.setState({dialog:value}),box=useRef(null);
   return <Dialog open={dialog!=null} onOpenChange={open=>{if(!open)show(null);}}>
-    <DialogContent className="max-h-[min(720px,88dvh)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-[560px]">
+    <DialogContent ref={box} initialFocus={box} className="max-h-[min(720px,88dvh)] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-[560px]">
       <div className="px-6 pt-5"><DialogTitle className="font-display text-[28px] leading-tight font-semibold">About the atlas</DialogTitle>
         <DialogDescription className="sr-only">How to use the map, and where its data comes from</DialogDescription></div>
       <Tabs value={dialog||'guide'} onValueChange={show} className="min-h-0 gap-0">
         <TabsList variant="line" className="mt-2 h-9! w-full shrink-0 justify-start gap-5 border-b px-6 py-0">
-          {[['guide','Guide'],['sources','Sources and limits']].map(([key,title])=><TabsTrigger key={key} value={key} className="flex-none px-0 after:bottom-[-1px]!">{title}</TabsTrigger>)}
+          {[['guide','Guide'],['sources','Sources and limits']].map(([key,title])=><TabsTrigger key={key} value={key} className="flex-none px-0 after:bottom-[-9px]!">{title}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="guide" className="scroll min-h-0 px-6 pt-4 pb-5"><Help/></TabsContent>
         <TabsContent value="sources" className="scroll min-h-0 px-6 pt-4 pb-5"><Sources/></TabsContent>

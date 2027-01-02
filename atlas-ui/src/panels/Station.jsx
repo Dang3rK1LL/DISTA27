@@ -23,7 +23,7 @@ export function Station({s}){
     {s.board.length>0&&<Tabs value={shown} onValueChange={value=>useAtlas.setState({tab:value,scroll:null})} className="shrink-0 border-b px-5 phone:px-4">
       <TabsList variant="line" className="h-9! w-full justify-start gap-5 p-0">
         {[['departures','Departures',boards.departures.length],['arrivals','Arrivals',boards.arrivals.length],['tracks','Tracks']].map(([key,title,n])=>
-          <TabsTrigger key={key} value={key} className="flex-none px-0 after:bottom-[-2px]!">{title}
+          <TabsTrigger key={key} value={key} className="flex-none px-0 after:bottom-[-9px]!">{title}
             {n!=null&&<span className="font-normal text-muted-foreground">{n}</span>}</TabsTrigger>)}
       </TabsList>
     </Tabs>}
@@ -43,7 +43,7 @@ function Board({entries,arrivals}){
   },[clock,entries,selection]);
   return <>
     <div className="flex shrink-0 items-center justify-between border-b px-5 py-2 text-[13px] text-muted-foreground phone:px-4">
-      <span>{arrivals?'Arrivals from':'Departures to'}</span><StartTime/>
+      <StartTime/><span>Published times</span>
     </div>
     <div ref={list} data-panel-scroll tabIndex={-1} className="scroll relative min-h-0 flex-1 pb-4 outline-none">
       {[...hours].map(([hour,rows])=><section key={hour} aria-label={'Hour '+hour}>

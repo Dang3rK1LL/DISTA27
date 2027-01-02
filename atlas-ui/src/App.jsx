@@ -16,12 +16,14 @@ import {Link} from '@/panels/Link';
 import {Station} from '@/panels/Station';
 import {Train} from '@/panels/Train';
 
+// The portable copy embeds the mark in the page icon.
+const mark=document.querySelector('link[rel=icon]').href;
 const narrow=matchMedia('(width < 765px)');
 const usePhone=()=>useSyncExternalStore(f=>{narrow.addEventListener('change',f);return ()=>narrow.removeEventListener('change',f);},()=>narrow.matches);
 
 function Brand({className}){
   return <div className={cn('flex shrink-0 items-center whitespace-nowrap select-none',className)}>
-    <img src="/mark.svg" alt="" className="mr-2 w-8"/>
+    <img src={mark} alt="" className="mr-2 w-8"/>
     <b className="font-display text-[27px] leading-[.9] font-bold tracking-[.1px]">DISTA<span className="text-[#818889]">27</span></b>
     <small className="ml-3.5 border-l border-[#d5dad8] pl-3.5 text-sm leading-[1.4] font-semibold text-muted-foreground">Rail atlas</small>
   </div>;
@@ -59,18 +61,18 @@ function Sheet({tall,setTall,children,ref}){
 
 function Page(){
   const phone=usePhone(),{path,clear,search,selection}=useAtlas();
-  const strip=useRef(null),sheet=useRef(null),[tall,setTall]=useState(false),root=useRef(null);
+  const strip=useRef(null),sheet=useRef(null),side=useRef(null),[tall,setTall]=useState(false),root=useRef(null);
   useLayoutEffect(()=>{setTall(false);},[selection]);
   useLayoutEffect(()=>{
     const measure=()=>{
       const low=strip.current?.offsetHeight||0,high=sheet.current?.offsetHeight||0,box=root.current;
       box.style.setProperty('--strip',low+'px');
       box.style.setProperty('--covered',low+Math.min(high,innerHeight*.5)+'px');
-      map.view.layout(phone?{left:0,right:0,top:96,bottom:low+Math.min(high,innerHeight*.45)}:{left:392,right:60,top:52,bottom:low});
+      map.view.layout(phone?{left:0,right:52,top:96,bottom:low+Math.min(high,innerHeight*.45)}:{left:side.current.offsetWidth,right:60,top:52,bottom:low});
     };
     measure();
     const watch=new ResizeObserver(measure);
-    for(const el of [strip.current,sheet.current])if(el)watch.observe(el);
+    for(const el of [strip.current,sheet.current,side.current])if(el)watch.observe(el);
     addEventListener('resize',measure);
     return ()=>{watch.disconnect();removeEventListener('resize',measure);};
   },[phone,path!=null,clear]);
@@ -78,12 +80,12 @@ function Page(){
   return <div ref={root} className={cn('contents',clear&&'[&>*]:hidden!')}>
     {phone?<>
       <header className="absolute inset-x-0 top-0 z-20 border-b bg-background">
-        <div className="flex h-14 items-center gap-2 px-3"><img src="/mark.svg" alt="DISTA27 rail atlas" className="w-8 shrink-0"/><div className="min-w-0 flex-1"><Search/></div>{!search&&<Tools/>}</div>
+        <div className="flex h-14 items-center gap-2 px-3"><img src={mark} alt="DISTA27 rail atlas" className="w-8 shrink-0"/><div className="min-w-0 flex-1"><Search narrow/></div>{!search&&<Tools/>}</div>
         {!search&&<div className="flex overflow-hidden px-2 pb-1.5"><Places/></div>}
       </header>
       <Sheet ref={sheet} tall={tall} setTall={setTall}><Panel/></Sheet>
     </>:<>
-      <aside aria-label="Atlas" className="absolute inset-y-0 left-0 z-10 flex w-(--panel) flex-col border-r bg-background">
+      <aside ref={side} aria-label="Atlas" className="absolute inset-y-0 left-0 z-10 flex w-(--panel) flex-col border-r bg-background">
         <Brand className="h-(--bar) px-5"/>
         <div className={cn('flex min-h-0 flex-col',search?'flex-1':'shrink-0')}><Search/></div>
         <div hidden={search} className="min-h-0 flex-1 flex-col border-t not-[[hidden]]:flex"><Panel/></div>
@@ -91,7 +93,7 @@ function Page(){
       <header className="absolute top-0 right-0 left-(--panel) z-10 flex h-(--bar) items-center justify-between gap-3 border-b bg-background px-3"><Places/><Tools/></header>
     </>}
     {profile}
-    <Controls/><MapFooter/><Tip/>
+    <Controls compass={!phone||!path}/><MapFooter/><Tip/>
   </div>;
 }
 

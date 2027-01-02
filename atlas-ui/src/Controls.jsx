@@ -36,9 +36,9 @@ function Compass(){
       <path d="M21 13 26 24H16Z" fill="#be462a"/><path d="M21 35 16 24H26Z" fill="#4a5455"/></svg></IconButton>;
 }
 const group='flex flex-col rounded-lg border border-black/10 bg-background p-0.5 shadow-[0_1px_3px_#1f27231f]';
-export function Controls(){
+export function Controls({compass=true}){
   return <div className="absolute right-4 z-5 flex flex-col gap-2 phone:right-3" style={{bottom:'calc(var(--covered) + 34px)'}} role="group" aria-label="Camera controls">
-    <div className={group}><Compass/></div>
+    {compass&&<div className={group}><Compass/></div>}
     <div className={group+' [&_button]:size-9'}>
       <IconButton side="left" label="Zoom in" keys="+" onClick={()=>zoom(.62)}><Plus/></IconButton>
       <IconButton side="left" label="Zoom out" keys="-" onClick={()=>zoom(1.63)}><Minus/></IconButton>
@@ -60,9 +60,9 @@ export function MapFooter(){
     const [lon,lat]=degrees(pose.x,pose.z);
     coords.current.textContent=lat.toFixed(5)+'° N  '+lon.toFixed(5)+'° E';
   }),[]);
-  return <footer className="pointer-events-none absolute right-4 left-[calc(var(--panel)+16px)] z-4 flex items-end gap-4 text-xs text-foreground phone:right-3 phone:left-3" style={{bottom:'calc(var(--covered) + 8px)'}}>
+  return <footer className="pointer-events-none absolute right-4 left-[calc(var(--panel)+16px)] z-4 flex items-end gap-4 text-xs whitespace-nowrap text-foreground phone:right-3 phone:left-3" style={{bottom:'calc(var(--covered) + 8px)'}}>
     <span className="flex items-end gap-2 rounded-sm bg-background/80 px-1.5 py-0.5"><i ref={bar} className="mb-[3px] block h-[6px] border-x-[1.5px] border-b-[1.5px] border-current"/><span ref={text}/></span>
     <button type="button" className="pointer-events-auto -ml-2 rounded-sm bg-background/80 px-1.5 py-0.5 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={()=>useAtlas.setState({dialog:'sources'})}>© OpenStreetMap contributors, Mapzen</button>
-    <span ref={coords} className="ml-auto rounded-sm bg-background/80 px-1.5 py-0.5 whitespace-pre phone:hidden"/>
+    <span ref={coords} className="ml-auto rounded-sm bg-background/80 px-1.5 py-0.5 whitespace-pre tight:hidden"/>
   </footer>;
 }

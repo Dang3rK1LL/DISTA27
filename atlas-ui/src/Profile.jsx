@@ -10,6 +10,7 @@ import {centre,map,move,neighbour,openPoint,openSection,pointAt,setMode,step,tra
 import {IconButton} from '@/parts';
 
 const ink={line:'#4c5a57',fill:'#e9eeeb',grid:'#e4e9e6',text:'#5a6568',cursor:'#c7482a',rise:'#b5582f',fall:'#1c789e',post:'#a8622a',stop:'#1d2528'};
+const camera='px-2.5! aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 const modes=[['stops','Stops'],['posts','Signals'],['grades','Grades']];
 
 function tickStep(total,width){
@@ -59,17 +60,17 @@ function Plot({title}){
     watch.observe(canvas.current);return ()=>watch.disconnect();
   },[]);
   return <div>
-    <div className="relative h-[104px] rounded-sm outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-ring phone:h-[78px]">
+    <div className="relative h-[104px] rounded-sm outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-ring phone:h-[72px]">
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full"/>
       <input type="range" min="0" max={path.total} step="1" value={metres} aria-label="Distance along the route in metres"
         aria-valuetext={title+', '+km(metres)+' of '+km(path.total)}
         className="absolute inset-0 m-0 size-full cursor-ew-resize appearance-none opacity-0"
         onChange={e=>move(+e.target.value,{focus:useAtlas.getState().follow})}/>
     </div>
-    <div className="mt-1 flex gap-4 text-xs text-muted-foreground phone:hidden">
+    <div className="mt-1 flex gap-4 whitespace-nowrap text-xs text-muted-foreground phone:hidden">
       <span>Ground surface {Math.round(Math.min(...samples))} to {Math.round(Math.max(...samples))} m, estimated</span>
       {marks.grades.length>0&&<><span className="flex items-center gap-1.5"><i className="h-[5px] w-4" style={{background:ink.rise}}/>Climb</span>
-        <span className="flex items-center gap-1.5"><i className="h-[5px] w-4" style={{background:ink.fall}}/>Descent</span><span>Published rail gradients, gaps are unknown</span></>}
+        <span className="flex items-center gap-1.5"><i className="h-[5px] w-4" style={{background:ink.fall}}/>Descent</span><span className="max-[1240px]:hidden">Published rail gradients, gaps are unknown</span></>}
     </div>
   </div>;
 }
@@ -86,28 +87,28 @@ export function Profile({ref}){
   const slope=grade?.grade;
   return <section ref={ref} aria-label="Distance and gradient"
     className="absolute right-0 bottom-0 left-(--panel) z-10 border-t bg-background px-5 pt-3 pb-3 phone:left-0 phone:px-4 phone:pt-2 phone:pb-2">
-    <div className="mb-2.5 flex items-center gap-2 phone:mb-1.5 phone:gap-1">
+    <div className="mb-2.5 flex items-center gap-2 phone:mb-1 phone:flex-wrap phone:gap-x-1 phone:gap-y-0.5">
       <IconButton side="top" label="Previous point" keys="[" disabled={!neighbour(-1)} onClick={()=>step(-1)}><ChevronLeft/></IconButton>
       <IconButton side="top" label="Next point" keys="]" disabled={!neighbour(1)} onClick={()=>step(1)}><ChevronRight/></IconButton>
       <Select items={options} value={mode} onValueChange={setMode}>
         <SelectTrigger size="sm" aria-label="Step between"><SelectValue/></SelectTrigger>
         <SelectContent alignItemWithTrigger={false} side="top" align="start"><SelectGroup>{options.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectGroup></SelectContent>
       </Select>
-      <Button id="point" variant="ghost" size="sm" className="min-w-0 shrink justify-start text-sm" onClick={openPoint} title={title+'. Open details'}>
+      <Button id="point" variant="ghost" size="sm" className="min-w-0 shrink justify-start text-sm phone:order-last phone:-ml-2.5 phone:max-w-full max-[1000px]:flex-1" onClick={openPoint} title={title+'. Open details'}>
         <span className="truncate">{title}</span>{clock&&<span className="font-normal text-muted-foreground">{clock}</span>}</Button>
       <ToggleGroup value={[follow?'track':'route']} size="sm" spacing={0} variant="outline" className="ml-auto shrink-0" aria-label="Camera"
         onValueChange={([value])=>{if(value==='track')track(true);else if(value==='route'||!follow)centre();else track(true);}}>
-        <ToggleGroupItem value="route" className="px-2.5!">Overview</ToggleGroupItem><ToggleGroupItem value="track" className="px-2.5!">Track view</ToggleGroupItem>
+        <ToggleGroupItem value="route" className={camera}>Overview</ToggleGroupItem><ToggleGroupItem value="track" className={camera}>Track view</ToggleGroupItem>
       </ToggleGroup>
     </div>
-    <dl className="mb-2 grid grid-cols-[88px_120px_120px_120px_minmax(0,1fr)] gap-4 max-[1180px]:grid-cols-[76px_104px_110px_minmax(0,1fr)] phone:mb-1 phone:grid-cols-[64px_1fr_1fr] phone:gap-3">
+    <dl className="mb-2 grid grid-cols-[88px_120px_120px_120px_minmax(0,1fr)] gap-4 max-[1180px]:grid-cols-[70px_100px_90px_minmax(0,1fr)] phone:mb-1 phone:grid-cols-[64px_1fr_1fr] phone:gap-3">
       <Reading label="Distance">{km(metres)}</Reading>
       <div className="min-w-0"><dt className="text-xs text-muted-foreground">Maximum speed</dt>
         <dd className="truncate text-sm font-semibold">{l.street?limitLabel(l.road).replace('No maximum matched','Unknown'):<button type="button" title="Open the section and its sources" onClick={()=>openSection()}
           className="rounded-sm underline decoration-border underline-offset-3 outline-none transition-colors hover:decoration-current focus-visible:ring-2 focus-visible:ring-ring">{l.road?.speed?limitLabel(l.road):'Unknown'}</button>}</dd></div>
       <Reading label="Rail gradient">{slope==null?'Unknown':(slope>0?'+':'')+slope+'‰'}</Reading>
       <Reading label="Surface height" className="max-[1180px]:hidden">{Math.round(map.geo.height(p[0],p[1]))} m est.</Reading>
-      <Reading label={block?'Signal block':'Alignment'} className="phone:hidden">{block?block.metres+' m, '+chainage(block.a)+' to '+chainage(block.b):
+      <Reading label={block?'Signal block':'Alignment'} className="max-[900px]:hidden">{block?block.metres+' m, '+chainage(block.a)+' to '+chainage(block.b):
         (l.evidence==='osm'?'Mapped':'Estimated')+(radius?', radius about '+Math.round(radius)+' m':'')}</Reading>
     </dl>
     <Plot title={title}/>

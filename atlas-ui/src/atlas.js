@@ -72,7 +72,8 @@ function select(item,{call=null,...rest}={}){
   view.path=item?.type==='trip'?state.path:null;
   view.cursor=null;
   commit(state);
-  view.focusStation(item?.type==='station'?item:null);
+  // Searching for a journey leaves the station and its scale train in view.
+  if(item?.type!=='journey')view.focusStation(item?.type==='station'?item:null);
   if(state.path)move(state.metres);
   else view.invalidate();
 }
