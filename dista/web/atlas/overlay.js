@@ -1,5 +1,5 @@
 import {clamp,closest,mix,inside} from './geography.js';
-import {deckHeight} from './crossings.js';
+import {levelY,liftAtNode,railY,routeLift} from './levels.js';
 import {chainage} from './route.js';
 
 const graphite='#242e31',vermilion='#c7482a';
@@ -54,6 +54,7 @@ function trace(v,items,ink,width,outline=false,dash=[]){
   const {x,z,d}=v.pose,r=3*d;
   c.beginPath();
   for(const l of items){
+    if(l.street)continue;
     const [west,north,east,south]=l.box;
     if(east<x-r||west>x+r||south<z-r||north>z+r)continue;
     let pen=false;
@@ -64,9 +65,15 @@ function trace(v,items,ink,width,outline=false,dash=[]){
       }
       // On a very straight section both endpoints can be outside the camera.
       // Sample the drawing between them without changing the route itself.
-      const n=d>3500?1:clamp(Math.ceil((l.at[i]-l.at[i-1])/(d*.16)),1,512);
+      const step=d>2200?d*.16:Math.min(14,d*.16);
+      const n=d>3500?1:clamp(Math.ceil((l.at[i]-l.at[i-1])/step),1,512);
+      const angle=Math.atan2(s-w,e-u);
       for(let j=pen?1:0;j<=n;j++){
-        const [a,b,depth]=v.screen(mix(u,e,j/n),mix(w,s,j/n),.48);
+        const px=mix(u,e,j/n),pz=mix(w,s,j/n);
+        const lift=l.type==='rail'&&v.opt.range<=4000?
+          railY(v.opt,l,mix(l.at[i-1],l.at[i],j/n),px,pz)-v.opt.alt(px,pz):
+          l.evidence==='osm'?routeLift(v.opt,px,pz,angle):0;
+        const [a,b,depth]=v.screen(px,pz,.48+lift);
         if(depth<1||depth>d*2.35){pen=false;continue;}
         if(pen)c.lineTo(a,b);else c.moveTo(a,b);
         pen=true;
@@ -122,7 +129,7 @@ function tunnels(v,occupied){
       trace(v,t.lines,selected?'#9f4d36':'#455a66',selected?3:2.2,true,[6,5]);
     }
     for(const mouth of t.portals){
-      const [x,y,depth]=v.screen(...mouth.p,8.8);
+      const [x,y,depth]=v.screen(...mouth.p,8.8+liftAtNode(v.opt,mouth));
       if(!visible(v,x,y,depth)||depth>p.d*1.72||p.d<93)continue;
       const show=!!t.record||!!t.name||selected;
       if(!show&&p.d>880)continue;
@@ -180,7 +187,7 @@ function trackMarkers(v,occupied){
   }
   if(v.layers.posts&&p.d<52000)for(const m of v.net.posts.near(p.x,p.z,p.d*2)){
     if(m===sel)continue;
-    const [x,y,d]=v.screen(...m.p.slice(0,2));
+    const [x,y,d]=v.screen(...m.p.slice(0,2),routeLift(v.opt,...m.p));
     if(!visible(v,x,y,d)||d>p.d*1.65)continue;
     const r=p.d<11000?5.4:3;
     c.save();c.translate(x,y);c.rotate(Math.PI/4);
@@ -194,7 +201,7 @@ function trackMarkers(v,occupied){
     v.hits.push(hit);
   }
   if(sel?.type==='signal'||sel?.type==='post'){
-    const pt=sel.type==='post'?v.screen(sel.p[0],sel.p[1]):v.screen(...(sel.draw||sel.p));
+    const pt=sel.type==='post'?v.screen(sel.p[0],sel.p[1],routeLift(v.opt,...sel.p)):v.screen(...(sel.draw||sel.p));
     if(visible(v,...pt))occupied.push(mark(v,sel,pt,sel.type==='signal'?signalTitle(sel):chainage(sel.chain),true,true));
   }
 }
@@ -206,11 +213,12 @@ function placeMarkers(v,occupied){
   const called=new Set(v.path?.calls.map(q=>q.s));
   const places=[];
   for(const s of v.net.places){
+    if(s.street&&s!==focus&&!called.has(s))continue;
     if(!v.layers.stations&&s!==focus&&!called.has(s))continue;
     if(v.path&&!called.has(s)&&p.d>6800&&s!==focus)continue;
     if(!s.board.length&&p.d>26000&&s!==focus)continue;
     if(Math.abs(s.p[0]-p.x)>p.d*2.5||Math.abs(s.p[1]-p.z)>p.d*2.5)continue;
-    const pt=v.screen(...s.p,.7);
+    const pt=v.screen(...s.p,.7+routeLift(v.opt,...s.p));
     if(!visible(v,...pt)||pt[2]>p.d*1.85)continue;
     places.push({s,pt});
   }
@@ -261,7 +269,7 @@ export function drawOverlay(v){
   placeMarkers(v,occupied);
   trackMarkers(v,occupied);
   if(v.cursor){
-    const [x,y]=v.screen(...v.cursor.slice(0,2));
+    const [x,y]=v.screen(...v.cursor.slice(0,2),routeLift(v.opt,...v.cursor));
     dot(c,x,y,10,'#c7482a2a');dot(c,x,y,5.6,vermilion,'white',2.4);
   }
 }
@@ -279,15 +287,28 @@ export function pick(v,x,y){
   const where=v.groundAt(x,y);
   if(!where)return null;
   const radius=v.metres*14/Math.sin(v.pose.pitch);
-  if(v.layers.crossings&&v.pose.d<1600){
-    // At low pitch the elevated deck projects far from the ground below.
-    const elevated=v.groundAt(x,y,deckHeight+.045);
-    if(elevated)for(const s of v.geo.streets.near(...elevated,20+radius)){
-      if(s.type!=='overpass')continue;
-      const hit=closest(s,...elevated);
-      if(hit.dist<Math.max(s.width*.5,radius*.48)&&hit.dist<best){nearest=s;best=hit.dist;}
+  if(v.pose.d<2100){
+    // Intersect at the drawn deck heights, highest first. A ground ray
+    // alone can select the lower line when the pointer is on the bridge.
+    const reach=45/Math.sin(v.pose.pitch)+radius;
+    const candidates=[];
+    if(v.layers.tracks)for(const l of v.geo.raised.near(...where,reach))
+      if(l.deck)candidates.push([l,levelY(v.opt,l.deck)+.395,l.danube?3.4:2.26]);
+    if(v.layers.crossings&&v.pose.d<1600)for(const l of v.geo.streets.near(...where,reach))
+      if(l.type==='overpass')candidates.push([l,levelY(v.opt,l.level)+.045,l.width*.5]);
+    let highest=-Infinity;
+    for(const [l,level,w] of candidates){
+      const elevated=v.groundAt(x,y,level,true);
+      if(!elevated||level<highest-.06)continue;
+      const hit=closest(l,...elevated);
+      if(hit.dist>Math.max(w,radius*.48))continue;
+      if(level>highest+.06||hit.dist<best){
+        nearest=l;best=hit.dist;highest=level;
+      }
     }
     if(nearest)return nearest;
+  }
+  if(v.layers.crossings&&v.pose.d<1600){
     if(v.layers.tracks&&v.pose.d<920)for(const g of v.geo.grade.near(...where,5+radius)){
       const d=Math.hypot(g.p[0]-where[0],g.p[1]-where[1]);
       if(d<Math.max(1.7,radius*.6)&&d<best){nearest=g;best=d;}
@@ -298,10 +319,22 @@ export function pick(v,x,y){
   // Select a real track or platform when individual yard roads resolve.
   if(v.pose.d<2100){
     const near=Math.max(radius,2);
+    for(const l of v.geo.raised.near(...where,near+35/Math.sin(v.pose.pitch))){
+      if(!l.ramp)continue;
+      let point=where;
+      for(let j=0;j<3;j++){
+        const {m}=closest(l,...point);
+        const lift=railY(v.opt,l,m,...point)-v.opt.alt(...point);
+        point=v.groundAt(x,y,lift+.395)||point;
+      }
+      const hit=closest(l,...point);
+      if(hit.dist<Math.max(1.35,radius*.55)&&hit.dist<best){nearest=l;best=hit.dist;}
+    }
     for(const t of v.geo.tables.near(...where,1)){
       if(inside(t.pts,...where))return t;
     }
     for(const l of v.geo.tracks.near(...where,near)){
+      if(l.deck||l.ramp)continue;
       if(l.tunnel&&!v.layers.tunnels)continue;
       const hit=closest(l,...where);
       if(hit.dist>Math.max(1.35,radius*.55)||hit.dist>=best)continue;

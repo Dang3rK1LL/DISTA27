@@ -59,7 +59,7 @@ class CrossingTests(unittest.TestCase):
                 decks[key] = (name, raw, below)
                 self.assertEqual(set(raw[2::3]), {1000})
                 self.assertTrue(all(not tracks[i][7] for i in below))
-        self.assertEqual(len(decks), 731)
+        self.assertEqual(len(decks), 642)
         unmatched = set()
         for key, (_, raw, _) in decks.items():
             for side, p in enumerate((raw[:3], raw[-3:])):
@@ -68,14 +68,14 @@ class CrossingTests(unittest.TestCase):
         self.assertEqual(unmatched, {(i, side) for i, n, side, k, w in layer["ends"]})
         self.assertEqual(
             Counter(r[3] for r in layer["ends"]),
-            {"building": 7, "lift": 1, "platform": 1, "unresolved": 2},
+            {"building": 3, "lift": 1, "unresolved": 2},
         )
         name, span, below = decks[60255961]
         self.assertEqual(name, "Márvány utca")
         self.assertIn(25427610, seen[tuple(span[:3])])
         self.assertIn(60255927, seen[tuple(span[-3:])])
         self.assertIn(60255955, below)
-        self.assertEqual(len(layer["grade"]), 13846)
+        self.assertEqual(len(layer["grade"]), 7374)
         for node, x, z, angle, w, road, rails, tag in layer["grade"]:
             self.assertNotIn(road, decks)
             self.assertTrue(rails)

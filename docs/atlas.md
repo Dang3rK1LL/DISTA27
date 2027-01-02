@@ -30,10 +30,9 @@ internet. On a smaller laptop use full screen.
    The time button scrolls to the first departure at or after a chosen
    time. Select a row to show that train's stops and scheduled dwell.
    Search also accepts a name without accents, for example `EC 149`.
-2. Select **?** and **Déli · Kis-Gellért-hegyi alagút**. Switch between
-   entrances, then choose **Whole tunnel**. The dashed trace shows the
-   underground route. Try **Budapest · turntable** for a yard close-up.
-3. Select **?** and **Déli → Kelenföld**. The published chainages give
+2. Use **Direct trains** to compare departure times and inspect the
+   stops served between two stations. Return to the station board.
+3. Open **Tracks** at Déli and select the link to Kelenföld. The published chainages give
    open-line intervals of 715 and 942 metres. Select **Reverse** and
    the order changes. These are distances, independent of any speed.
 4. Choose **Bicske**. **Track view** moves to the distance cursor.
@@ -86,13 +85,35 @@ representative alignment are estimates.
   The network drawing and scenery are separate from train routing.
   Missing centre lines use dashed estimates. The station detail shows
   both timetable and cartographic marker positions.
+* [Physical track selection](../scripts/atlas_scope.py) starts from
+  MÁV and GYSEV railways. Unlabelled tracks need a shared node with
+  that network. This is a connectivity estimate, not proof of ownership.
+  The map omits tram, HÉV, private, industrial, spur and broad-gauge-only
+  ways. It retains two narrow-gauge networks with MÁV timetable stops,
+  Gyermekvasút and Balatonfenyves GV. The total is 15,127 railway and
+  136 narrow-gauge ways. Each way has a selection reason in `rail.json`.
+  The same selection applies to signals, tunnels, road crossings and
+  display routes. Unattached signals and platforms require a nearby
+  retained track. Proximity does not assign a signal to a route.
+* Urban stops 152451–152470 in the saved GTFS belong to the street
+  sections of services 1 and 1A. Their calls remain accessible. The map
+  omits the urban tracks even when inspecting a service. Algyő is on
+  the main railway and remains visible. Of the 1,182 timetable links
+  on 15 April, 21 touch an urban stop, 1,154 follow retained railway
+  geometry and seven have estimated connections.
+* The ERA point and netReference IDs in `tracks.json` identify three
+  display anchors. The old Szeged-Rendező estimate matched the tram
+  network. Miskolc-Rendező lay outside matching range. Pörböly also
+  names a neighbouring forest railway. Match the names to the RINF v12
+  references on lines 140, 80/1 and 154 respectively and snap to the
+  national railway. The timetable and model distances stay unchanged.
 * A track may end at a buffer, a turntable, a transfer table, or a
   segment marked closed or under construction. The atlas checks all
-  6,531 single-ended nodes in the physical drawing, including sidings,
-  trams and extract edges. Select a track at close range for its source
+  2,814 single-ended nodes in the physical drawing, including sidings
+  and extract edges. Select a track at close range for its source
   nodes. Shared node IDs are required to identify an adjoining feature.
-  Nearby ends alone never create a new connection. The 44 turntable and
-  14 transfer-table outlines are mapped. A stationary bridge shows how
+  Nearby ends alone never create a new connection. The 29 turntable and
+  three transfer-table outlines are mapped. A stationary bridge shows how
   these work where an attached track is known. Its position is illustrative.
 * Shape, colour, height and position of trackside furniture, wire supports,
   buildings and trees are simplified. Building outlines and more detailed
@@ -115,8 +136,8 @@ representative alignment are estimates.
 
 ## Roads over the tracks
 
-Open **? → Déli · Márvány utca**. The Budapest-Déli station instructions
-identify this road overpass by points 48 and 34
+The Budapest-Déli station instructions identify the Márvány utca
+road overpass by points 48 and 34
 ([p. 16](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli_0.pdf#page=16),
 also [p. 20 in the other archived copy](https://www.mavcsoport.hu/sites/default/files/upload/page/budapest-deli.pdf#page=20)).
 The [bridge segment](https://www.openstreetmap.org/way/60255961) shares
@@ -125,18 +146,18 @@ The map uses those junctions, including side streets, to carry the
 road down to the ground. It never stretches a deck towards a nearby road.
 
 The crossing layer checks the 1 January 2026 Hungary extract. It contains
-731 tagged road, pedestrian and cycle bridge **ways** above lower rail
-lines. One bridge may have several ways. Of 1,462 ends, 1,451 meet an
+642 tagged road, pedestrian and cycle bridge **ways** above lower rail
+lines. One bridge may have several ways. Of 1,284 ends, 1,278 meet an
 adjoining street or path at the same modelled height. The
-[11 reviewed endpoints](../data/cartography/bridge_ends.csv) include
-seven on building outlines, a lift, a platform and two ends of one
+[six retained endpoints](../data/cartography/bridge_ends.csv) include
+three on building outlines, a lift and two ends of one
 service span near the M19 with no verified adjoining street. Those ends
 stay visible. No road is invented. Other contextual roads remain on the
-surface. Road tunnels do not become overpasses. The 13,846 crossing
+surface. Road tunnels do not become overpasses. The 7,374 crossing
 panels require a crossing tag and a shared surface rail and street node.
 Some crossings have several nodes, one per intersected track.
 
-The 7.95 m offset and smooth descent to the ground are **drawing estimates**.
+The [deck heights and approaches](rail-bridges.md) are **drawing estimates**.
 The distance to the nearest deck follows the connected street network.
 The illustrative transition runs for 14 m on steps, 42 m on footways,
 124 m on major roads and 85 m otherwise, or less if a level crossing
@@ -155,7 +176,10 @@ to open the viewer.
 ```powershell
 python -m scripts.verify_sources --pages
 python -m scripts.atlas_data
+python -m scripts.atlas_days
+python -m scripts.cartography evidence/infrastructure/hungary-260101.osm.pbf --atlas --inventory output/atlas/inventory.csv
 python -m scripts.crossings
+python -m scripts.rail_bridges
 python -m scripts.scenery
 ```
 

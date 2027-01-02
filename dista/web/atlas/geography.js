@@ -84,7 +84,7 @@ export class Grid {
   }
 }
 
-export const offline=Boolean(document.getElementById('embedded'));
+export const offline=typeof document!=='undefined'&&Boolean(document.getElementById('embedded'));
 async function resource(name) {
   if(offline){
     const b64=document.getElementById('asset-'+name).textContent.trim();
@@ -113,10 +113,11 @@ export async function schedule(day=''){
 }
 
 export async function geography() {
-  const [grid,relief,land,rail,cover,water,towns,roads,crossings]=await Promise.all([
+  const [grid,relief,land,rail,cover,water,towns,roads,crossings,bridges]=await Promise.all([
     packed('grid.json'),packed('relief.bin'),resource('land.json').then(r=>r.json()),
     packed('rail.json'),resource('land.png').then(r=>r.blob()).then(blob=>createImageBitmap(blob)),
-    packed('water.json'),packed('towns.json'),packed('roads.json'),packed('crossings.json')
+    packed('water.json'),packed('towns.json'),packed('roads.json'),packed('crossings.json'),
+    packed('bridges.json')
   ]);
   if(grid.width*grid.height!==relief.length)throw Error('Incomplete elevation layer');
   const height=(x,z)=>{
@@ -130,6 +131,7 @@ export async function geography() {
   };
   const tracks=new Grid(),platforms=new Grid(),signals=new Grid(),lakes=new Grid(5000);
   const ways=new Map(),tunnels=new Grid(),portals=new Grid(),tables=new Grid(),byTable=new Map();
+  const raised=new Grid(160);
   const coords=raw=>{
     const pts=[];
     for(let i=0;i<raw.length;i+=2)pts.push([raw[i]*.1,raw[i+1]*.1]);
@@ -137,9 +139,27 @@ export async function geography() {
   };
   for(const [id,kind,service,ref,gauge,power,bridge,tunnel,posted,raw,cover,buffers,bridgeName] of rail.ways){
     const pts=coords(raw);
-    const line=lineString(pts,{id,type:'rail',kind,service,ref,gauge,power,bridge,tunnel,posted,cover,buffers,bridgeName});
+    const deck=bridges.decks[id],ramp=bridges.ramps[id];
+    if(bridge!==Boolean(deck))throw Error('Mismatched railway bridge layer');
+    const line=lineString(pts,{id,type:'rail',kind,service,ref,gauge,power,bridge,tunnel,posted,cover,buffers,bridgeName,deck,ramp});
+    line.revision=rail.revisions[id];
+    if(deck||ramp)raised.add(line,pts);
+    if(deck){
+      line.danube=bridges.danube.includes(id);
+      line.p=along(line,line.length*.5).slice(0,2);
+    }
     if(cover)line.center=along(line,line.length*.5).slice(0,2);
     ways.set(id,tracks.add(line,pts));
+  }
+  // The disused third superstructure has its own outline. Do not put
+  // it into the track grid, search results or the timetable.
+  const [shellID,outline]=bridges.shell;
+  const shell=lineString(coords(outline),{id:shellID,deck:bridges.decks[shellID],danube:true});
+  for(const line of ways.values())if(line.deck)
+    for(const id of line.deck[3])(ways.get(id).railAbove||=[]).push(line);
+  for(const [a,b] of bridges.unresolved){
+    (ways.get(a).uncertain||=[]).push(b);
+    (ways.get(b).uncertain||=[]).push(a);
   }
   for(const [id,kind,raw] of rail.tables){
     const pts=coords(raw);
@@ -150,17 +170,27 @@ export async function geography() {
     byTable.set(id,device);
   }
   const streets=new Grid(250),overpasses=new Map(),grade=new Grid(250),junctions=new Grid(250);
-  for(const [id,x,z,width,h] of crossings.junctions){
-    const p=[x/10,z/10];
-    junctions.add({id,p,width,lift:h/1000},[p]);
+  const aprons=new Grid(250);
+  for(const [id,width,raw] of bridges.aprons){
+    const pts=[],levels=[];
+    for(let i=0;i<raw.length;i+=4){
+      pts.push([raw[i]/10,raw[i+1]/10]);
+      levels.push([raw[i+2],raw[i+3]]);
+    }
+    aprons.add({id,pts,width,levels},pts);
   }
-  for(const [id,name,kind,width,walk,below,raw] of crossings.streets){
+  for(const [index,[id,x,z,width,h]] of crossings.junctions.entries()){
+    const p=[x/10,z/10];
+    junctions.add({id,p,width,lift:h/1000,level:bridges.junction[index]},[p]);
+  }
+  for(const [index,[id,name,kind,width,walk,below,raw]] of crossings.streets.entries()){
     const pts=[],lift=[];
     for(let i=0;i<raw.length;i+=3){
       pts.push([raw[i]/10,raw[i+1]/10]);
       lift.push(raw[i+2]/1000);
     }
-    const street=streets.add(lineString(pts,{id,name,kind,width,walk,below,lift}),pts);
+    const level=bridges.street[index];
+    const street=streets.add(lineString(pts,{id,name,kind,width,walk,below,lift,level}),pts);
     if(below.length){
       street.type='overpass';
       street.p=along(street,street.length*.5).slice(0,2);
@@ -174,7 +204,7 @@ export async function geography() {
   }
   for(const [id,x,z,angle,width,road,rails,kind] of crossings.grade){
     const p=[x/10,z/10];
-    grade.add({id,p,angle,width,road,rails,kind,type:'crossing'},[p]);
+    grade.add({id,p,angle,width,road,rails,kind,type:'crossing',lift:bridges.grade[id]},[p]);
   }
   for(const [node,way,end,kind,connections] of rail.terminals){
     const line=ways.get(way);
@@ -191,6 +221,7 @@ export async function geography() {
     t.metres=t.lines.reduce((sum,l)=>sum+l.length,0)/(t.portals[0]?.nodes.length||1);
     t.portals.forEach((portal,i)=>{
       portal.type='portal';portal.tunnel=t;portal.index=i;
+      portal.lift=bridges.portals[portal.nodes[0]];
       portals.add(portal,[portal.p]);
     });
     for(const l of t.lines)l.structure=t;
@@ -202,7 +233,7 @@ export async function geography() {
   }
   for(const [id,lon,lat,kind,form,ref,chain,side,direction,bearing] of rail.signals){
     const p=project(lon,lat);
-    signals.add({type:'signal',id,lon,lat,kind,form,ref,chain,side,direction,bearing,p},[p]);
+    signals.add({type:'signal',id,lon,lat,kind,form,ref,chain,side,direction,bearing,p,lift:bridges.signals[id]},[p]);
   }
   for(const ring of water.rings){
     const pts=unpack(ring[0]);
@@ -210,7 +241,7 @@ export async function geography() {
   }
   const border=land.hungary.map(p=>project(...p));
   const within=countryMask(border);
-  return {tracks,ways,tunnels,portals,tables,byTable,streets,overpasses,grade,junctions,platforms,signals,towns,lakes,cover,border,height,within,roads,
+  return {tracks,ways,tunnels,portals,tables,byTable,streets,overpasses,grade,junctions,platforms,signals,towns,lakes,cover,border,height,within,roads,raised,shell,aprons,
     water:{west:water.west,north:water.north,pitch:water.pitch}};
 }
 
@@ -243,15 +274,21 @@ export function onLink(l,metres,reverse=false){
 
 export function network(data) {
   const stations=new Map(),edges=new Map(),links=new Grid(4000),posts=new Grid();
+  const streetStops=new Set(data.streetStops);
   for(const [id,[name,lon,lat,meeting,source,originalLon,originalLat]] of Object.entries(data.stops)){
     const p=project(lon,lat);
     stations.set(id,{id,name,lon,lat,p,meeting,source,originalLon,originalLat,
-      type:'station',board:[],links:[],register:data.signals[id]||[]});
+      type:'station',board:[],links:[],register:data.signals[id]||[],street:streetStops.has(id),reference:data.mapReferences?.[id]});
   }
   for(const [a,b,metres,tracks,basis,evidence,points,section,following,line,tariff,raw,road,documented,trackSource] of data.links){
     const pts=points.map(p=>project(...p)),id=pair(a,b);
-    const l=links.add(lineString(pts,{a,b,id,type:'link',metres,tracks,basis,evidence,line,tariff,raw,road,documented,trackSource}),pts);
+    // Keep scheduled calls on the two urban branches. They have no
+    // physical track, picking target or route line in this atlas.
+    const street=streetStops.has(a)||streetStops.has(b);
+    const l=lineString(pts,{a,b,id,type:'link',metres,tracks,basis,evidence,line,tariff,raw,road,documented,trackSource,street});
     edges.set(id,l);
+    if(street)continue;
+    links.add(l,pts);
     stations.get(a).links.push(l);stations.get(b).links.push(l);
   }
   for(const span of data.spans){
@@ -270,6 +307,7 @@ export function network(data) {
         if(twin){twin.both=true;return;}
         const j=span.distances.findIndex((x,k)=>k>0&&x>=d)-1;
         const l=span.links[j];
+        if(l.street)return;
         const p=onLink(l,d-span.distances[j],l.a!==span.nodes[j]);
         const end=(i===0||i===marks.length-1);
         const post=posts.add({id:posts.all.length,type:'post',p,span,m:d,chain:value,rev,

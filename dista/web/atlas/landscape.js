@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import {unpack} from './geography.js';
+import {closest,unpack} from './geography.js';
 
 export function neighbourhood(geo,x,z,radius) {
   const town={b:[],s:[],c:[],t:[],r:[],h:[],w:[],g:[],a:[],f:[],p:[]};
@@ -102,6 +102,9 @@ function printMap(geo,opt,town) {
   }
   for(const line of opt.tracks){
     if(line.tunnel)continue;
+    // At local scale the deck casts its own shadow. A line printed on
+    // the riverbed would otherwise look like a second track.
+    if(line.deck&&range<=4000&&closest(line,x,z).dist<opt.detail+40)continue;
     ctx.beginPath();path(line.pts);
     ctx.lineWidth=range<1700?5.4:Math.max(unit*1.4,4);
     ctx.strokeStyle=range<1800?'#aaaead':line.service?'#9ca39e':'#868b89';

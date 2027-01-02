@@ -2,6 +2,7 @@
 // Widths, portal masonry and small approach embankments are miniature scenery.
 import {along,clamp,delta} from './geography.js';
 import {noise,choose} from './shapes.js';
+import {railY,liftAtNode} from './levels.js';
 
 function quad(parts,a,b,c,d,shade){
   parts.triangle(a,b,c,shade);
@@ -10,7 +11,8 @@ function quad(parts,a,b,c,d,shade){
 
 export function portalModel(parts,opt,portal){
   const {p:[x,z],angle:a,gap,tunnel:t}=portal;
-  const u=Math.cos(a),v=Math.sin(a),base=opt.alt(x,z);
+  const lift=liftAtNode(opt,portal);
+  const u=Math.cos(a),v=Math.sin(a),base=opt.alt(x,z)+lift;
   const local=(s,w,h)=>[x+u*s-v*w,base+h,z+v*s+u*w];
   const ground=(s,w)=>{
     const [px,,pz]=local(s,w,0);
@@ -28,6 +30,7 @@ export function portalModel(parts,opt,portal){
   const spring=top-shoulder,cap=top+1.3,span=half+1.7;
   const recess=Math.min(8,Math.max(1.7,t.metres*.4));
   const stone=cut?'#afafa5':'#adb4b5';
+  if(lift>0)block(recess/2,0,-lift/2-.23,recess,2*span,lift+.61,stone);
   // A recessed, unlit interior. The first metres of both mapped tracks
   // extend through the opening. The hillside never becomes a surface track.
   block(recess,0,top*.49,.3,half*2+.6,top+1,'#172024');
@@ -95,30 +98,10 @@ export function portalModel(parts,opt,portal){
   }else block(2.6,0,cap-.27,5.1,span*2,.41,stone);
 }
 
-// Keep mapped ways continuous where a deck meets plain ground. There is
-// no survey of pier heights in this layer, so only model the deck and sides.
-export function bridgeModel(parts,track,alt,width){
-  parts.ribbon(track,width,(x,z)=>alt(x,z)+.1,'#575f63');
-  for(const side of [-1,1]){
-    const edge=(width/2-.16)*side;
-    parts.ribbon(track,.42,(x,z)=>alt(x,z)+.32,'#bbbcb4',edge);
-    parts.ribbon(track,.14,(x,z)=>alt(x,z)+1.21,'#505d60',edge);
-    for(let i=1;i<track.length;i++){
-      const a=track[i-1],b=track[i],length=delta(a,b);
-      if(!length)continue;
-      const dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
-      for(let d=0;d<length;d+=3.8){
-        const x=a[0]+d*dx,z=a[1]+d*dz;
-        parts.block(x-dz*edge,alt(x,z)+.75,z+dx*edge,.11,.93,.11,'#677373');
-      }
-    }
-  }
-}
-
 export function bufferStop(parts,opt,line,end){
   const m=end?line.length-.65:.65;
   const [x,z,a]=along(line,clamp(m,0,line.length));
-  const y=opt.alt(x,z);
+  const y=railY(opt,line,m,x,z);
   for(const s of [-.7,.7]){
     parts.block(x-Math.sin(a)*s,y+.9,z+Math.cos(a)*s,.42,1.13,.21,'#485254',a);
   }

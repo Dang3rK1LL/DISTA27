@@ -10,6 +10,8 @@ HÉV. Tram 1 runs parallel to the railway on the neighbouring Rákóczi road
 bridge. The [construction contract, PDF p. 3](https://kereso-core.kozbeszerzes.hu/data/dokumentumtar/38540/9d1ec554-56f9-42a1-a4f0-ad2eba14c863.pdf#page=3)
 puts the HÉV and a road in the first span, the Danube in the four middle
 spans and the Buda road in the last span.
+The atlas leaves both urban railways out of the physical track layer.
+The road bridge is a separate structure.
 
 The [2021 construction presentation, PDF pp. 8–9](https://gleisbild.hu/images/2021/02/004aTakacs-Peter_eloadas_tp_02_23.pdf#page=8)
 gives the distances between supports as 49.26 + 4 × 98.52 + 49.26 m.
@@ -38,8 +40,8 @@ not establish a usable third route.
 Both the railway and tram approaches carry OSM layer 1. The
 [FŐMTERV account, May 2025, PDF p. 24](https://www.fomterv.hu/sites/default/files/Fomterv_Hirado_2025.pdf#page=24)
 lists the railway bridge over tram 1. The railway ways 8049440 and
-60434547 pass above tram ways 208307631 and 623793088. This resolves
-only those four pairs. No rule elevates a main line over every tram.
+60434547 pass above tram ways 208307631 and 623793088. With the tram
+geometry excluded these pairs require no special drawing rule.
 
 Original publications are retained locally under `evidence/references/`.
 [Source files](source-files.csv) records their URLs and hashes together
@@ -71,5 +73,17 @@ saved under `evidence/references/`. The source file manifest includes the
 six other way snapshots checked. We found no evidence for a grade
 separation on spur pairs 147659519/844534917 and 586636694/586636698. Tram ways
 785624054/1165420153 have an apparent crossing at decimetre drawing
-precision. All three are labelled unresolved on inspection. They acquire
-no switch, new route or invented vertical order.
+precision. These three pairs are outside the retained railways.
+
+## What a level means
+
+The drawing has 1,630 active railway bridge ways. The simulation has no
+access to their drawing heights. A bridge gets a common deck level, plus
+a second version for terrain mode. Crossings without a shared node need
+a bridge tag and a higher layer to establish their order. There are 74
+such upper and lower railway pairs, including six with another bridge
+underneath. Shared rail nodes carry the same added lift along adjoining
+approaches. The added height falls by at most 3.5 cm per metre of track.
+At a crossing with a road the surface follows the track only at an
+explicit level-crossing node. These are visual constraints, independent
+of the permitted railway gradients, train paths and installed signals.

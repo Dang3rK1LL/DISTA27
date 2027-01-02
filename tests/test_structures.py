@@ -15,9 +15,9 @@ class StructureTests(unittest.TestCase):
             geo = json.load(f)
         ways = {w[0]: w for w in geo["ways"]}
         tables = {i: (kind, set(zip(raw[::2], raw[1::2]))) for i, kind, raw in geo["tables"]}
-        self.assertEqual(Counter(k for k, p in tables.values()), {"turntable": 44, "traverser": 14})
+        self.assertEqual(Counter(k for k, p in tables.values()), {"turntable": 29, "traverser": 3})
         terminals = geo["terminals"]
-        self.assertEqual(len(terminals), 6531)
+        self.assertEqual(len(terminals), 2814)
         self.assertEqual(len({t[0] for t in terminals}), len(terminals))
         attached = set()
         for node, wid, side, kind, connections in terminals:
@@ -30,7 +30,7 @@ class StructureTests(unittest.TestCase):
                     self.assertIn(end, tables[key][1])
                     attached.add(node)
                 self.assertNotIn(key, ways)
-        self.assertGreater(len(attached), 500)
+        self.assertEqual(len(attached), 181)
 
     def test_change_in_speed_does_not_create_a_portal(self):
         tags = dict(railway="rail", ref="30")
@@ -50,10 +50,10 @@ class StructureTests(unittest.TestCase):
         ways = {w[0]: w for w in geo["ways"]}
         underground = Counter(k for t in geo["tunnels"] for k in t["ways"])
         self.assertEqual(underground, Counter(k for k, w in ways.items() if w[7]))
-        self.assertEqual(len(underground), 116)
-        self.assertEqual(sum(row[10] == "building_passage" for row in ways.values()), 594)
+        self.assertEqual(len(underground), 31)
+        self.assertEqual(sum(row[10] == "building_passage" for row in ways.values()), 151)
         self.assertFalse(any(row[10] and row[7] for row in ways.values()))
-        self.assertEqual(sum(row[6] for row in ways.values()), 2007)
+        self.assertEqual(sum(row[6] for row in ways.values()), 1630)
         surface = set()
         for w in ways.values():
             if not w[7]:

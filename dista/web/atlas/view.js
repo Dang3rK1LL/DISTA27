@@ -6,6 +6,7 @@ import {townModel} from './town.js';
 import {crossingModel} from './crossings.js';
 import {railModel,trainModel,displayTrack} from './railway.js';
 import {drawOverlay,pick} from './overlay.js';
+import {routeLift} from './levels.js';
 
 const rad=Math.PI/180;
 const bands=[150,340,665,1250,2200,4000,7500,15000,33000,70000,150000,320000,650000,1200000];
@@ -63,7 +64,7 @@ export class MapView {
     const detail=Math.min(1700,range*1.52+90);
     const tracks=range<=7500&&this.layers.tracks?this.geo.tracks.near(...center,r):[];
     return {range,x:center[0],z:center[1],r,detail,tracks,factor,signals:this.layers.signals,
-      streets:this.layers.crossings?this.geo.streets:null,
+      streets:this.layers.crossings?this.geo.streets:null,raised:tracks.length?this.geo.raised:null,
       buildings:this.layers.buildings,trackGrid:this.geo.tracks,covers:tracks.filter(t=>t.cover),
       alt:(u,v)=>(this.geo.height(u,v)-100)*factor*(range>=70000?this.geo.within(u,v):1)};
   }
@@ -100,7 +101,7 @@ export class MapView {
   updateTrain(){
     if(this.model)dispose(this.model);
     this.model=this.token=null;
-    if(this.opt?.range<=2200&&this.layers.train&&this.layers.tracks&&this.station){
+    if(this.opt?.range<=2200&&this.layers.train&&this.layers.tracks&&this.station&&!this.station.street){
       const token=displayTrack(this.geo,this.station);
       if(token&&delta(token.p,[this.opt.x,this.opt.z])<this.opt.detail){
         this.token=token;
@@ -157,13 +158,13 @@ export class MapView {
     p.z+=dz*c-dx*s;
     this.bound(p);
   }
-  groundAt(px,py,height=0){
+  groundAt(px,py,height=0,absolute=false){
     const ndc=new T.Vector2(px/this.w*2-1,1-py/this.h*2);
     const ray=new T.Raycaster();
     ray.setFromCamera(ndc,this.camera);
     const dest=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0));
-    let y=this.opt.alt(this.pose.x,this.pose.z)+height;
-    for(let i=0;i<4;i++){
+    let y=absolute?height:this.opt.alt(this.pose.x,this.pose.z)+height;
+    for(let i=0;i<(absolute?1:4);i++){
       plane.constant=-y;
       if(!ray.ray.intersectPlane(plane,dest))return null;
       y=this.opt.alt(dest.x,dest.z)+height;
@@ -185,7 +186,9 @@ export class MapView {
   draw(){
     const p=this.pose;
     this.bound(p);this.updateWorld();
-    const targetY=this.opt.alt(p.x,p.z);
+    const bearing=this.cursor?.[2];
+    const raised=p.d<440?routeLift(this.opt,p.x,p.z,bearing,3):0;
+    const targetY=this.opt.alt(p.x,p.z)+raised*clamp((440-p.d)/330,0,1);
     const dist=p.d,cam=this.camera;
     cam.aspect=this.w/this.h;
     cam.near=Math.max(.08,dist*.002);

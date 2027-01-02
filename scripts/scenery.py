@@ -55,7 +55,7 @@ def focus():
     for _, _, raw in mapped["tables"]:
         around(raw[0] / 10, raw[1] / 10, 2)
     for way in mapped["ways"]:
-        if way[1] == "tram" or way[2]:
+        if way[2]:
             continue
         pts = zip(way[9][::2], way[9][1::2])
         for (x, z), (u, v) in pairwise(pts):

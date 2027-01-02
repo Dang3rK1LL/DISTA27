@@ -45,7 +45,7 @@ ROAD_TAGS = (
     "sidewalk",
     "sidewalk:both",
 )
-RAIL_TYPES = {"rail", "narrow_gauge", "tram", "light_rail"}
+RAIL_TYPES = {"rail", "narrow_gauge"}
 
 
 def points(way, file):
@@ -69,6 +69,9 @@ def collect(file):
     """Check all bridge ways, even spans starting outside a scenery tile."""
     import osmium
 
+    from scripts.atlas_scope import installed
+
+    scope = installed()
     rails, bridges, crossings = {}, {}, {}
     reader = (
         osmium.FileProcessor(file)
@@ -82,7 +85,7 @@ def collect(file):
             if any(k in CROSSINGS for k in kind.split(";")):
                 crossings[obj.id] = kind
         elif obj.is_way() and len(obj.nodes) > 1:
-            if kind in RAIL_TYPES:
+            if obj.id in scope and kind in RAIL_TYPES:
                 if t.get("tunnel") != "yes":
                     rails[obj.id] = (
                         t.get("layer", ""),
@@ -374,7 +377,7 @@ def ends(roads, decks):
                 continue
             kind, way = reviewed.pop((i, n))
             result.append([i, n, side, kind, way])
-    if reviewed:
+    if any(i in decks for i, n in reviewed):
         raise ValueError("Check road endpoints against the saved OSM edition")
     return result
 

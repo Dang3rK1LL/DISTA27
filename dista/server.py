@@ -119,6 +119,9 @@ def span_payload(net, settings, scenario):
 def atlas_payload(net, layer=None):
     """Only geography and the published clock. No simulated events or train positions."""
     data = timetable_payload(net, layer)
+    if layer:
+        data["streetStops"] = layer.get("streetStops", [])
+        data["mapReferences"] = layer.get("references", {})
     for key, train in data["trains"].items():
         del train["floors"]
         train["access"] = {

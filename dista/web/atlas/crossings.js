@@ -2,8 +2,9 @@
 // here are for the scale model and never enter speeds or route selection.
 import {along,closest,delta,mix} from './geography.js';
 import {Parts} from './shapes.js';
+import {levelY,liftAtNode,roadY} from './levels.js';
+import {approachModel} from './bridges.js';
 
-export const deckHeight=7.95;
 const kerb='#d8d8cf',steel='#5b6769',concrete='#afb1aa';
 const sideWidth=street=>street.walk?1.52:street.width<3?.16:.53;
 const halfWidth=street=>street.width*.5+sideWidth(street);
@@ -14,7 +15,7 @@ export function nearStreet(grid,x,z,margin){
 
 function wall(parts,a,b,c,d,shade){
   parts.triangle(a,b,c,shade);
-  parts.triangle(b,c,d,shade);
+  parts.triangle(c,b,d,shade);
 }
 
 function streetModel(parts,opt,street,junctions){
@@ -22,7 +23,7 @@ function streetModel(parts,opt,street,junctions){
   const deck=street.type==='overpass',side=sideWidth(street),w=halfWidth(street);
   const detailed=opt.range<=665;
   const road=width>=4&&kind!=='pedestrian';
-  const levels=pts.map(([x,z],i)=>opt.alt(x,z)+.045+deckHeight*lift[i]);
+  const levels=pts.map(([x,z],i)=>roadY(opt,street,x,z,lift[i])+.045);
   const top=(x,z,i)=>levels[i];
   const band=(offset,breadth,h,color)=>parts.ribbon(pts,breadth,(x,z,i)=>levels[i]+h,color,offset);
   const junction=(x,z)=>junctions.near(x,z,11).some(q=>delta(q.p,[x,z])<q.width*.5+1.55);
@@ -110,7 +111,7 @@ function streetModel(parts,opt,street,junctions){
     }
     const broad=end&&Array.from({length:Math.ceil(w)*2+1},(_,k)=>k-Math.ceil(w)).every(clear);
     const supports=broad?[0]:w>3?[-w*.68,w*.68]:[0];
-    const y=opt.alt(x,z)+deckHeight-thickness;
+    const y=levelY(opt,street.level)-thickness;
     for(const o of supports){
       if(!clear(o))continue;
       const u=x+dx*o,v=z+dz*o,bottom=opt.alt(u,v)-1;
@@ -127,23 +128,35 @@ function gradeModel(parts,opt,point){
   const {p:[x,z],angle,width}=point;
   const u=Math.cos(angle),v=Math.sin(angle);
   const pts=[-5,-2.5,0,2.5,5].map(s=>[x+s*u,z+s*v]);
-  const top=(a,b,i)=>opt.alt(a,b)+(i===0||i===4?.025:.348);
-  parts.ribbon(pts,width,top,'#a9aca7');
+  const height=liftAtNode(opt,point);
+  const top=(a,b,i)=>opt.alt(a,b)+(i===0||i===4?.025:.348+height);
+  if(height>0){
+    // The street below follows the mapped junctions. Keep just the
+    // flush panel on top of it where a road meets a raised approach.
+    pts.pop();pts.shift();
+  }
+  const surface=height>0?(a,b)=>opt.alt(a,b)+height+.348:top;
+  parts.ribbon(pts,width,surface,'#a9aca7');
   if(width>4)for(const s of [-1,1]){
-    parts.ribbon(pts,.135,(a,b,i)=>top(a,b,i)+.012,'#f3edda',s*(width*.5-.25));
+    parts.ribbon(pts,.135,(a,b,i)=>surface(a,b,i)+.012,'#f3edda',s*(width*.5-.25));
   }
 }
 
 export function crossingModel(geo,opt){
   const parts=new Parts();
+  if(opt.tracks.length)for(const {pts,width,levels} of geo.aprons.near(opt.x,opt.z,opt.detail+45)){
+    const surface=pts.map(([x,z],i)=>[x,z,opt.alt(x,z)+levelY(opt,levels[i])]);
+    approachModel(parts,opt,surface,width,'#bdbfba');
+  }
   for(const street of geo.streets.near(opt.x,opt.z,opt.detail+155)){
     streetModel(parts,opt,street,geo.junctions);
   }
-  for(const {p:[x,z],width,lift} of geo.junctions.near(opt.x,opt.z,opt.detail+155)){
+  for(const joint of geo.junctions.near(opt.x,opt.z,opt.detail+155)){
+    const {p:[x,z],width,lift}=joint;
     if(lift<.03||width<3)continue;
     const radius=width*.60;
     const pts=Array.from({length:16},(_,i)=>[x+radius*Math.cos(i*Math.PI/8),z+radius*Math.sin(i*Math.PI/8)]);
-    const y=opt.alt(x,z)+deckHeight*lift+.113;
+    const y=roadY(opt,joint,x,z,lift)+.113;
     parts.solid(pts,y-.64,y,concrete,'#aaafaf');
   }
   if(opt.range<=1250&&opt.tracks.length){

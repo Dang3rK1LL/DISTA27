@@ -3,6 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessNote, directTrains, readClock } from '../dista/web/atlas/journeys.js';
 import { atPoint, evidence, stepAt } from '../dista/web/atlas/route.js';
+import { network, tripPath } from '../dista/web/atlas/geography.js';
+
+test('urban calls stay in the timetable but have no selectable railway',()=>{
+  const places={A:['Tram stop',19,47],B:['Junction',19.01,47],C:['Station',19.02,47]};
+  const t={calls:[['A',0,0,1],['B',60,60,1],['C',140,140,1]]};
+  const net=network({stops:places,trains:{id:t},signals:{},spans:[],streetStops:['A'],
+    links:[['A','B'],['B','C']].map(([a,b])=>[a,b,800,1,'','',[a,b].map(s=>places[s].slice(1))])});
+  assert.deepEqual(net.links.all.map(l=>l.id),['B|C']);
+  assert.equal(net.stations.get('A').links.length,0);
+  assert.equal(net.stations.get('A').board.length,1);
+  const path=tripPath(net,t);
+  assert.deepEqual(path.legs.map(r=>r.l.street),[true,false]);
+  assert.equal(path.calls.length,3);
+  assert.equal(path.total,1600);
+});
 
 test('direct trains use call order, boarding restrictions and service-day times',()=>{
   const from={id:'A',board:[]},to={id:'B'};

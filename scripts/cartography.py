@@ -19,7 +19,7 @@ from dista.gtfs import DEFAULT_DATA
 DESTINATION = DEFAULT_DATA / "cartography" / "tracks.json"
 
 
-def extract(pbf):
+def extract(pbf, scope=None):
     """Read railways only. Discard contributor data and unrelated features."""
     import osmium
 
@@ -35,6 +35,8 @@ def extract(pbf):
             if name:
                 yield name, (record.location.lat, record.location.lon)
         if record.is_way() and kind in ("rail", "narrow_gauge", "light_rail", "tram"):
+            if scope is not None and record.id not in scope:
+                continue
             points = [(n.ref, (n.lat, n.lon)) for n in record.nodes if n.location.valid()]
             yield None, (record.tags.get("service", ""), points)
 
@@ -136,17 +138,25 @@ def simplify(points, tolerance=12):
     return simplify(points[: j + 1], tolerance)[:-1] + simplify(points[j:], tolerance)
 
 
-def align(inventory, graph, raw=None):
+def align(inventory, graph, raw=None, *, references=None, exclude=()):
     names, anchors, candidates, links = {}, {}, {}, {}
     for row in inventory:
         a, b = row["a"], row["b"]
+        if a in exclude or b in exclude:
+            continue
         for k, label, i in [(a, "from", "1"), (b, "to", "2")]:
             if k in names:
                 continue
             names[k] = row[label]
             extra = k.startswith("vpe-")
             reference = float(row["lat" + i]), float(row["lon" + i])
-            anchors[k] = graph.anchor(names[k], reference, extra)
+            if references and k in references:
+                name, _, _, _, lat, lon = references[k]
+                if name != names[k]:
+                    raise ValueError(f"Check the operational point reference for {k}")
+                anchors[k] = (lat, lon)
+            else:
+                anchors[k] = graph.anchor(names[k], reference, extra)
             candidates[k] = graph.candidates(anchors[k], extra)
         links[a, b] = max(links.get((a, b), 0), int(row["length"]))
 
@@ -176,13 +186,20 @@ def align(inventory, graph, raw=None):
     return dict(paths=paths, markers=markers)
 
 
-def generate(pbf, inventory, output, raw_output=None):
+def generate(pbf, inventory, output, raw_output=None, *, atlas=False):
     with pbf.open("rb") as f:
         digest = file_digest(f, "sha256").hexdigest()
-    graph = TrackMap(extract(pbf))
+    scope, references, exclude = None, {}, ()
+    if atlas:
+        from scripts.atlas_scope import REFERENCES, STREET_STOPS, installed
+
+        scope, references, exclude = installed(), REFERENCES, STREET_STOPS
+    graph = TrackMap(extract(pbf, scope))
     raw = {} if raw_output else None
     with inventory.open(encoding="utf-8-sig", newline="") as f:
-        layer = align(csv.DictReader(f), graph, raw)
+        layer = align(csv.DictReader(f), graph, raw, references=references, exclude=exclude)
+    if atlas:
+        layer.update(streetStops=sorted(exclude), references=references, record="ERA 24899606")
     if raw_output:
         raw_output.parent.mkdir(exist_ok=True, parents=True)
         raw_output.write_text(json.dumps(raw, separators=(",", ":")), encoding="utf-8")
@@ -205,5 +222,8 @@ if __name__ == "__main__":
     parser.add_argument("--inventory", type=Path, default=Path("output/inventory.csv"))
     parser.add_argument("--output", type=Path, default=DESTINATION)
     parser.add_argument("--raw", type=Path, help="Local full-resolution paths for scripts.terrain")
+    parser.add_argument(
+        "--atlas", action="store_true", help="Use installed physical tracks for the display drawing"
+    )
     args = parser.parse_args()
-    generate(args.pbf, args.inventory, args.output, args.raw)
+    generate(args.pbf, args.inventory, args.output, args.raw, atlas=args.atlas)

@@ -1,6 +1,8 @@
 import {Parts} from './shapes.js';
 import {along,clamp,closest,delta,mix} from './geography.js';
-import {portalModel,bridgeModel,bufferStop,tableModel} from './structures.js';
+import {portalModel,bufferStop,tableModel} from './structures.js';
+import {bridgeModel,approachModel} from './bridges.js';
+import {railY,railSamples,liftAtNode,routeLift} from './levels.js';
 import {nearStreet} from './crossings.js';
 
 const steel='#525c61', metal='#879194', concrete='#b9bdbb';
@@ -19,7 +21,9 @@ function detailed(points,spacing){
 function platformShape(parts,opt,platform){
   if(platform.length<2)return;
   const {pts}=platform;
-  const height=(x,z)=>opt.alt(x,z)+.93;
+  const [midX,midZ,bearing]=along(platform,platform.length*.5);
+  const lift=routeLift(opt,midX,midZ,bearing,5.5);
+  const height=(x,z)=>opt.alt(x,z)+.93+lift;
   const top=(x,z)=>height(x,z)+.055;
   const points=detailed(pts,18);
   if(!platform.edge&&delta(pts[0],pts.at(-1))<.2&&pts.length>3){
@@ -58,13 +62,14 @@ function signalModel(parts,opt,signal){
   const angle=(bearing||0)*Math.PI/180+(direction==='backward'?Math.PI:0);
   const offset=bearing==null||!['left','right'].includes(side)?0:side==='right'?2.45:-2.45;
   const x=u-Math.sin(angle)*offset,z=v+Math.cos(angle)*offset;
-  const y=opt.alt(x,z)+.18;
+  const lift=liftAtNode(opt,signal);
+  const y=opt.alt(x,z)+lift+.18;
   const short=signal.kind==='shunting',h=short?1.8:5.1;
-  signal.draw=[x,z,h+1];
+  signal.draw=[x,z,h+1+lift];
   if(form==='sign'){
     parts.block(x,y+1.6,z,.11,3.2,.11,metal,angle);
     parts.block(x,y+3.1,z,.1,.79,.64,'#e9dfbc',angle);
-    signal.draw[2]=3.65;return;
+    signal.draw[2]=3.65+lift;return;
   }
   if(!form)return;
   parts.block(x,y+.28,z,.62,.56,.62,'#929790',angle);
@@ -83,18 +88,20 @@ function signalModel(parts,opt,signal){
 }
 
 function electrification(parts,opt,rail,lo,hi) {
-  const size=rail.kind==='tram'?28:56;
+  const size=56;
   if(rail.service||rail.tunnel||rail.power!=='contact_line')return;
   // Place supports only in clear space, including on parallel tracks.
   // Wires follow the line through short way splits to the portal face.
   for(let d=Math.max(1,Math.ceil(lo/size))*size;d<=hi&&d<rail.length-7;d+=size){
+    if(rail.deck?.[2]==='truss')break;
     const [x,z,a]=along(rail,d);
-    const y=opt.alt(x,z)+.4;
+    const y=railY(opt,rail,d,x,z)+.4;
     const dx=-Math.sin(a),dz=Math.cos(a);
-    const gap=rail.kind==='tram'?2.6:3.25;
+    const gap=rail.deck?2.27:rail.ramp?2.16:3.25;
     for(const s of [gap,-gap]){
       const rx=x+dx*s,rz=z+dz*s;
       if(opt.streets&&nearStreet(opt.streets,rx,rz,.85))continue;
+      if(rail.railAbove?.some(t=>closest(t,rx,rz).dist<4.2))continue;
       if(opt.trackGrid.near(rx,rz,2.2).some(l=>l!==rail&&!l.tunnel&&closest(l,rx,rz).dist<2.2))continue;
       parts.block(x+dx*s,y+3.9,z+dz*s,.23,7.8,.26,metal,a);
       parts.block(x+dx*s*.45,y+7,z+dz*s*.45,.17,.14,gap+.45,steel,a);
@@ -104,11 +111,9 @@ function electrification(parts,opt,rail,lo,hi) {
     }
   }
   if(opt.range>=720)return;
-  const n=Math.max(1,Math.ceil((hi-lo)/14));
   let previous;
-  for(let i=0;i<=n;i++){
-    const [x,z]=along(rail,mix(lo,hi,i/n));
-    const wire=[x,opt.alt(x,z)+6.1,z];
+  for(const [x,z,y] of railSamples(opt,rail,lo,hi,14)){
+    const wire=[x,y+6.1,z];
     if(previous)parts.rod(...previous,...wire,.024,steel);
     previous=wire;
   }
@@ -117,6 +122,10 @@ function electrification(parts,opt,rail,lo,hi) {
 export function railModel(geo,opt){
   const parts=new Parts(),base=new Parts();
   const near=opt.range<1800;
+  const shell=geo.shell;
+  if(closest(shell,opt.x,opt.z).dist<opt.detail+40){
+    bridgeModel(parts,opt,shell,railSamples(opt,shell,0,shell.length,18),0,shell.length,6.86);
+  }
   const local=opt.tracks.map(w=>closest(w,opt.x,opt.z)).filter(hit=>hit.dist<opt.detail+40);
   local.sort((a,b)=>a.dist-b.dist);
   let sleepers=0;
@@ -124,24 +133,20 @@ export function railModel(geo,opt){
     if(line.tunnel||line.length<.05)continue;
     const half=Math.sqrt(Math.max(0,(opt.detail+40)**2-dist**2));
     const lo=Math.max(0,m-half),hi=Math.min(line.length,m+half);
-    const pts=[along(line,lo).slice(0,2)];
-    for(let j=1;j<line.pts.length-1;j++)
-      if(line.at[j]>lo&&line.at[j]<hi)pts.push(line.pts[j]);
-    pts.push(along(line,hi).slice(0,2));
-    const track=detailed(pts,near?15:35);
+    const track=railSamples(opt,line,lo,hi,near?12:30);
     const gauge=(+line.gauge|| (line.kind==='narrow_gauge'?760:1435))/1000;
     const halfGauge=clamp(gauge/2,.27,1);
-    const tram=line.kind==='tram',bed=tram?'#a6a8a6':line.service?'#aaa8a1':'#9e9c96';
-    const y=opt.alt;
-    const band=(width,h,shade,offset=0)=>base.ribbon(track,width,(x,z)=>y(x,z)+h,shade,offset);
-    if(line.bridge)bridgeModel(base,track,y,2*halfGauge+3.42);
-    band(2*halfGauge+2.25,.18,bed);
-    band(2*halfGauge+1.46,.21,tram?'#b9bbb8':'#898781');
-    const ties=opt.range<780&&dist<opt.range*.92&&sleepers<18000&&!tram;
+    const bed=line.service?'#aaa8a1':'#9e9c96';
+    const band=(width,h,shade,offset=0)=>base.ribbon(track,width,(x,z,i)=>track[i][2]+h,shade,offset);
+    if(line.deck)bridgeModel(parts,opt,line,track,lo,hi,2*halfGauge+3.42);
+    if(line.ramp)approachModel(parts,opt,track,2*halfGauge+2.76);
+    band(2*halfGauge+2.25,.18,line.danube?'#858e8b':bed);
+    band(2*halfGauge+1.46,.21,line.danube?'#757f7e':'#898781');
+    const ties=opt.range<780&&dist<opt.range*.92&&sleepers<18000;
     if(ties){
       for(let d=Math.ceil(lo/.72)*.72;d<hi;d+=.72){
         const [x,z,a]=along(line,d);
-        base.block(x,y(x,z)+.27,z,.258,.115,2*halfGauge+1.06,line.service?'#736f68':concrete,a);
+        base.block(x,railY(opt,line,d,x,z)+.27,z,.258,.115,2*halfGauge+1.06,line.service?'#736f68':concrete,a);
         sleepers++;
       }
     }
@@ -157,6 +162,7 @@ export function railModel(geo,opt){
   }
   for(const portal of geo.portals.near(opt.x,opt.z,opt.detail+35)){
     portalModel(parts,opt,portal);
+    const lift=liftAtNode(opt,portal);
     // Continue the rails just inside the entrance using the actual track
     // centre lines. The rest of the tunnel belongs below the terrain.
     for(const line of portal.tunnel.lines){
@@ -169,10 +175,10 @@ export function railModel(geo,opt){
         const m=depth*j/6;
         const [x,z,a]=along(line,reverse?line.length-m:m);
         section.push([x,z]);
-        base.block(x,opt.alt(x,z)+.26,z,.24,.1,gauge+1,'#393c3a',a);
+        base.block(x,opt.alt(x,z)+lift+.26,z,.24,.1,gauge+1,'#393c3a',a);
       }
-      base.ribbon(section,gauge+2.35,(x,z)=>opt.alt(x,z)+.205,'#333839');
-      for(const s of [-1,1])base.ribbon(section,.16,(x,z)=>opt.alt(x,z)+.39,'#656e6f',s*gauge*.5);
+      base.ribbon(section,gauge+2.35,(x,z)=>opt.alt(x,z)+lift+.205,'#333839');
+      for(const s of [-1,1])base.ribbon(section,.16,(x,z)=>opt.alt(x,z)+lift+.39,'#656e6f',s*gauge*.5);
     }
   }
   for(const table of geo.tables.near(opt.x,opt.z,opt.detail))tableModel(parts,opt,table,geo.ways);
@@ -206,9 +212,9 @@ export function trainModel(opt,token) {
   for(let i=-1;i<=1;i++){
     const mid=token.m+i*22.2;
     const a=along(token.line,mid-10.9),b=along(token.line,mid+10.9);
-    const [x,z]=along(token.line,mid),y=opt.alt(x,z)+.4;
+    const [x,z]=along(token.line,mid),y=railY(opt,token.line,mid,x,z)+.4;
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
-    const pitch=Math.atan2(opt.alt(b[0],b[1])-opt.alt(a[0],a[1]),21.8);
+    const pitch=Math.atan2(railY(opt,token.line,mid+10.9,b[0],b[1])-railY(opt,token.line,mid-10.9,a[0],a[1]),21.8);
     const u=Math.cos(angle),v=Math.sin(angle);
     const box=(s,h,o,w,t,d,c)=>parts.block(x+u*s-v*o,y+h+s*Math.sin(pitch),z+v*s+u*o,w,t,d,c,angle,pitch);
     box(0,.66,0,21.4,.72,2.42,'#263039');

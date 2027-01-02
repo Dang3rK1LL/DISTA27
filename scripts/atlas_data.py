@@ -112,13 +112,18 @@ def railway(folder):
     """Keep mapped tracks, including yard roads, separate from GTFS paths."""
     import osmium
 
+    from scripts.atlas_scope import railway_furniture, read_scope
+
+    file = source(folder, PBF)
+    scope = read_scope(file)
+    excluded_nodes = set()
     ways, platforms, signals = [], [], {}
     tables, connections, node_kinds = [], defaultdict(list), {}
     degree, ends = Counter(), {}
     underground, surface, buffers = {}, set(), set()
     headings = defaultdict(list)
     reader = (
-        osmium.FileProcessor(source(folder, PBF))
+        osmium.FileProcessor(file)
         .with_locations("sparse_mem_array")
         .with_filter(
             osmium.filter.KeyFilter(
@@ -142,6 +147,9 @@ def railway(folder):
             if kind in ("turntable", "traverser", "subway", "funicular"):
                 boundary = kind
             elif kind in ("rail", "narrow_gauge", "tram", "light_rail"):
+                if feature.id not in scope:
+                    excluded_nodes.update(n.ref for n in feature.nodes)
+                    continue
                 boundary = None
             else:
                 boundary = next(
@@ -184,8 +192,6 @@ def railway(folder):
         if not feature.is_way() or kind not in {
             "rail",
             "narrow_gauge",
-            "light_rail",
-            "tram",
             "platform",
             "platform_edge",
             "turntable",
@@ -205,7 +211,14 @@ def railway(folder):
             tables.append([feature.id, kind, coords])
             continue
         if kind in {"platform", "platform_edge"}:
-            if tags.get("level", "").startswith("-") or tags.get("subway") == "yes":
+            if (
+                tags.get("level", "").startswith("-")
+                or tags.get("subway") == "yes"
+                or (
+                    tags.get("train") != "yes"
+                    and (tags.get("tram") == "yes" or tags.get("light_rail") == "yes")
+                )
+            ):
                 continue
             platforms.append([feature.id, tags.get("ref", ""), coords, kind == "platform_edge"])
             continue
@@ -250,6 +263,10 @@ def railway(folder):
                 tags.get("bridge:name", "") if "bridge" in tags else "",
             ]
         )
+    signals = {k: r for k, r in signals.items() if k not in excluded_nodes or k in headings}
+    tables, platforms, signals = railway_furniture(
+        ways, tables, platforms, signals, headings, connections
+    )
     for key, record in signals.items():
         # A point at a junction may have several incompatible bearings.
         angles = headings[key]
@@ -277,7 +294,8 @@ def railway(folder):
     save(
         "rail.json",
         dict(
-            revisions={k: identifier(k) for k in sorted(REVISED)},
+            revisions={k: identifier(k) for k in sorted(REVISED) if k in scope},
+            scope=dict(sorted(scope.items())),
             ways=ways,
             platforms=platforms,
             signals=list(signals.values()),
