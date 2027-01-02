@@ -1,10 +1,12 @@
-import {network,geography,schedule,offline,degrees,delta,along,closest,tripPath,clamp,pair} from './geography.js';
+import {network,geography,schedule,offline,degrees,delta,along,tripPath,clamp,pair} from './geography.js';
 import {MapView} from './view.js';
 import {icon,symbols} from './icons.js';
 import {signalTitle} from './overlay.js';
-import {chainage,km,limitLabel} from './route.js';
+import {chainage,km,limitLabel,linkGrades,spanMarks} from './route.js';
+import {alongLink,bridgeName,lineName,nearbyLinks,railName,roadKind,surroundings,tableName,trackName,tunnelTitle} from './features.js';
+import {find} from './search.js';
 import {Profile} from './profile.js';
-import {accessNote,duration,journeyFinder,clean,esc,time,readClock} from './journeys.js';
+import {accessNote,duration,journeyFinder,esc,time,readClock} from './journeys.js';
 
 const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('en-GB');
@@ -108,7 +110,14 @@ function select(item,callIndex){
   else if(item.type==='table')panel.innerHTML=tableCard(item);
   else if(item.type==='overpass'||item.type==='crossing')panel.innerHTML=crossingCard(item);
   else if(item.type==='rail'||item.type==='platform')panel.innerHTML=trackCard(item);
-  v.layout();
+  layout();
+}
+// Report the covered edges of the map in CSS pixels.
+function layout(){
+  const phone=innerWidth<765,chart=!$('section').hidden;
+  v.clear=document.body.classList.contains('clear');
+  v.layout({left:panel.hidden||phone?0:panel.offsetLeft+panel.offsetWidth,top:phone?56:74,
+    bottom:phone?(panel.hidden?40:Math.min(panel.offsetHeight,innerHeight*.45)+(chart?$('section').offsetHeight:0)):chart?$('section').offsetHeight+40:42});
 }
 const coord=([lon,lat])=>lat.toFixed(5)+'° N · '+lon.toFixed(5)+'° E';
 const info=(label,value)=>`<div class="detail"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
@@ -118,25 +127,14 @@ const source=(caption,url)=>url?.startsWith('https://')?
   `<a class="source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(caption)}${icon('external')}</a>`:
   `<p class="caption">${esc(caption)}</p>`;
 const osmLink=(kind,id)=>source('OpenStreetMap · '+kind+' '+id,'https://www.openstreetmap.org/'+kind+'/'+id);
-function lineName(l){return l.line?'Line '+l.line:'Rail link';}
-function trackName(l){
-  const n=l.documented||l.tracks;
-  return n+' track'+(n>1?'s':'')+(l.documented?'':' est.');
-}
 function placeName(l,side){return place(side?l.b:l.a);}
 function stationTracks(s){
   if(s.street)return '<div class="scroll details"><p class="caption">Urban tram tracks are outside the railway drawing. Arrivals and departures are still available in the MÁV timetable.</p></div>';
-  const tunnels=[...new Set(s.links.flatMap(alongLink))];
-  const tables=v.geo.tables.near(...s.p,1500).filter(t=>delta(t.p,s.p)<=1500)
-    .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
-  const bridges=v.geo.streets.near(...s.p,750).filter(t=>t.type==='overpass'&&delta(t.p,s.p)<=750)
-    .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
+  const {tunnels,tables,bridges,signals}=surroundings(v.geo,s);
   const t=s.links.map(l=>{
     const next=l.a===s.id?l.b:l.a;
     return listRow('link',l.id,place(next),lineName(l)+' · '+trackName(l)+' · '+km(l.metres),l.road?.speed?limitLabel(l.road):'');
   }).join('');
-  const signals=v.geo.signals.near(...s.p,750).filter(q=>delta(q.p,s.p)<=750&&q.form)
-    .sort((a,b)=>delta(a.p,s.p)-delta(b.p,s.p));
   const rows=s.register.map(r=>{
     const doc=net.data.signalSources[r.source];
     const label=[r.code||'Limit',chainage(r.metres),r.track&&r.track+' track',r.side&&r.side+' side'].filter(Boolean).join(' · ');
@@ -163,42 +161,28 @@ function sectionPath(l,backward) {
     calls:[{s:net.stations.get(a),at:0},{s:net.stations.get(b),at:l.metres}]};
 }
 function spanFacts(span,backward){
-  const limits=backward?span.reverse:span.forward,dir=backward?1:0;
   const start=place(span.nodes.at(backward?-1:0)),end=place(span.nodes.at(backward?0:-1));
-  let rows='';
-  if(span.mirrored&&backward)rows='<p class="caption">No published block sequence in this direction.</p>';
-  else if(limits?.length&&span.chainages?.length){
-    const chain=span.chainages[dir];
-    for(let i=0;i<limits.length;i++){
-      const mark=chain[i];
-      const m=backward?span.distances.at(-1)-limits[i]:limits[i];
-      const point=span.marks.find(q=>q.chain===mark&&q.m===m);
-      if(i){
-        const estimated=chain[i-1]==null||mark==null||span.basis!=='posts'&&span.basis!=='station';
-        const len=limits[i]-limits[i-1];
-        rows+=`<div class="interval">${fmt(len)} m${estimated?' est.':''}</div>`;
-      }
-      if(point)rows+=`<button class="mark" data-post="${point.id}"><i></i><b>${chainage(mark)}</b>${point.kind} ${icon('right')}</button>`;
-      else rows+='<span class="caption">Undocumented boundary</span>';
-    }
-  }else rows=`<p class="caption">${span.basis==='station'?'Station spacing.':'Individual signals are undocumented here.'} No intermediate posts are placed from the spacing assumption.</p>`;
+  const marks=spanMarks(span,backward);
+  const rows=marks.map(({chain,post,length,estimated})=>
+    (length==null?'':`<div class="interval">${fmt(length)} m${estimated?' est.':''}</div>`)+
+    (post?`<button class="mark" data-post="${post.id}"><i></i><b>${chainage(chain)}</b>${post.kind} ${icon('right')}</button>`:
+      '<span class="caption">Undocumented boundary</span>')).join('')||
+    `<p class="caption">${span.mirrored&&backward?'No published block sequence in this direction.':
+      (span.basis==='station'?'Station spacing.':'Individual signals are undocumented here.')+' No intermediate posts are placed from the spacing assumption.'}</p>`;
   const refs=span.references?.length?span.references:[[span.source,span.url]];
   return `<h3>Signal span</h3><p class="caption">${esc(start)} → ${esc(end)}</p>
     <div class="register">${rows}</div><div class="refs">${refs.map(([title,url])=>source(title,url)).join('')}</div>`;
 }
 
 function linkCard(l,path){
-  const tunnels=alongLink(l);
+  const tunnels=alongLink(v.geo,l);
   const [a,b]=path.calls.map(q=>q.s);
-  const r=l.road||{},grades=r.slopes||[],radii=(r.radii||[]).filter(n=>n>0);
+  const r=l.road||{},radii=(r.radii||[]).filter(n=>n>0);
   const open=heading(lineName(l)+' · '+trackName(l),a.name+' → '+b.name,
     km(l.metres)+' · '+(l.tariff?'Tariff distance':'Estimated distance'));
-  const grad=grades.map(([u,w,g,ref,url])=>{
-    const start=reverse?l.metres-w:u,end=reverse?l.metres-u:w;
-    const value=reverse?-g:g;
-    return {start,row:`<button class="grade" data-distance="${(start+end)/2}"><b>${value>0?'+':''}${value}‰</b>
-      <span>${fmt(start)} – ${fmt(end)} m</span>${icon('right')}</button>`,ref,url};
-  }).sort((a,b)=>a.start-b.start);
+  const grad=linkGrades(l,reverse).map(({from,to,grade,ref,url})=>({ref,url,
+    row:`<button class="grade" data-distance="${(from+to)/2}"><b>${grade>0?'+':''}${grade}‰</b>
+      <span>${fmt(from)} – ${fmt(to)} m</span>${icon('right')}</button>`}));
   const links=new Map(grad.map(r=>[r.url,r.ref]));
   const spanReverse=l.span.nodes.indexOf(a.id)>l.span.nodes.indexOf(b.id);
   const chosen=r.motor_speed||(r.rinf_speed&&r.line_speed&&r.rinf_speed!==r.line_speed);
@@ -230,7 +214,6 @@ function linkCard(l,path){
 }
 
 const tunnelById=id=>v.geo.ways.get(Number(id))?.structure;
-const tunnelTitle=t=>t.name||t.record?.section||t.title;
 function tunnelRow(t){
   const r=t.record;
   const note=r?'Line '+r.line+' · '+chainage(r.start_m)+' – '+chainage(r.end_m):'Mapped alignment';
@@ -258,13 +241,6 @@ function tunnelCard(t){
     ${r?source('ERA · '+r.era_tunnel_ids,'https://zenodo.org/records/24899606'):''}</div>
     </div>`;
 }
-function railName(t){
-  if(t.type==='platform')return (t.edge?'Platform edge':'Platform')+(t.ref?' '+t.ref:'');
-  if(t.bridge)return t.bridgeName||'Railway bridge';
-  if(t.cover)return t.cover==='building_passage'?'Building passage':'Covered track';
-  const kinds={narrow_gauge:'Narrow-gauge track',rail:'Railway track'};
-  return (kinds[t.kind]||'Track')+(t.ref?' · '+t.ref:'');
-}
 function bridgeDetails(l){
   const d=l.deck;
   if(!d)return '';
@@ -280,7 +256,7 @@ function bridgeDetails(l){
 }
 function trackCard(l){
   const platform=l.type==='platform';
-  const related=nearbyLinks(l);
+  const related=nearbyLinks(net,l);
   return heading('Mapped '+(platform?'platform':'track'),railName(l),'OpenStreetMap · way '+l.id)+
     `<div class="scroll details">
     ${bridgeDetails(l)}
@@ -299,9 +275,6 @@ function trackCard(l){
     ${l.overpasses?.map(t=>listRow('overpass',t.id,bridgeName(t),roadKind(t)+' above this track')).join('')||''}
     ${related.length?'<h3>Nearby timetable links</h3><p class="caption">Proximity does not establish a train’s assigned track.</p>'+related.map(q=>listRow('link',q.id,place(q.a)+' – '+place(q.b),lineName(q))).join(''):''}</div>`;
 }
-const footways=['footway','steps','corridor','pedestrian','path'];
-const roadKind=t=>footways.includes(t.kind)?'Footbridge':t.kind==='cycleway'?'Cycle bridge':'Road bridge';
-const bridgeName=t=>t.name||roadKind(t);
 function crossingCard(t){
   const bridge=t.type==='overpass';
   const tracks=bridge?t.below:t.rails;
@@ -318,9 +291,6 @@ function crossingCard(t){
     <h3>Mapped railway segments</h3>
     ${tracks.map(k=>listRow('rail',k,railName(v.geo.ways.get(k)),'OpenStreetMap · way '+k)).join('')}
     </div>`;
-}
-function tableName(t){
-  return t.kind==='turntable'?'Turntable':'Transfer table';
 }
 function tableCard(t){
   const round=t.kind==='turntable';
@@ -345,16 +315,6 @@ function endDetails(end){
   return `<h3>${label}</h3><p class="caption mono">${coord(degrees(...end.p))}</p>
     ${osmLink('node',end.node)}
     ${related||end.kind==='buffer_stop'?related:'<p class="caption">The mapped track ends here. No onward connection was inferred.</p>'}`;
-}
-function nearbyLinks(line){
-  const p=along(line,line.length*.5).slice(0,2);
-  return v.net.links.near(...p,230).map(l=>({l,d:closest(l,...p).dist}))
-    .filter(q=>q.d<230).sort((a,b)=>a.d-b.d).slice(0,4).map(q=>q.l);
-}
-function alongLink(l){
-  const [x0,z0,x1,z1]=l.box;
-  const candidates=v.geo.tunnels.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2+50);
-  return candidates.filter(t=>t.record&&t.portals.every(q=>closest(l,...q.p).dist<38));
 }
 
 function signalCard(s){
@@ -590,24 +550,15 @@ function dateDialog(){
   };
 }
 function search(){
-  const term=clean($('find').value.trim());
   const menu=$('results');
   menu.hidden=false;
-  const byName=term?net.places.filter(q=>clean(q.name).includes(term)||term===q.id):net.places.slice(0,6);
-  if(term)byName.sort((a,b)=>+clean(b.name).startsWith(term)-+clean(a.name).startsWith(term));
-  const services=term?net.trips.filter(t=>clean(t.name).includes(term)||t.id===term).slice(0,15):[];
-  const tunnels=term?v.geo.tunnels.all.filter(t=>t.record||t.name).filter(t=>
-    clean(tunnelTitle(t)+' '+t.title+' tunnel alagút').includes(term)).slice(0,7):[];
-  const tables=term?v.geo.tables.all.filter(t=>String(t.id)===term||clean(tableName(t)+' '+(t.kind==='turntable'?'fordítókorong':'tolópad')).includes(term))
-    .sort((a,b)=>delta(a.p,[v.pose.x,v.pose.z])-delta(b.p,[v.pose.x,v.pose.z])):[];
-  const bridges=term.length>=3?[...v.geo.overpasses.values()].filter(t=>String(t.id)===term||clean(bridgeName(t)+' '+roadKind(t)+' felüljáró').includes(term))
-    .sort((a,b)=>delta(a.p,[v.pose.x,v.pose.z])-delta(b.p,[v.pose.x,v.pose.z])).slice(0,20):[];
+  const {stations,trains,tunnels,tables,bridges}=find(net,v.geo,$('find').value,[v.pose.x,v.pose.z]);
   const row=(t,key,label,note)=>`<button data-${key}="${esc(t.id)}">${icon(key==='trip'?'train':'station')}<span>${esc(label)}<small>${esc(note)}</small></span></button>`;
-  menu.innerHTML=byName.slice(0,services.length?6:14).map(s=>row(s,'station',s.name,s.board.length?s.board.length+' calls':'Operating point')).join('')+
+  menu.innerHTML=stations.map(s=>row(s,'station',s.name,s.board.length?s.board.length+' calls':'Operating point')).join('')+
     tunnels.map(t=>row(t,'tunnel',tunnelTitle(t),'Tunnel · '+(t.record?t.record.length_m+' m':'Mapped'))).join('')+
     tables.map(t=>row(t,'table',tableName(t)+' · '+t.id,t.connections.length+' mapped track ends · '+km(delta(t.p,[v.pose.x,v.pose.z]))+' away')).join('')+
     bridges.map(t=>row(t,'overpass',bridgeName(t),roadKind(t)+' · '+km(delta(t.p,[v.pose.x,v.pose.z]))+' away')).join('')+
-    services.map(t=>row(t,'trip',t.name,time(t.calls[0][2])+' · '+place(t.calls[0][0])+' → '+place(t.calls.at(-1)[0]))).join('')||
+    trains.map(t=>row(t,'trip',t.name,time(t.calls[0][2])+' · '+place(t.calls[0][0])+' → '+place(t.calls.at(-1)[0]))).join('')||
     '<p class="pad">No match for this service day.</p>';
 }
 function action(key){
@@ -694,14 +645,14 @@ function bindUI(){
     if($('dialog').open||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==='Escape'){
       if(!$('results').hidden){$('results').hidden=true;$('find').blur();}
-      else if(document.body.classList.contains('clear')){document.body.classList.remove('clear');v.layout();}
+      else if(document.body.classList.contains('clear')){document.body.classList.remove('clear');layout();}
       else back();
     }
     if(e.target.closest('input,select'))return;
     if(profile.path&&(e.key==='['||e.key===']'))profile.step(e.key===']'?1:-1);
     if(e.key==='/'){e.preventDefault();$('find').focus();}
     if(e.key==='?')guide();
-    if(e.key.toLowerCase()==='h'){document.body.classList.toggle('clear');v.layout();}
+    if(e.key.toLowerCase()==='h'){document.body.classList.toggle('clear');layout();}
     if(e.key==='+'||e.key==='=')action('plus');
     if(e.key==='-')action('minus');
   });
@@ -733,7 +684,8 @@ async function start(){
     old?.classList.remove('chosen');chosen?.classList.add('chosen');
     if(chosen&&focus&&innerWidth>=765)list.scrollTop=chosen.offsetTop-list.offsetTop-list.clientHeight*.35;
   };
-  v.onhover=hover;
+  v.onhover=hover;v.blocked=()=>$('dialog').open;
+  window.addEventListener('resize',layout);
   bindUI();
   $('places').onclick=e=>{const b=e.target.closest('button');if(b)gotoSpot(b.dataset.spot)};
   gotoSpot(net.stations.has('3639')?'3639':'hu',false);
