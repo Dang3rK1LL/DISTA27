@@ -146,7 +146,7 @@ export class MapView {
     const x=pts.map(p=>p[0]),z=pts.map(p=>p[1]);
     const a=Math.min(...x),b=Math.max(...x),c=Math.min(...z),d=Math.max(...z);
     const {left,right,top,bottom}=this.clear?{left:0,right:0,top:0,bottom:0}:this.inset;
-    const width=Math.max(200,this.w-left-right-125),height=Math.max(220,this.h-top-bottom-124);
+    const width=Math.max(200,this.w-left-right-84),height=Math.max(220,this.h-top-bottom-124);
     const range=1.66*this.h*Math.max((b-a)/width,(d-c)/height);
     this.jump([(a+b)/2,(c+d)/2],Math.max(range,625),0,1.285);
   }
